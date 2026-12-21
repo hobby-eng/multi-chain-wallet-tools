@@ -12319,6 +12319,2578 @@
       ],
       "execution": "Full-scope audit with incomplete execution",
       "harnessNotes": "The consolidated replay uses corrected browser selectors, merged PSBT inputs and the final fixture generator. Command records include superseded diagnostic runs and do not imply a pass for any unexecuted scenario."
+    },
+    {
+      "schemaVersion": 1,
+      "auditId": "AUD-040",
+      "auditNumber": 40,
+      "date": "2026-12-21",
+      "title": "Wallet Key Derivation Tool in both editions",
+      "reviewer": {
+        "name": "Codex and five independent scope reviewers",
+        "model": null,
+        "reasoningEffort": null
+      },
+      "reviewerPhases": [
+        {
+          "phase": 1,
+          "reviewer": "Coordinator",
+          "model": null,
+          "reasoningEffort": null,
+          "covered": "Snapshot, build, inventory, controls, comparative browser tests, corrections and final decisions"
+        },
+        {
+          "phase": 2,
+          "reviewer": "Scope reviewer 1",
+          "model": null,
+          "reasoningEffort": null,
+          "covered": "Deriver interface, navigation and state ownership"
+        },
+        {
+          "phase": 3,
+          "reviewer": "Scope reviewer 2",
+          "model": null,
+          "reasoningEffort": null,
+          "covered": "Recovery tools, formats and handoffs"
+        },
+        {
+          "phase": 4,
+          "reviewer": "Scope reviewer 3",
+          "model": null,
+          "reasoningEffort": null,
+          "covered": "Coin adapters, paths, multisig and public operations"
+        },
+        {
+          "phase": 5,
+          "reviewer": "Scope reviewer 4",
+          "model": null,
+          "reasoningEffort": null,
+          "covered": "Native launcher, browser modules and build inputs"
+        },
+        {
+          "phase": 6,
+          "reviewer": "Scope reviewer 5",
+          "model": null,
+          "reasoningEffort": null,
+          "covered": "Independent challenge of proposed findings and coverage gaps"
+        }
+      ],
+      "snapshot": {
+        "commit": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+        "tree": "2fda5850c9e5083370d477650e3f75210f9b4dfc",
+        "commitComplete": true,
+        "workingTree": "Clean main at capture, aligned with origin/main. Audit output added afterwards.",
+        "sourceFingerprint": "e3ecde74e12e1092333ae85bf6c329c1413f2f2e1b22c25ed038516688048fd2"
+      },
+      "scope": "Wallet Key Derivation Tool in Multi-Chain and Dash Community. All tracked app files, its launcher, shared components used by the Deriver, browser modules, test and build interfaces and relevant user-facing contracts. Other products excluded.",
+      "procedureHashes": {
+        "../.github/audits/FULL_AUDIT_GUIDE_V2.md": "5b91daaecf1ff57904fa4660b7a92a0284ee582e638f6e54f815ebd3f8bf876c",
+        "../.github/audits/AUDIT_STANDARD.md": "398ea1d96a2cf87bba54c5c5baf47f5ef38a4e4bbd7f6367417acb654f71d4ba",
+        "../.github/audits/AUDIT_TEMPLATE.md": "138f95882e06a90355186a5e96b737d66f6639030232ce0df16cf9e3620d3fe0",
+        "../.github/audits/audit-report.schema.json": "49360df3a7e8e39657e10270f76f47bee5a1801f8e76941536415f35c0376fe5",
+        "../.github/audits/audit-report-rust.schema.json": "9a3c9114d1d4a2aa0eedb874b73186e583de898d712dcdb009b328287f7c3600",
+        "../.github/audits/audit-version.schema.json": "da21b88a7fba5e9fb51343eda61b2c33c42a123166d4a72f857f07cfe5212290",
+        "../.github/instructions/code-core.instructions.md": "f8bbac7611bc715ee5c1611b8c150c99c767b03f756f305404d527a9f622078d",
+        "../.github/instructions/code-browser.instructions.md": "954f96b4c2c11ffd23ad6b85113e80eedfb049e2689dd5a134e45de84f130f10",
+        "../.github/instructions/code-rust.instructions.md": "11668e760d02353bf4b31211cdaefc210e0954602826f67a23dba3514d23fe74",
+        "../.github/instructions/code-typescript.instructions.md": "113009a39d88fd1ecddd19b6168b900f97e8e2dcde2912f04a5c68af600036fe",
+        "../.github/instructions/code-tooling.instructions.md": "abefa3feb6f521165fe7d50935824724a6edb08696937788cac59389e7b1fc41",
+        "../.github/instructions/audits.instructions.md": "ef60edb80b3234d04e0c91a27ba40aa9c5284360714b6fa8ad18662a6556e9ac",
+        "../.github/instructions/docs.instructions.md": "ade56c01ff91beaf129e7a1ae3433d317f7c78fc806718d1fcefe4861efa1f27",
+        "../.github/instructions/bip-tools.instructions.md": "1e8458a45992732fecdb838466517a4880c75b65a1b11e8abb4404fccf16e0fc",
+        "../.github/instructions/ci.instructions.md": "c7d6a12c1a43ff2d884c0bbf9db6eb71fe1a53a950ec654e8cb4e9f937bc858b",
+        "AGENTS.md": "aea90aa4e66c62f21e1ad6231fc75b7c1625dbc903d96c95da67641a553d5767",
+        "docs/audits/TARGETS.md": "9db72f6727cb0307f6401d63b2e457373e901240c1b37bb82cc680a9d2d3a88b"
+      },
+      "checks": [
+        {
+          "checkId": "CHECK-SEC-001",
+          "group": "SEC",
+          "subject": "Threat model and secret ownership",
+          "owner": "Coordinator",
+          "outcome": "failed",
+          "note": "App source → worker → result → explicit transfer. The public and private boundary depends on headings and correct export ownership. UI001 and API001 fail.",
+          "scope": "Wallet Key Derivation Tool, both editions and relevant dependencies",
+          "snapshot": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "category": "SEC",
+          "logicalGroup": "Threat model and secret ownership",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "page-chromium.log",
+            "cross-firefox.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-SEC-002",
+          "group": "SEC",
+          "subject": "Secret Vault, CSP, sandbox, and transport",
+          "owner": "Coordinator",
+          "outcome": "passed",
+          "note": "The built documents run offline with local workers and a single page trust boundary. No connected-tool vault claimed. The launcher binds locally. Check limited to declared mechanisms.",
+          "scope": "Wallet Key Derivation Tool, both editions and relevant dependencies",
+          "snapshot": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "category": "SEC",
+          "logicalGroup": "Secret Vault, CSP, sandbox, and transport",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "build-multi-chain.log",
+            "build-dash-community.log",
+            "rust-test.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-SEC-003",
+          "group": "SEC",
+          "subject": "Network egress and secret guards",
+          "owner": "Coordinator",
+          "outcome": "blocked",
+          "note": "No external wallet services used. Test pages intercepted HTTP(S). Incomplete browser suite and no independent packet capture.",
+          "scope": "Wallet Key Derivation Tool, both editions and relevant dependencies",
+          "snapshot": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "category": "SEC",
+          "logicalGroup": "Network egress and secret guards",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "main-ui.log",
+            "page-chromium.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-SEC-004",
+          "group": "SEC",
+          "subject": "Randomness, encryption, and authentication",
+          "owner": "Coordinator",
+          "outcome": "blocked",
+          "note": "Ordinary generation, startup answers and reduced MHFE checks exercised. Full-cost statistical replay excluded. No assurance about the host entropy source.",
+          "scope": "Wallet Key Derivation Tool, both editions and relevant dependencies",
+          "snapshot": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "category": "SEC",
+          "logicalGroup": "Randomness, encryption, and authentication",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "unit.log",
+            "self.log",
+            "self-dash.log",
+            "mhfe.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-SEC-005",
+          "group": "SEC",
+          "subject": "Secret lifecycle and exceptional paths",
+          "owner": "Coordinator",
+          "outcome": "blocked",
+          "note": "Clear and recovery switches exercised. The Dash replay passed. JS and WASM tests cannot prove complete erasure.",
+          "scope": "Wallet Key Derivation Tool, both editions and relevant dependencies",
+          "snapshot": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "category": "SEC",
+          "logicalGroup": "Secret lifecycle and exceptional paths",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "unit.log",
+            "main-ui.log",
+            "dash-wasm.log",
+            "zcash-wasm.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-SEC-006",
+          "group": "SEC",
+          "subject": "Browser injection, persistence, and sensitive APIs",
+          "owner": "Coordinator",
+          "outcome": "failed",
+          "note": "Explicit synthetic exports and revealed fields tested. UI001 and API001 violate disclosure or ownership expectations. No actual transfer observed.",
+          "scope": "Wallet Key Derivation Tool, both editions and relevant dependencies",
+          "snapshot": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "category": "SEC",
+          "logicalGroup": "Browser injection, persistence, and sensitive APIs",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "cross-firefox.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-SEC-007",
+          "group": "SEC",
+          "subject": "Read-only guarantees and availability bounds",
+          "owner": "Coordinator",
+          "outcome": "failed",
+          "note": "Read-only local searches do not broadcast. Exact integer admission and multisig request limits diverge. FUN003 and FUN006.",
+          "scope": "Wallet Key Derivation Tool, both editions and relevant dependencies",
+          "snapshot": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "category": "SEC",
+          "logicalGroup": "Read-only guarantees and availability bounds",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "page-chromium.log",
+            "regressions.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-SEC-008",
+          "group": "SEC",
+          "subject": "Grants and mechanisms",
+          "owner": "Coordinator",
+          "outcome": "passed",
+          "note": "Scoped mechanism register below covers local inputs, browser capabilities, workers, modules, exports and launcher privileges. Wider CI is outside scope.",
+          "scope": "Wallet Key Derivation Tool, both editions and relevant dependencies",
+          "snapshot": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "category": "SEC",
+          "logicalGroup": "Grants and mechanisms",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "check.log",
+            "inventory.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-FUN-001",
+          "group": "FUN",
+          "subject": "BIP39, entropy, and seed interpretation",
+          "owner": "Coordinator",
+          "outcome": "passed",
+          "note": "Published zero vector, NFKD, length and chosen-word checks exercised with five lengths. Distinct QR admission failure under CHECK-FUN-006 below.",
+          "scope": "Wallet Key Derivation Tool, both editions and relevant dependencies",
+          "snapshot": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "category": "FUN",
+          "logicalGroup": "BIP39, entropy, and seed interpretation",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "self.log",
+            "self-dash.log",
+            "unit.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-FUN-002",
+          "group": "FUN",
+          "subject": "HD derivation and every coin/profile",
+          "owner": "Coordinator",
+          "outcome": "failed",
+          "note": "Startup path metadata and known answers, DIP13, both Bitcoin references and Dash matching. A returned path loses the group and leaf. FUN004.",
+          "scope": "Wallet Key Derivation Tool, both editions and relevant dependencies",
+          "snapshot": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "category": "FUN",
+          "logicalGroup": "HD derivation and every coin/profile",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "dip13.log",
+            "self.log",
+            "cross-firefox.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-FUN-003",
+          "group": "FUN",
+          "subject": "BIP85, BIP38, messages, and Silent Payments",
+          "owner": "Coordinator",
+          "outcome": "failed",
+          "note": "Child Save and cross-branch state fail. Message signing and Silent Payments exercised in Multi-Chain. The BIP38 case also required the out-of-scope Inspector and did not complete.",
+          "scope": "Wallet Key Derivation Tool, both editions and relevant dependencies",
+          "snapshot": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "category": "FUN",
+          "logicalGroup": "BIP85, BIP38, messages, and Silent Payments",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "main-ui.log",
+            "branches.log",
+            "cross-firefox.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-FUN-004",
+          "group": "FUN",
+          "subject": "Scripts, descriptors, Miniscript, and multisig",
+          "owner": "Coordinator",
+          "outcome": "failed",
+          "note": "Purpose48, sorted multisig, threshold boundary and MuSig2 tested. Count and aggregate summary failures FUN003 and UI004. No Inspector policy evaluator in this scope.",
+          "scope": "Wallet Key Derivation Tool, both editions and relevant dependencies",
+          "snapshot": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "category": "FUN",
+          "logicalGroup": "Scripts, descriptors, Miniscript, and multisig",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "matched.log",
+            "page-chromium.log",
+            "regressions.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-FUN-005",
+          "group": "FUN",
+          "subject": "Transactions, PSBT version context, and commitments",
+          "owner": "Coordinator",
+          "outcome": "not-applicable",
+          "note": "Transaction assembly, PSBT validation, signature combination and broadcasting belong to a different tool.",
+          "scope": "Wallet Key Derivation Tool, both editions and relevant dependencies",
+          "snapshot": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "category": "FUN",
+          "logicalGroup": "Transactions, PSBT version context, and commitments",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "inventory.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-FUN-006",
+          "group": "FUN",
+          "subject": "Recovery and backup formats",
+          "owner": "Coordinator",
+          "outcome": "failed",
+          "note": "SeedQR, protected Envelopes, SLIP-39, Codex32, SSKR, MnemoCode and MHFE. FUN001 and FUN005 confirmed. Distinct mixed-group control passed.",
+          "scope": "Wallet Key Derivation Tool, both editions and relevant dependencies",
+          "snapshot": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "category": "FUN",
+          "logicalGroup": "Recovery and backup formats",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "cross-firefox.log",
+            "regressions.log",
+            "unit.log",
+            "shared.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-FUN-007",
+          "group": "FUN",
+          "subject": "Discovery, providers, proofs, and accounting",
+          "owner": "Coordinator",
+          "outcome": "not-applicable",
+          "note": "No provider or balance discovery in the Deriver. Its local known-address comparison is covered under HD operations.",
+          "scope": "Wallet Key Derivation Tool, both editions and relevant dependencies",
+          "snapshot": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "category": "FUN",
+          "logicalGroup": "Discovery, providers, proofs, and accounting",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "inventory.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-API-001",
+          "group": "API",
+          "subject": "Actual dependency call contracts",
+          "owner": "Coordinator",
+          "outcome": "failed",
+          "note": "Dash JS wrapper passes vectors. Its low-level type disagrees with the instantiated exports. API002.",
+          "scope": "Wallet Key Derivation Tool, both editions and relevant dependencies",
+          "snapshot": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "category": "API",
+          "logicalGroup": "Actual dependency call contracts",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "dash-wasm.log",
+            "abi.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-API-002",
+          "group": "API",
+          "subject": "Async state, cancellation, and revisions",
+          "owner": "Coordinator",
+          "outcome": "failed",
+          "note": "Child selection state crosses branches and hidden inputs block submission. Matcher cancellation worked at preparation start in a controlled replay.",
+          "scope": "Wallet Key Derivation Tool, both editions and relevant dependencies",
+          "snapshot": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "category": "API",
+          "logicalGroup": "Async state, cancellation, and revisions",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "branches.log",
+            "unit.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-API-003",
+          "group": "API",
+          "subject": "Public export schema and monetary fidelity",
+          "owner": "Coordinator",
+          "outcome": "failed",
+          "note": "A child public export belongs to the parent and private field labels lose the matched role. API001 and UI002. No fiat accounting in scope.",
+          "scope": "Wallet Key Derivation Tool, both editions and relevant dependencies",
+          "snapshot": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "category": "API",
+          "logicalGroup": "Public export schema and monetary fidelity",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "matched.log",
+            "cross-firefox.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-API-004",
+          "group": "API",
+          "subject": "Encoding and import/export interoperability",
+          "owner": "Coordinator",
+          "outcome": "failed",
+          "note": "Numeric and Compact controls agree. Segmented Standard input restores another wallet. FUN001.",
+          "scope": "Wallet Key Derivation Tool, both editions and relevant dependencies",
+          "snapshot": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "category": "API",
+          "logicalGroup": "Encoding and import/export interoperability",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "regressions.log",
+            "cross-firefox.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-BLD-001",
+          "group": "BLD",
+          "subject": "Manifest, flags, and feature composition",
+          "owner": "Coordinator",
+          "outcome": "passed",
+          "note": "Both full Deriver profiles rebuilt, their recorded hashes match the local manual copies. Checked the manifest inventory and startup checks.",
+          "scope": "Wallet Key Derivation Tool, both editions and relevant dependencies",
+          "snapshot": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "category": "BLD",
+          "logicalGroup": "Manifest, flags, and feature composition",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "build-multi-chain.log",
+            "build-dash-community.log",
+            "inventory.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-BLD-002",
+          "group": "BLD",
+          "subject": "Matrix depth and runtime sampling",
+          "owner": "Coordinator",
+          "outcome": "blocked",
+          "note": "Both default editions sampled. No exhaustive selective-build matrix or release matrix run.",
+          "scope": "Wallet Key Derivation Tool, both editions and relevant dependencies",
+          "snapshot": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "category": "BLD",
+          "logicalGroup": "Matrix depth and runtime sampling",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "build-multi-chain.log",
+            "build-dash-community.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-BLD-003",
+          "group": "BLD",
+          "subject": "Lockfiles, source provenance, and licenses",
+          "owner": "Coordinator",
+          "outcome": "blocked",
+          "note": "Metadata, linked licenses and wasm producers passed. No independent archive or full supply chain replay.",
+          "scope": "Wallet Key Derivation Tool, both editions and relevant dependencies",
+          "snapshot": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "category": "BLD",
+          "logicalGroup": "Lockfiles, source provenance, and licenses",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "check.log",
+            "wasm-producers.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-BLD-004",
+          "group": "BLD",
+          "subject": "Canonical WASM and Docker bytes",
+          "owner": "Coordinator",
+          "outcome": "blocked",
+          "note": "Committed module hashes and input records checked. No canonical Docker regeneration or clean-room byte comparison.",
+          "scope": "Wallet Key Derivation Tool, both editions and relevant dependencies",
+          "snapshot": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "category": "BLD",
+          "logicalGroup": "Canonical WASM and Docker bytes",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "wasm-integrity.log",
+            "wasm-producers.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-BLD-005",
+          "group": "BLD",
+          "subject": "Artifacts, CI, and release workflows",
+          "owner": "Coordinator",
+          "outcome": "blocked",
+          "note": "Workflow grants checked by the repository gate. No release workflow execution, attestation or tag check.",
+          "scope": "Wallet Key Derivation Tool, both editions and relevant dependencies",
+          "snapshot": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "category": "BLD",
+          "logicalGroup": "Artifacts, CI, and release workflows",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "check.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-UI-001",
+          "group": "UI",
+          "subject": "Real files and representative viewports",
+          "owner": "Coordinator",
+          "outcome": "blocked",
+          "note": "Desktop Chromium and Firefox files plus Chromium 390 × 844 child flow. The seven timed out cases passed on replay. No full device or browser matrix.",
+          "scope": "Wallet Key Derivation Tool, both editions and relevant dependencies",
+          "snapshot": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "category": "UI",
+          "logicalGroup": "Real files and representative viewports",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "main-ui.log",
+            "branches.log",
+            "cross-firefox.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-UI-002",
+          "group": "UI",
+          "subject": "Navigation, inputs, and state preservation",
+          "owner": "Coordinator",
+          "outcome": "failed",
+          "note": "BIP85 child scope, hidden validation, Dash matcher labels and multisig range reproduced on built pages.",
+          "scope": "Wallet Key Derivation Tool, both editions and relevant dependencies",
+          "snapshot": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "category": "UI",
+          "logicalGroup": "Navigation, inputs, and state preservation",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "branches.log",
+            "page-chromium.log",
+            "matched.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-UI-003",
+          "group": "UI",
+          "subject": "Secret visibility, help, QR, and accessibility",
+          "owner": "Coordinator",
+          "outcome": "failed",
+          "note": "Revealed cells carry public headings. Controls start concealed. No screen reader or axe pass claimed.",
+          "scope": "Wallet Key Derivation Tool, both editions and relevant dependencies",
+          "snapshot": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "category": "UI",
+          "logicalGroup": "Secret visibility, help, QR, and accessibility",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "cross-firefox.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-ARC-001",
+          "group": "ARC",
+          "subject": "Ownership, imports, and composition seams",
+          "owner": "Coordinator",
+          "outcome": "failed",
+          "note": "UI document routing reads the wrong result owner on Save. Group rendering assumes identical field schemas.",
+          "scope": "Wallet Key Derivation Tool, both editions and relevant dependencies",
+          "snapshot": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "category": "ARC",
+          "logicalGroup": "Ownership, imports, and composition seams",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "page-chromium.log",
+            "inventory.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-ARC-002",
+          "group": "ARC",
+          "subject": "Dead code, duplication, and false positives",
+          "owner": "Coordinator",
+          "outcome": "blocked",
+          "note": "No 50-token duplicate reported by the project gate in 1,320 source files. No complete proof of absence of dead or near-duplicate code.",
+          "scope": "Wallet Key Derivation Tool, both editions and relevant dependencies",
+          "snapshot": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "category": "ARC",
+          "logicalGroup": "Dead code, duplication, and false positives",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "check.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-ARC-003",
+          "group": "ARC",
+          "subject": "Comments, tests, and production-path fidelity",
+          "owner": "Coordinator",
+          "outcome": "failed",
+          "note": "The prior scenarios checked concealment and normal SeedQR, while the additional checks expose incorrect bindings. Raw ABI type is stale.",
+          "scope": "Wallet Key Derivation Tool, both editions and relevant dependencies",
+          "snapshot": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "category": "ARC",
+          "logicalGroup": "Comments, tests, and production-path fidelity",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "regressions.log",
+            "abi.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-ARC-004",
+          "group": "ARC",
+          "subject": "Workspace coding rules on the whole snapshot",
+          "owner": "Coordinator",
+          "outcome": "blocked",
+          "note": "Type, lint, project checks and code inventories executed. Semantic compliance with every CORE clause is not certified.",
+          "scope": "Wallet Key Derivation Tool, both editions and relevant dependencies",
+          "snapshot": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "category": "ARC",
+          "logicalGroup": "Workspace coding rules on the whole snapshot",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "check.log",
+            "inventory.log",
+            "rust-check.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-DOC-001",
+          "group": "DOC",
+          "subject": "User-facing capability and safety descriptions",
+          "owner": "Coordinator",
+          "outcome": "failed",
+          "note": "README and help compared to passphrase admission, TON capability and quorum semantics. DOC001–003.",
+          "scope": "Wallet Key Derivation Tool, both editions and relevant dependencies",
+          "snapshot": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "category": "DOC",
+          "logicalGroup": "User-facing capability and safety descriptions",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "unit.log",
+            "regressions.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-DOC-002",
+          "group": "DOC",
+          "subject": "Commands, metadata, links, and legal materials",
+          "owner": "Coordinator",
+          "outcome": "blocked",
+          "note": "Documentation for the Deriver and relevant metadata compared. No separate wider package or repository documentation audit.",
+          "scope": "Wallet Key Derivation Tool, both editions and relevant dependencies",
+          "snapshot": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "category": "DOC",
+          "logicalGroup": "Commands, metadata, links, and legal materials",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "check.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-DOC-003",
+          "group": "DOC",
+          "subject": "Audit records and evidence consistency",
+          "owner": "Coordinator",
+          "outcome": "failed",
+          "note": "At capture 53 markdown register rows marked fixed still had open JSON twins, including 32 from AUD-038 and AUD-039. Historical verdicts remain unchanged.",
+          "scope": "Wallet Key Derivation Tool, both editions and relevant dependencies",
+          "snapshot": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "category": "DOC",
+          "logicalGroup": "Audit records and evidence consistency",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "inventory.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-DOC-004",
+          "group": "DOC",
+          "subject": "Claims per target",
+          "owner": "Coordinator",
+          "outcome": "blocked",
+          "note": "The launcher matrix distinguishes lint, native links and actual execution. Four foreign native environments unavailable.",
+          "scope": "Wallet Key Derivation Tool, both editions and relevant dependencies",
+          "snapshot": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "category": "DOC",
+          "logicalGroup": "Claims per target",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "rust-check.log",
+            "rust-test.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-SEC-009",
+          "group": "SEC",
+          "subject": "Rust soundness on every target",
+          "owner": "Coordinator",
+          "outcome": "blocked",
+          "note": "Linux debug and release module tests plus applicable Clippy checks. No Miri, sanitizer or claim of complete erasure. Envelope wasm32 lint gap recorded in TARGETS.",
+          "scope": "Wallet Key Derivation Tool, both editions and relevant dependencies",
+          "snapshot": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "category": "SEC",
+          "logicalGroup": "Rust soundness on every target",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "rust-check.log",
+            "rust-test.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-SEC-010",
+          "group": "SEC",
+          "subject": "Processes, IPC and the same-user attacker",
+          "owner": "Coordinator",
+          "outcome": "failed",
+          "note": "The loopback launcher passes normal response controls but includes bodies on error HEAD. No real wallet or browser profile used.",
+          "scope": "Wallet Key Derivation Tool, both editions and relevant dependencies",
+          "snapshot": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "category": "SEC",
+          "logicalGroup": "Processes, IPC and the same-user attacker",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "native-build.log",
+            "head.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-API-005",
+          "group": "API",
+          "subject": "Platform fallbacks and boundary inputs",
+          "owner": "Coordinator",
+          "outcome": "failed",
+          "note": "Launcher HEAD response and generated declaration failures API002 and API003. Other operating systems were linted only.",
+          "scope": "Wallet Key Derivation Tool, both editions and relevant dependencies",
+          "snapshot": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "category": "API",
+          "logicalGroup": "Platform fallbacks and boundary inputs",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "abi.log",
+            "head.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-BLD-006",
+          "group": "BLD",
+          "subject": "Every target linked and run",
+          "owner": "Coordinator",
+          "outcome": "blocked",
+          "note": "Only Linux host builds and committed browser modules exercised. No fresh native release executable or foreign run.",
+          "scope": "Wallet Key Derivation Tool, both editions and relevant dependencies",
+          "snapshot": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "category": "BLD",
+          "logicalGroup": "Every target linked and run",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "rust-test.log",
+            "rust-check.log"
+          ]
+        },
+        {
+          "checkId": "CHECK-BLD-007",
+          "group": "BLD",
+          "subject": "Dynamic analysis minimum",
+          "owner": "Coordinator",
+          "outcome": "not-run",
+          "note": "Fuzz targets linted. No dynamic fuzz campaign, Miri, sanitizers or corresponding CI evidence on this snapshot.",
+          "scope": "Wallet Key Derivation Tool, both editions and relevant dependencies",
+          "snapshot": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "category": "BLD",
+          "logicalGroup": "Dynamic analysis minimum",
+          "method": "Source, test and evidence review with the listed runs where applicable",
+          "evidence": [
+            "rust-check.log"
+          ]
+        }
+      ],
+      "commandRecords": [
+        {
+          "label": "check",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-040-evidence/check.log",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 3G --time 25m -- pnpm check",
+          "startedUtc": "2026-12-21T15:02:13Z",
+          "endedUtc": "2026-12-21T15:02:27.738Z",
+          "exitCode": 0,
+          "logSha256": "b4bce1aa2b0fb0d888208017fcd6a67277576c950523d95912bcaee6f3258cfc",
+          "budget": {
+            "total": 15448224,
+            "avail": 10932464,
+            "temp": 67000,
+            "psi": "avg10=0.00",
+            "swap": 0,
+            "ok": true
+          }
+        },
+        {
+          "label": "unit",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-040-evidence/unit.log",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 3G --time 25m -- node node_modules/vitest/vitest.mjs run --maxWorkers=1 --no-file-parallelism --testTimeout=90000 --reporter=dot apps/key-derivation/",
+          "startedUtc": "2026-12-21T15:02:30Z",
+          "endedUtc": "2026-12-21T15:04:39.844Z",
+          "exitCode": 0,
+          "logSha256": "2ffc3dd90115ad6c1038ce63b489b469bef41b6312ca091d04ec76127c27aff8",
+          "budget": {
+            "total": 15448224,
+            "avail": 10659164,
+            "temp": 75000,
+            "psi": "avg10=0.00",
+            "swap": 0,
+            "ok": true
+          }
+        },
+        {
+          "label": "build-multi-chain",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-040-evidence/build-multi-chain.log",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 2G --time 25m -- node tooling/build-html-profiles.mjs --profile multi-chain --tool key-derivation --output dist/custom-builds/aud040-c42c3f41/multi-chain-edition/key-derivation/Wallet_Key_Derivation_Tool.html",
+          "startedUtc": "2026-12-21T15:03:09Z",
+          "endedUtc": "2026-12-21T15:03:25.354Z",
+          "exitCode": 0,
+          "logSha256": "25660696c3a477d04075786a38a83276bc9c5f3c2129fa6eca320b4c08f870cf",
+          "budget": {
+            "total": 15448224,
+            "avail": 10650364,
+            "temp": 60000,
+            "psi": "avg10=0.00",
+            "swap": 0,
+            "ok": true
+          }
+        },
+        {
+          "label": "build-dash-community",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-040-evidence/build-dash-community.log",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 2G --time 25m -- node tooling/build-html-profiles.mjs --profile dash-community --tool key-derivation --output dist/custom-builds/aud040-c42c3f41/dash-community-edition/key-derivation/Dash_Community_Key_Derivation_Tool.html",
+          "startedUtc": "2026-12-21T15:03:33Z",
+          "endedUtc": "2026-12-21T15:03:34.762Z",
+          "exitCode": 0,
+          "logSha256": "9ad27db5e12beb27f7b1899fb7d1dd76881db42666dcde5a19c96b6579c28448",
+          "budget": {
+            "total": 15448224,
+            "avail": 10488376,
+            "temp": 69000,
+            "psi": "avg10=0.00",
+            "swap": 0,
+            "ok": true
+          }
+        },
+        {
+          "label": "wasm-integrity",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-040-evidence/wasm-integrity.log",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 2G --time 25m -- node tooling/verify-wasm-integrity.mjs",
+          "startedUtc": "2026-12-21T15:03:40Z",
+          "endedUtc": "2026-12-21T15:03:50.776Z",
+          "exitCode": 0,
+          "logSha256": "8bb513b28ede942af3fa1c756c95584903f648492082f96f3b27c2704ea1806c",
+          "budget": {
+            "total": 15448224,
+            "avail": 10358408,
+            "temp": 75000,
+            "psi": "avg10=0.00",
+            "swap": 0,
+            "ok": true
+          }
+        },
+        {
+          "label": "wasm-producers",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-040-evidence/wasm-producers.log",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 2G --time 25m -- node tooling/verify-wasm-producers.mjs",
+          "startedUtc": "2026-12-21T15:03:54Z",
+          "endedUtc": "2026-12-21T15:04:09.668Z",
+          "exitCode": 0,
+          "logSha256": "856f7e487168bbd3fa09c5c6e9582ea620323b49b0a69eac86cc5d1cd5541708",
+          "budget": {
+            "total": 15448224,
+            "avail": 10458360,
+            "temp": 75000,
+            "psi": "avg10=0.00",
+            "swap": 0,
+            "ok": true
+          }
+        },
+        {
+          "label": "dash-wasm",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-040-evidence/dash-wasm.log",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 2G --time 25m -- node tooling/verify-shielded-wasm.mjs",
+          "startedUtc": "2026-12-21T15:04:14Z",
+          "endedUtc": "2026-12-21T15:04:20.092Z",
+          "exitCode": 0,
+          "logSha256": "9a6649727b64c805d7e26fc650a153f63989aa44ec4ede623c7ea16bea17eca6",
+          "budget": {
+            "total": 15448224,
+            "avail": 10414280,
+            "temp": 84000,
+            "psi": "avg10=0.00",
+            "swap": 0,
+            "ok": true
+          }
+        },
+        {
+          "label": "zcash-wasm",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-040-evidence/zcash-wasm.log",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 2G --time 25m -- node tooling/verify-zcash-orchard-wasm.mjs",
+          "startedUtc": "2026-12-21T15:04:23Z",
+          "endedUtc": "2026-12-21T15:04:24.093Z",
+          "exitCode": 0,
+          "logSha256": "2cea0ee42748f3a40db68a6a838aadfa057cf087422374bf922b392d6269dfab",
+          "budget": {
+            "total": 15448224,
+            "avail": 10383360,
+            "temp": 76000,
+            "psi": "avg10=0.00",
+            "swap": 0,
+            "ok": true
+          }
+        },
+        {
+          "label": "mhfe",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-040-evidence/mhfe.log",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 2G --time 25m -- node tooling/verify-mhfe-vector.mjs",
+          "startedUtc": "2026-12-21T15:04:27Z",
+          "endedUtc": "2026-12-21T15:04:43.919Z",
+          "exitCode": 0,
+          "logSha256": "2c41232cf16fa457ad549a5c41028cc5f4f9241094be559c5094e8de5df5a249",
+          "budget": {
+            "total": 15448224,
+            "avail": 10363488,
+            "temp": 85000,
+            "psi": "avg10=0.00",
+            "swap": 0,
+            "ok": true
+          }
+        },
+        {
+          "label": "self",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-040-evidence/self.log",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 2G --time 25m -- node apps/key-derivation/scripts/verify-self-test.mjs",
+          "startedUtc": "2026-12-21T15:04:45Z",
+          "endedUtc": "2026-12-21T15:04:46.735Z",
+          "exitCode": 0,
+          "logSha256": "1c85f8d3ccac5e932157af48ba9d50ebca54dcc780bba6e414a4625a6eceb6ec",
+          "budget": {
+            "total": 15448224,
+            "avail": 10318476,
+            "temp": 78000,
+            "psi": "avg10=0.00",
+            "swap": 0,
+            "ok": true
+          }
+        },
+        {
+          "label": "self-dash",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-040-evidence/self-dash.log",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 2G --time 25m -- node apps/key-derivation/scripts/verify-dash-self-test.mjs",
+          "startedUtc": "2026-12-21T15:04:52Z",
+          "endedUtc": "2026-12-21T15:04:52.917Z",
+          "exitCode": 0,
+          "logSha256": "752f01145058f0541b610bb853b817ed20b4d0b0f8c4845553b2dea909edb4b1",
+          "budget": {
+            "total": 15448224,
+            "avail": 10562568,
+            "temp": 73000,
+            "psi": "avg10=0.00",
+            "swap": 0,
+            "ok": true
+          }
+        },
+        {
+          "label": "reg-main",
+          "outcome": "blocked",
+          "log": "docs/audits/AUD-040-evidence/reg-main.log",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 3G --time 25m -- env PLAYWRIGHT_BROWSERS_PATH=$PWD/../workingspace/browsers/playwright-1.66.0 PLAYWRIGHT_SKIP_BROWSER_GC=1 BROWSER_ARTIFACT_DIR=$PWD/undefined BROWSER_OUTPUT_DIR=$PWD/docs/audits/AUD-040-evidence/reg-main BROWSER_ENGINES=chromium BROWSER_CASES=generation-matrix,checked-mnemonic,protocol-navigation,dash-keys-and-multisig,recovery-tab-start,recovery-source-routing,mnemonic-diagnostic-lifetime,bip85-manual-start,coinjoin-partial,clear-buttons,wallet-matcher,cardano,zcash-shielded,single-key-coins,stablecoin-networks,message-signing-coins,copy-feedback,bip85-block,worker-readiness,silent-payment-lifecycle,self-test-failure,coinjoin,bip38-lifecycle node tooling/verify-browser-regressions.mjs",
+          "startedUtc": "2026-12-21T15:04:54Z",
+          "endedUtc": "2026-12-21T15:05:00.402Z",
+          "exitCode": 1,
+          "logSha256": "c399fc7746be31db04b98ff7fd4f018b3f9c93ac4305ed0f65775d9d74ea6987",
+          "budget": {
+            "total": 15448224,
+            "avail": 10557788,
+            "temp": 71000,
+            "psi": "avg10=0.00",
+            "swap": 0,
+            "ok": true
+          }
+        },
+        {
+          "label": "dip13",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-040-evidence/dip13.log",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 2G --time 25m -- node tooling/verify-dip13-vectors.mjs",
+          "startedUtc": "2026-12-21T15:04:57Z",
+          "endedUtc": "2026-12-21T15:04:57.692Z",
+          "exitCode": 0,
+          "logSha256": "14c99227111db2c1aed85fe428f9158f58d678e191e28e863f90bb87e102463e",
+          "budget": {
+            "total": 15448224,
+            "avail": 10549060,
+            "temp": 75000,
+            "psi": "avg10=0.00",
+            "swap": 0,
+            "ok": true
+          }
+        },
+        {
+          "label": "reg-recovery",
+          "outcome": "blocked",
+          "log": "docs/audits/AUD-040-evidence/reg-recovery.log",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 3G --time 25m -- env PLAYWRIGHT_BROWSERS_PATH=$PWD/../workingspace/browsers/playwright-1.66.0 PLAYWRIGHT_SKIP_BROWSER_GC=1 BROWSER_ARTIFACT_DIR=$PWD/undefined BROWSER_OUTPUT_DIR=$PWD/docs/audits/AUD-040-evidence/reg-recovery BROWSER_ENGINES=chromium BROWSER_CASES=mhfe-input-lifecycle,mhfe-command,mhfe-pending-inputs,mhfe-several-passwords,mhfe-page-duties,mhfe-missing-search,mhfe-container-previews,mhfe-linked-sources,mhfe-container-source,mhfe-missing-words,mhfe-custom-path,mhfe-made-password,recovery-backup-roundtrips,seedqr-hidden,mnemocode-roundtrip,mnemocode-source-hints,mnemocode-encoded-retirement,mnemocode-reencoding,mnemocode-self-test,mnemocode-cross-stitch,mnemocode-backup-files,mnemocode-share-forms,mnemocode-share-hints-restore,mnemocode-share-hints-repair,mnemocode-shares,mnemocode-public-references,mnemocode-disclosure,recovery-diagnostic-retirement,mnemocode-capability-catalogs,mnemocode-mode-format-lengths,mnemocode-print-settings,mnemocode-raster-settings,mnemocode-file-inputs,mnemocode-card-text-lengths,mnemocode-cards,mnemocode-late-cards,mnemocode-coin-evidence,mnemocode-reencode-shares,sskr-panel,mnemocode-repair-words,mnemocode-repair-record node tooling/verify-browser-regressions.mjs",
+          "startedUtc": "2026-12-21T15:05:05Z",
+          "endedUtc": "2026-12-21T15:05:20.677Z",
+          "exitCode": 1,
+          "logSha256": "aa782c2f8a2ec62bb0ec15643078f8446744905f8ebb6517aa3d6c0e2b28a1a6",
+          "budget": {
+            "total": 15448224,
+            "avail": 10406220,
+            "temp": 75000,
+            "psi": "avg10=0.00",
+            "swap": 0,
+            "ok": true
+          }
+        },
+        {
+          "label": "reg-firefox",
+          "outcome": "blocked",
+          "log": "docs/audits/AUD-040-evidence/reg-firefox.log",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 3G --time 25m -- env PLAYWRIGHT_BROWSERS_PATH=$PWD/../workingspace/browsers/playwright-1.66.0 PLAYWRIGHT_SKIP_BROWSER_GC=1 BROWSER_ARTIFACT_DIR=$PWD/undefined BROWSER_OUTPUT_DIR=$PWD/docs/audits/AUD-040-evidence/reg-firefox BROWSER_ENGINES=firefox BROWSER_CASES=generation-matrix,checked-mnemonic,recovery-source-routing,clear-buttons,dash-keys-and-multisig,recovery-backup-roundtrips,mnemocode-roundtrip,mnemocode-reencoding,mhfe-command,mhfe-input-lifecycle,mhfe-check-coins,single-key-coins,message-signing-coins,bip85-block node tooling/verify-browser-regressions.mjs",
+          "startedUtc": "2026-12-21T15:05:26Z",
+          "endedUtc": "2026-12-21T15:05:58.539Z",
+          "exitCode": 1,
+          "logSha256": "24c91f44cbbcd65ee33f8e2233462c35444daeafc7677e71a47228ce7ce0e028",
+          "budget": {
+            "total": 15448224,
+            "avail": 10374836,
+            "temp": 79000,
+            "psi": "avg10=0.00",
+            "swap": 0,
+            "ok": true
+          }
+        },
+        {
+          "label": "main-ui",
+          "outcome": "blocked",
+          "log": "docs/audits/AUD-040-evidence/main-ui.log",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 3G --time 25m -- env PLAYWRIGHT_BROWSERS_PATH=$PWD/../workingspace/browsers/playwright-1.66.0 PLAYWRIGHT_SKIP_BROWSER_GC=1 BROWSER_ARTIFACT_DIR=$PWD/dist/custom-builds/aud040-c42c3f41 BROWSER_OUTPUT_DIR=$PWD/docs/audits/AUD-040-evidence/main-ui BROWSER_ENGINES=chromium BROWSER_CASES=generation-matrix,checked-mnemonic,protocol-navigation,dash-keys-and-multisig,recovery-tab-start,recovery-source-routing,mnemonic-diagnostic-lifetime,bip85-manual-start,coinjoin-partial,clear-buttons,wallet-matcher,cardano,zcash-shielded,single-key-coins,stablecoin-networks,message-signing-coins,copy-feedback,bip85-block,worker-readiness,silent-payment-lifecycle,self-test-failure,coinjoin,bip38-lifecycle node tooling/verify-browser-regressions.mjs",
+          "startedUtc": "2026-12-21T15:05:31Z",
+          "endedUtc": "2026-12-21T15:30:33.995Z",
+          "exitCode": 124,
+          "logSha256": "47dee2bd296bb0c72bcaf9e5f60ab0c7fc6f65e1c403779485c8ee988067c46c",
+          "budget": {
+            "total": 15448224,
+            "avail": 10278800,
+            "temp": 72000,
+            "psi": "avg10=0.00",
+            "swap": 0,
+            "ok": true
+          }
+        },
+        {
+          "label": "page-chromium",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-040-evidence/page-chromium.log",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 2G --time 25m -- taskset -c 12 env PLAYWRIGHT_BROWSERS_PATH=$PWD/../workingspace/browsers/playwright-1.66.0 PLAYWRIGHT_SKIP_BROWSER_GC=1 node docs/audits/AUD-040-evidence/pages.mjs chromium dist/custom-builds/aud040-c42c3f41/multi-chain-edition/key-derivation/Wallet_Key_Derivation_Tool.html dist/custom-builds/aud040-c42c3f41/dash-community-edition/key-derivation/Dash_Community_Key_Derivation_Tool.html",
+          "startedUtc": "2026-12-21T15:11:37Z",
+          "endedUtc": "2026-12-21T15:12:21.965Z",
+          "exitCode": 0,
+          "logSha256": "7cdb49765254022a964e9548c952ace35987a42aaa71850c69b81a5eb4744150",
+          "budget": {
+            "total": 15448224,
+            "avail": 10004644,
+            "temp": 76000,
+            "psi": "avg10=0.00",
+            "swap": 104,
+            "ok": true
+          }
+        },
+        {
+          "label": "cross-firefox",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-040-evidence/cross-firefox.log",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 3G --time 25m -- taskset -c 12 env PLAYWRIGHT_BROWSERS_PATH=$PWD/../workingspace/browsers/playwright-1.66.0 PLAYWRIGHT_SKIP_BROWSER_GC=1 node docs/audits/AUD-040-evidence/cross.mjs firefox dist/custom-builds/aud040-c42c3f41/multi-chain-edition/key-derivation/Wallet_Key_Derivation_Tool.html dist/custom-builds/aud040-c42c3f41/dash-community-edition/key-derivation/Dash_Community_Key_Derivation_Tool.html",
+          "startedUtc": "2026-12-21T15:13:22Z",
+          "endedUtc": "2026-12-21T15:15:48.175Z",
+          "exitCode": 0,
+          "logSha256": "1ca4fdab4149560efd6dec6e65766437bd1f397798745136a620f133cea457c8",
+          "budget": {
+            "total": 15448224,
+            "avail": 10008972,
+            "temp": 79000,
+            "psi": "avg10=0.00",
+            "swap": 104,
+            "ok": true
+          }
+        },
+        {
+          "label": "abi",
+          "outcome": "failed",
+          "log": "docs/audits/AUD-040-evidence/abi.log",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 1G --time 25m -- taskset -c 12 node docs/audits/AUD-040-evidence/abi.mjs",
+          "startedUtc": "2026-12-21T15:13:59Z",
+          "endedUtc": "2026-12-21T15:14:00.045Z",
+          "exitCode": 1,
+          "logSha256": "0a6abbca5abf07146991159247068a3ee1aca3ebe84b20530084148e1ede72c2",
+          "budget": {
+            "total": 15448224,
+            "avail": 9203792,
+            "temp": 86000,
+            "psi": "avg10=0.00",
+            "swap": 104,
+            "ok": true
+          }
+        },
+        {
+          "label": "native-build",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-040-evidence/native-build.log",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 1G --time 25m -- taskset -c 12 rustc --edition=2021 docs/audits/AUD-040-evidence/native.rs -o docs/audits/AUD-040-evidence/head-check",
+          "startedUtc": "2026-12-21T15:14:04Z",
+          "endedUtc": "2026-12-21T15:14:05.394Z",
+          "exitCode": 0,
+          "logSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "budget": {
+            "total": 15448224,
+            "avail": 9560276,
+            "temp": 75000,
+            "psi": "avg10=0.00",
+            "swap": 104,
+            "ok": true
+          }
+        },
+        {
+          "label": "head",
+          "outcome": "failed",
+          "log": "docs/audits/AUD-040-evidence/head.log",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 1G --time 25m -- taskset -c 12 docs/audits/AUD-040-evidence/head-check",
+          "startedUtc": "2026-12-21T15:14:08Z",
+          "endedUtc": "2026-12-21T15:14:13.413Z",
+          "exitCode": 101,
+          "logSha256": "c62d5ab1dd22307cb7f6fdf8b733e9838011f8bc1eb093d8f0fe96774a8c186a",
+          "budget": {
+            "total": 15448224,
+            "avail": 9325468,
+            "temp": 77000,
+            "psi": "avg10=0.00",
+            "swap": 104,
+            "ok": true
+          }
+        },
+        {
+          "label": "inventory",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-040-evidence/inventory.log",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 1G --time 25m -- taskset -c 12 node docs/audits/AUD-040-evidence/inventory.mjs",
+          "startedUtc": "2026-12-21T15:14:43Z",
+          "endedUtc": "2026-12-21T15:14:54.114Z",
+          "exitCode": 0,
+          "logSha256": "721b6ff5e52c331d1b11668b6d1f081c4804f601a78889707f5d35e1611d5b14",
+          "budget": {
+            "total": 15448224,
+            "avail": 9304440,
+            "temp": 83000,
+            "psi": "avg10=0.00",
+            "swap": 104,
+            "ok": true
+          }
+        },
+        {
+          "label": "rust-check",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-040-evidence/rust-check.log",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 3G --time 25m -- taskset -c 12 pnpm check:rust",
+          "startedUtc": "2026-12-21T15:15:51Z",
+          "endedUtc": "2026-12-21T15:16:19.852Z",
+          "exitCode": 0,
+          "logSha256": "dbf6e55095ecb4e48d016035883409267ad322f02a231cefd42274eb07d81c60",
+          "budget": {
+            "total": 15448224,
+            "avail": 10021508,
+            "temp": 84000,
+            "psi": "avg10=0.00",
+            "swap": 104,
+            "ok": true
+          }
+        },
+        {
+          "label": "rust-test",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-040-evidence/rust-test.log",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 3G --time 25m -- taskset -c 12 pnpm test:rust",
+          "startedUtc": "2026-12-21T15:16:23Z",
+          "endedUtc": "2026-12-21T15:18:07.283Z",
+          "exitCode": 0,
+          "logSha256": "0a8b1177aa2baf61581fc3abaacb555cfef2a20a11a203e4f2313708037187c1",
+          "budget": {
+            "total": 15448224,
+            "avail": 10006120,
+            "temp": 79000,
+            "psi": "avg10=0.00",
+            "swap": 104,
+            "ok": true
+          }
+        },
+        {
+          "label": "regressions",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-040-evidence/regressions.log",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 1G --time 25m -- taskset -c 12 node node_modules/vitest/vitest.mjs run --config docs/audits/AUD-040-evidence/regressions.config.mjs --reporter verbose",
+          "startedUtc": "2026-12-21T15:16:50Z",
+          "endedUtc": "2026-12-21T15:16:55.677Z",
+          "exitCode": 0,
+          "logSha256": "4b99dfef8b814087d645a52a1b45f755624c9810dce00cbf5e3a8228d7461f7d",
+          "budget": {
+            "total": 15448224,
+            "avail": 9800240,
+            "temp": 86000,
+            "psi": "avg10=0.00",
+            "swap": 104,
+            "ok": true
+          }
+        },
+        {
+          "label": "branches",
+          "outcome": "failed",
+          "log": "docs/audits/AUD-040-evidence/branches.log",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 2G --time 25m -- taskset -c 12 env PLAYWRIGHT_BROWSERS_PATH=$PWD/../workingspace/browsers/playwright-1.66.0 PLAYWRIGHT_SKIP_BROWSER_GC=1 node docs/audits/AUD-040-evidence/branches.mjs dist/custom-builds/aud040-c42c3f41/dash-community-edition/key-derivation/Dash_Community_Key_Derivation_Tool.html",
+          "startedUtc": "2026-12-21T15:17:33Z",
+          "endedUtc": "2026-12-21T15:17:56.116Z",
+          "exitCode": 1,
+          "logSha256": "5d43efe07b3f8566a315e2bfe1393d4b7034226bc014fb2ceb3ed187a566d8c3",
+          "budget": {
+            "total": 15448224,
+            "avail": 9629356,
+            "temp": 78000,
+            "psi": "avg10=0.00",
+            "swap": 104,
+            "ok": true
+          }
+        },
+        {
+          "label": "shared",
+          "outcome": "failed",
+          "log": "docs/audits/AUD-040-evidence/shared.log",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 3G --time 25m -- taskset -c 12 node node_modules/vitest/vitest.mjs run --maxWorkers=1 --no-file-parallelism --testTimeout=90000 --reporter=dot  --exclude packages/crypto-core/tests/bip39-chosen-words-randomness.test.ts packages/crypto-core/ packages/coin-protocols/ packages/wallet-recovery/ packages/recovery-backup/ packages/verification/ packages/export-core/ packages/secret-boundary/ packages/shared-ui/",
+          "startedUtc": "2026-12-21T15:18:11Z",
+          "endedUtc": "2026-12-21T15:32:26.785Z",
+          "exitCode": 1,
+          "logSha256": "1eb3edb247b78e2d3273e32e5708208b76f2307772ec4523e93fc26b41db247d",
+          "budget": {
+            "total": 15448224,
+            "avail": 9853456,
+            "temp": 78000,
+            "psi": "avg10=0.00",
+            "swap": 104,
+            "ok": true
+          }
+        },
+        {
+          "label": "matched",
+          "outcome": "failed",
+          "log": "docs/audits/AUD-040-evidence/matched.log",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 2G --time 25m -- taskset -c 12 env PLAYWRIGHT_BROWSERS_PATH=$PWD/../workingspace/browsers/playwright-1.66.0 PLAYWRIGHT_SKIP_BROWSER_GC=1 node docs/audits/AUD-040-evidence/matched.mjs dist/custom-builds/aud040-c42c3f41/multi-chain-edition/key-derivation/Wallet_Key_Derivation_Tool.html",
+          "startedUtc": "2026-12-21T15:21:26Z",
+          "endedUtc": "2026-12-21T15:24:10.989Z",
+          "exitCode": 1,
+          "logSha256": "bb9b43082074a99918ab2a42d37d5258e4d13f7a9cd55c299ca80b6905d9f58f",
+          "budget": {
+            "total": 15448224,
+            "avail": 9420388,
+            "temp": 80000,
+            "psi": "avg10=0.00",
+            "swap": 104,
+            "ok": true
+          }
+        },
+        {
+          "label": "comparison",
+          "outcome": "failed",
+          "log": "docs/audits/AUD-040-evidence/comparison.log",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 2G --time 25m -- taskset -c 12 env PLAYWRIGHT_BROWSERS_PATH=$PWD/../workingspace/browsers/playwright-1.66.0 PLAYWRIGHT_SKIP_BROWSER_GC=1 node docs/audits/AUD-040-evidence/comparison.mjs firefox dist/custom-builds/aud039-a3aafcc2/dash-community/key-derivation.html dist/custom-builds/aud039-a3aafcc2/multi-chain/key-derivation.html",
+          "startedUtc": "2026-12-21T15:31:49Z",
+          "endedUtc": "2026-12-21T15:33:05.751Z",
+          "exitCode": 1,
+          "logSha256": "cf1ca707739f908fc76c36dbe81dacdc8dd35aca2b23d3474da618a65eecff19",
+          "budget": {
+            "total": 15448224,
+            "avail": 10017828,
+            "temp": 79000,
+            "psi": "avg10=0.00",
+            "swap": 104,
+            "ok": true
+          }
+        },
+        {
+          "label": "stitch",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-040-evidence/stitch.log",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 2G --time 25m -- taskset -c 12 node node_modules/vitest/vitest.mjs run --maxWorkers=1 --no-file-parallelism --testTimeout=90000 --reporter=dot  packages/recovery-backup/tests/mnemocode-stitch.test.ts -t \"asks for another picture\"",
+          "startedUtc": "2026-12-21T15:33:43Z",
+          "endedUtc": "2026-12-21T15:35:06.424Z",
+          "exitCode": 0,
+          "logSha256": "02c979ad30b5782253d18623d3c5c32dc96cb96e5a406bd252ae0d60d5fa16d4",
+          "budget": {
+            "total": 15448224,
+            "avail": 9763480,
+            "temp": 83000,
+            "psi": "avg10=0.00",
+            "swap": 104,
+            "ok": true
+          }
+        },
+        {
+          "label": "retry",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-040-evidence/retry.log",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 3G --time 25m -- taskset -c 12 env PLAYWRIGHT_BROWSERS_PATH=$PWD/../workingspace/browsers/playwright-1.66.0 PLAYWRIGHT_SKIP_BROWSER_GC=1 node docs/audits/AUD-040-evidence/retry.mjs dist/custom-builds/aud040-c42c3f41/dash-community-edition/key-derivation/Dash_Community_Key_Derivation_Tool.html dist/custom-builds/aud040-c42c3f41/multi-chain-edition/key-derivation/Wallet_Key_Derivation_Tool.html",
+          "startedUtc": "2026-12-21T15:35:12Z",
+          "endedUtc": "2026-12-21T15:36:45.114Z",
+          "exitCode": 0,
+          "logSha256": "45b0a456ec98376ef157d37629331ccdfbf765ec426c0c54eefcea53813034c9",
+          "budget": {
+            "total": 15448224,
+            "avail": 10358440,
+            "temp": 76000,
+            "psi": "avg10=0.00",
+            "swap": 104,
+            "ok": true
+          }
+        },
+        {
+          "label": "dash-final",
+          "outcome": "passed",
+          "log": "docs/audits/AUD-040-evidence/dash-final.log",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 3G --time 25m -- taskset -c 12 env PLAYWRIGHT_BROWSERS_PATH=$PWD/../workingspace/browsers/playwright-1.66.0 PLAYWRIGHT_SKIP_BROWSER_GC=1 BROWSER_ARTIFACT_DIR=$PWD/dist/custom-builds/aud040-c42c3f41 BROWSER_OUTPUT_DIR=$PWD/docs/audits/AUD-040-evidence/dash-final BROWSER_ENGINES=chromium BROWSER_PROFILE=dash-community BROWSER_CASES=generation-matrix,self-test-failure,coinjoin,dash-keys-and-multisig node tooling/verify-browser-regressions.mjs",
+          "startedUtc": "2026-12-21T15:36:58Z",
+          "endedUtc": "2026-12-21T15:37:50.990Z",
+          "exitCode": 0,
+          "logSha256": "d17ac99c7e5351c9395b518cdeb981015554b432e2e205107018ebbbb2a79690",
+          "budget": {
+            "total": 15448224,
+            "avail": 10385756,
+            "temp": 72000,
+            "psi": "avg10=0.00",
+            "swap": 104,
+            "ok": true
+          }
+        },
+        {
+          "label": "wallet",
+          "outcome": "failed",
+          "log": "docs/audits/AUD-040-evidence/wallet.log",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "command": "export TZ=UTC CPU_HOT=85 CPU_COOL=79 ACPI_HOT=85 ACPI_COOL=79 RUSTUP_TOOLCHAIN=1.100.1 CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=2 GOMAXPROCS=2; run-capped --mem 2G --time 25m -- taskset -c 12 env PLAYWRIGHT_BROWSERS_PATH=$PWD/../workingspace/browsers/playwright-1.66.0 PLAYWRIGHT_SKIP_BROWSER_GC=1 node docs/audits/AUD-040-evidence/wallet.mjs chromium dist/custom-builds/aud040-c42c3f41/multi-chain-edition/key-derivation/Wallet_Key_Derivation_Tool.html",
+          "startedUtc": "2026-12-21T15:37:58Z",
+          "endedUtc": "2026-12-21T15:38:26.321Z",
+          "exitCode": 1,
+          "logSha256": "1d160fa96e73f78fd5c99e9468962cd30891b32c4ee253028db8cfef05a43006",
+          "budget": {
+            "total": 15448224,
+            "avail": 10377500,
+            "temp": 76000,
+            "psi": "avg10=0.00",
+            "swap": 104,
+            "ok": true
+          }
+        }
+      ],
+      "findings": [
+        {
+          "id": "AUD-040-FUN001",
+          "category": "FUN",
+          "kind": "finding",
+          "title": "SeedQR restores a different wallet from the same digits in a mixed-mode QR",
+          "severity": "high",
+          "status": "open",
+          "releaseBlocking": true,
+          "releaseBlockingReason": "A user can accept a different, valid wallet during recovery with no warning. This requires a segmented image, not a defect in the BIP39 checksum.",
+          "affected": "packages/shared-ui/src/qr-image-import.ts:33–57, apps/key-derivation/src/ui/recovery-seedqr.ts:43–55 and 204–218, packages/recovery-backup/src/seedqr.ts:18–19 and 84–88",
+          "evidence": [
+            "packages/shared-ui/src/qr-image-import.ts:33–57, apps/key-derivation/src/ui/recovery-seedqr.ts:43–55 and 204–218, packages/recovery-backup/src/seedqr.ts:18–19 and 84–88",
+            "page-chromium.log and cross-firefox.log, both editions plus regressions.log and seedqr.py",
+            "comparison.log on the AUD-039 artifacts, wallet.log on the current Multi-Chain build"
+          ],
+          "reproduction": "Encode the public zero-entropy 12-word Standard payload (47 zeros and a final 3). In one image use numeric mode throughout. In another encode the first 32 digits as numeric and the remaining 16 as bytes. Import each PNG and restore. Also import a 16-zero-byte Compact control.",
+          "expected": "Both representations of the digits must recover the same phrase, or the unsupported combination must be refused.",
+          "observed": "The QR reader returns identical complete text in both cases. Its callback sees one 16-byte segment only for the mixed image. That segment takes priority over all the digits. The page switches to Compact and returns different words. The two single-mode controls both recover the expected phrase. The early page probes read a masked field. The reader test and the repeated, revealed comparison in wallet.log confirm the exact tail.",
+          "impact": "A user can accept a different, valid wallet during recovery with no warning. This requires a segmented image, not a defect in the BIP39 checksum.",
+          "recommendedFix": "Accept Compact only when the bytes represent the entire payload. Resolve complete Standard text first when unambiguous and refuse unresolved mixtures.",
+          "requiredVerification": "Replay the three images, mixed segment orders and all supported lengths. Compare recovered phrases and public fingerprints against the source, including the concealed import flow."
+        },
+        {
+          "id": "AUD-040-UI001",
+          "category": "UI",
+          "kind": "finding",
+          "title": "Dash labels revealed operator and Platform private keys as public keys",
+          "severity": "high",
+          "status": "open",
+          "releaseBlocking": true,
+          "releaseBlockingReason": "Someone copying a purported public key after revealing the table could disclose a private credential. No automatic disclosure or actual transfer was observed.",
+          "affected": "apps/key-derivation/src/ui/results.ts:170–198, 302–349 and 565–571, packages/coin-protocols/src/coins/dash/masternode.ts:43–53, 78–100, 134–149 and 214–219",
+          "evidence": [
+            "apps/key-derivation/src/ui/results.ts:170–198, 302–349 and 565–571, packages/coin-protocols/src/coins/dash/masternode.ts:43–53, 78–100, 134–149 and 214–219",
+            "page-chromium.log and cross-firefox.log, both editions",
+            "comparison.log on the AUD-039 artifacts, wallet.log on the current Multi-Chain build"
+          ],
+          "reproduction": "With the public BIP39 zero vector choose Dash masternode index 0. Use Simple mode and reveal result keys. Inspect the actual column heading for each cell.",
+          "expected": "Every key must be identified by role and disclosure class. Under concealment its copy control must be disabled.",
+          "observed": "The table takes all headers from the owner group. Both operatorSecretKey and platformNodePrivateKey are in the Compressed public key column with enabled copy buttons after reveal. Other operator and Platform public fields also have unrelated headings. Concealment worked before reveal.",
+          "impact": "Someone copying a purported public key after revealing the table could disclose a private credential. No automatic disclosure or actual transfer was observed.",
+          "recommendedFix": "Use per-role field labels or align rows by meaning with empty cells where a role has no equivalent. Retain the secret marker and disabled copy state.",
+          "requiredVerification": "Check every role before and after reveal in both modes and editions, including a narrow viewport and mixed public-only and private multisig cosigners."
+        },
+        {
+          "id": "AUD-040-API001",
+          "category": "API",
+          "kind": "finding",
+          "title": "Saving a BIP85 child cosigner key downloads the main wallet key",
+          "severity": "medium",
+          "status": "open",
+          "releaseBlocking": true,
+          "releaseBlockingReason": "A shared wallet assembled from the export can contain an unintended signer. A backup of the intended child alone will not control that signer. The export is public wallet metadata.",
+          "affected": "apps/key-derivation/src/ui/results.ts:541–545, bip85-child-wallet-feature.ts:582–600 and 629–645, derivation-result-panel.ts:309–320, packages/coin-protocols/src/coins/dash/multisig.ts:92–103",
+          "evidence": [
+            "apps/key-derivation/src/ui/results.ts:541–545, bip85-child-wallet-feature.ts:582–600 and 629–645, derivation-result-panel.ts:309–320, packages/coin-protocols/src/coins/dash/multisig.ts:92–103",
+            "page-chromium.log and cross-firefox.log, both editions",
+            "comparison.log on the AUD-039 artifacts, wallet.log on the current Multi-Chain build"
+          ],
+          "reproduction": "Derive Dash Purpose48 in the main result and from its BIP85 child. Confirm the origin-tagged public keys differ. Save beside the child key and compare the downloaded text with both displayed values.",
+          "expected": "The download must equal the child field and carry the matching origin.",
+          "observed": "The child handler intercepts copy actions. The Save event reaches the document handler, which reads the active main result. Each downloaded value equalled the parent and differed from the child.",
+          "impact": "A shared wallet assembled from the export can contain an unintended signer. A backup of the intended child alone will not control that signer. The export is public wallet metadata.",
+          "recommendedFix": "Bind Save to the result that rendered the button. Suppress stale or unsupported saves and keep the filename and content together.",
+          "requiredVerification": "Compare Copy, displayed text and downloaded bytes for parent and child with matching, different and absent main exports, including after a re-derivation."
+        },
+        {
+          "id": "AUD-040-FUN002",
+          "category": "FUN",
+          "kind": "finding",
+          "title": "BIP85 shares row selection between receive and change branches",
+          "severity": "medium",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Not an individual release blocker in this review. A selected export can silently omit a different address on the other branch. No private export was transferred.",
+          "affected": "apps/key-derivation/src/ui/bip85-child-wallet-feature.ts:346–359, 396–400, 524–529 and 552–561, apps/key-derivation/SECURITY.md:12, docs/HELP.md:344 and 1872",
+          "evidence": [
+            "apps/key-derivation/src/ui/bip85-child-wallet-feature.ts:346–359, 396–400, 524–529 and 552–561, apps/key-derivation/SECURITY.md:12, docs/HELP.md:344 and 1872",
+            "branches.log, Dash Community Chromium at 390 × 844"
+          ],
+          "reproduction": "Derive two Dash Core rows per branch for a child. Visit both branches, deselect receive index zero and return to Change.",
+          "expected": "Both change rows should stay selected, as specified for independent branches.",
+          "observed": "Each tab starts with two selected rows. Deselecting one receive row leaves one selected on both tabs. Both pass the same set of numeric indexes into the export context.",
+          "impact": "A selected export can silently omit a different address on the other branch. No private export was transferred.",
+          "recommendedFix": "Keep selection and window position per child branch, just as in the main result.",
+          "requiredVerification": "Test both directions, nonzero ranges, paging, CoinJoin and selected file contents."
+        },
+        {
+          "id": "AUD-040-FUN003",
+          "category": "FUN",
+          "kind": "finding",
+          "title": "The multisig form offers 1,000 results but the worker rejects 51",
+          "severity": "medium",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Not an individual release blocker in this review. Documented recovery ranges fail. There is no evidence that the first 50 addresses are incorrect.",
+          "affected": "apps/key-derivation/src/index.html:1180–1184, apps/key-derivation/src/ui/recovery-multisig.ts:32, 160–166 and 225–227, apps/key-derivation/src/workers/worker-runtime.ts:234–241, packages/coin-protocols/src/coins/multisig-wallet.ts:211 and 360–364, packages/crypto-core/src/bip32-limits.ts:25, docs/HELP.md:2111",
+          "evidence": [
+            "apps/key-derivation/src/index.html:1180–1184, apps/key-derivation/src/ui/recovery-multisig.ts:32, 160–166 and 225–227, apps/key-derivation/src/workers/worker-runtime.ts:234–241, packages/coin-protocols/src/coins/multisig-wallet.ts:211 and 360–364, packages/crypto-core/src/bip32-limits.ts:25, docs/HELP.md:2111",
+            "page-chromium.log and cross-firefox.log, both editions"
+          ],
+          "reproduction": "Build a 2-of-3 Dash P2SH Purpose48 wallet from the three public fixtures in wallet.mjs. Request 50, 51 and 1,000 rows.",
+          "expected": "All admitted counts must work within the stated range.",
+          "observed": "50 succeeds. The two larger requests reach a single batch and produce “Number of results must be an integer from 1 to 50.”",
+          "impact": "Documented recovery ranges fail. There is no evidence that the first 50 addresses are incorrect.",
+          "recommendedFix": "Split the public request into bounded batches with cancellation, or change the control, validation and guide to the actual limit.",
+          "requiredVerification": "Check 1, 50, 51, 1,000 and 1,001, start near the last child, and cancellation between batches."
+        },
+        {
+          "id": "AUD-040-FUN004",
+          "category": "FUN",
+          "kind": "finding",
+          "title": "A Dash masternode address match reports only the shared path prefix",
+          "severity": "medium",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Not an individual release blocker in this review. A person following the path in another tool cannot reproduce the found address from the displayed path alone.",
+          "affected": "packages/wallet-recovery/src/address-search.ts:253–260, packages/coin-protocols/src/coins/dash/masternode.ts:31–46 and 210–218, apps/key-derivation/src/ui/address-search-feature.ts:197–203, docs/HELP.md:1960",
+          "evidence": [
+            "packages/wallet-recovery/src/address-search.ts:253–260, packages/coin-protocols/src/coins/dash/masternode.ts:31–46 and 210–218, apps/key-derivation/src/ui/address-search-feature.ts:197–203, docs/HELP.md:1960",
+            "page-chromium.log and cross-firefox.log, both editions"
+          ],
+          "reproduction": "Derive the owner address at Dash masternode index 0, switch to Advanced and search that exact address with count 1.",
+          "expected": "Give the path of the matching key, including its role and index.",
+          "observed": "The answer stops at m/9'/5'/3'. The owner path continues with /2'/0. The search returns the row prefix even after locating a specific field.",
+          "impact": "A person following the path in another tool cannot reproduce the found address from the displayed path alone.",
+          "recommendedFix": "Resolve the matched field to its group path and preserve that path in the result.",
+          "requiredVerification": "Compare reported paths to the per-key Advanced values for owner, voting and funding keys at nonzero indexes on both networks."
+        },
+        {
+          "id": "AUD-040-UI002",
+          "category": "UI",
+          "kind": "finding",
+          "title": "Wallet Matcher gives seven different Dash funding keys the same label",
+          "severity": "medium",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Not an individual release blocker in this review. The page leaves the user to guess which key belongs to the intended funding operation. The probe retained counts only.",
+          "affected": "packages/wallet-recovery/src/matcher-plan.ts:487–515 and matcher-secrets.ts:69–85, apps/key-derivation/src/ui/matcher-results.ts:178–196, packages/coin-protocols/src/coins/dash/identity-funding.ts:24–47 and 85–89",
+          "evidence": [
+            "packages/wallet-recovery/src/matcher-plan.ts:487–515 and matcher-secrets.ts:69–85, apps/key-derivation/src/ui/matcher-results.ts:178–196, packages/coin-protocols/src/coins/dash/identity-funding.ts:24–47 and 85–89",
+            "matched.log, Multi-Chain Chromium"
+          ],
+          "reproduction": "Derive a registration funding address at index 0. Search for that address in Wallet Matcher using the same public phrase. Show the matched private fields.",
+          "expected": "Name the private key corresponding to the requested address. Distinguish any related key by role and path.",
+          "observed": "One match produced seven distinct values and one distinct label. Flattening the groups drops the funding roles. The TSV header also uses the field label.",
+          "impact": "The page leaves the user to guess which key belongs to the intended funding operation. The probe retained counts only.",
+          "recommendedFix": "Keep the group identity with every field. Prefer showing only the matching role by default.",
+          "requiredVerification": "For every funding role verify the key against the matched public address, including both invitation variants, and check the exported column names."
+        },
+        {
+          "id": "AUD-040-FUN005",
+          "category": "FUN",
+          "kind": "finding",
+          "title": "Unlocking two unrelated protected envelopes silently selects the first",
+          "severity": "medium",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Not an individual release blocker in this review. An accidental extra line changes the selected wallet. This is bounded to mixed independent inputs. The guide describes multiline input for SSKR and no valid quorum failure was shown.",
+          "affected": "apps/key-derivation/src/ui/recovery-gordian-envelope.ts:241–259, packages/recovery-backup/src/gordian-envelope.ts:132–151, packages/recovery-envelope-wasm/rust/src/lib.rs:220–246, docs/HELP.md:620",
+          "evidence": [
+            "apps/key-derivation/src/ui/recovery-gordian-envelope.ts:241–259, packages/recovery-backup/src/gordian-envelope.ts:132–151, packages/recovery-envelope-wasm/rust/src/lib.rs:220–246, docs/HELP.md:620",
+            "cross-firefox.log, both editions"
+          ],
+          "reproduction": "Create independent envelopes of 16 zero bytes and 16 bytes of 0xff with the same synthetic password. Restore each alone, then both orders of the two lines.",
+          "expected": "Refuse conflicting independent records or require an explicit choice. Continue to accept related SSKR records.",
+          "observed": "Each control recovers its own phrase. Forward order restores the zero phrase. Reverse order restores the other. The password path opens only the first record. A separate single-permit fallback remains valid.",
+          "impact": "An accidental extra line changes the selected wallet. This is bounded to mixed independent inputs. The guide describes multiline input for SSKR and no valid quorum failure was shown.",
+          "recommendedFix": "Validate that the supplied records belong together before accepting a single-record permit, or explicitly display and confirm which record will be used.",
+          "requiredVerification": "Check both orders, unrelated passwords, recipient permits, single records and a valid multiline SSKR recovery."
+        },
+        {
+          "id": "AUD-040-UI003",
+          "category": "UI",
+          "kind": "finding",
+          "title": "A hidden invalid BIP85 index blocks the main Derive button",
+          "severity": "medium",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Not an individual release blocker in this review. Derivation appears unresponsive until the person reopens the hidden panel and corrects the field.",
+          "affected": "apps/key-derivation/src/index.html:78–84 and 406, tooling/profile-template.mjs:193–197, apps/key-derivation/src/ui/bip85-feature.ts:433–446",
+          "evidence": [
+            "apps/key-derivation/src/index.html:78–84 and 406, tooling/profile-template.mjs:193–197, apps/key-derivation/src/ui/bip85-feature.ts:433–446",
+            "branches.log, Dash Community Chromium"
+          ],
+          "reproduction": "Enter −1 in the BIP85 index. Turn off BIP85 and click the main Derive button with a valid main phrase.",
+          "expected": "Inactive controls should not participate in form validation.",
+          "observed": "The hidden number input remains enabled and invalid in derive-form. The click fires invalid on bip85-index with no submit event.",
+          "impact": "Derivation appears unresponsive until the person reopens the hidden panel and corrects the field.",
+          "recommendedFix": "Disable inactive controls or isolate the forms. Restore validation on reactivation.",
+          "requiredVerification": "Exercise negative, overflow and valid indexes using Enter and clicks, with and without BIP85 enabled."
+        },
+        {
+          "id": "AUD-040-UI004",
+          "category": "UI",
+          "kind": "finding",
+          "title": "The MuSig2 summary puts the branch on each cosigner",
+          "severity": "low",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Not an individual release blocker in this review. Anyone following the prose manually could derive a different wallet. This is a label defect. The descriptor follows the aggregate order.",
+          "affected": "packages/coin-protocols/src/coins/multisig-wallet.ts:174–178, 330–340 and 377, apps/key-derivation/src/ui/results.ts:526",
+          "evidence": [
+            "packages/coin-protocols/src/coins/multisig-wallet.ts:174–178, 330–340 and 377, apps/key-derivation/src/ui/results.ts:526",
+            "matched.log, Multi-Chain Chromium and BIP390"
+          ],
+          "reproduction": "Choose Bitcoin Taproot MuSig2, enter the three public cosigners and build branch 0.",
+          "expected": "The summary should place /0/i on the aggregate key as the descriptor does.",
+          "observed": "The result states “(each cosigner’s account)/0/i”. The descriptor places /0/* after musig(...).",
+          "impact": "Anyone following the prose manually could derive a different wallet. This is a label defect. The descriptor follows the aggregate order.",
+          "recommendedFix": "Special-case the path description for the aggregate scheme.",
+          "requiredVerification": "Compare displayed templates against descriptors on receive and change, with ordinary sortedmulti as a control."
+        },
+        {
+          "id": "AUD-040-FUN006",
+          "category": "FUN",
+          "kind": "finding",
+          "title": "Known-address search rounds an explicitly fractional count",
+          "severity": "low",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Not an individual release blocker in this review. The admission rules differ for the same user input. The observed effect is limited to near-integer values.",
+          "affected": "apps/key-derivation/src/ui/address-search-feature.ts:101–104 and 182–185, packages/crypto-core/src/validation.ts:44–73",
+          "evidence": [
+            "apps/key-derivation/src/ui/address-search-feature.ts:101–104 and 182–185, packages/crypto-core/src/validation.ts:44–73",
+            "page-chromium.log and cross-firefox.log, both editions plus regressions.log, related to AUD-038-FUN002"
+          ],
+          "reproduction": "Enter 1.0000000000000000001 as the search count and search an existing Dash owner address at index zero.",
+          "expected": "Reject a non-integral count before converting it to a JavaScript number.",
+          "observed": "The main integer parser refuses the text. This search converts with Number first and returns the same result as count 1.",
+          "impact": "The admission rules differ for the same user input. The observed effect is limited to near-integer values.",
+          "recommendedFix": "Use the common exact integer parser for both search boundaries.",
+          "requiredVerification": "Check empty input, 2.0, small fractions that round to integers and both range endpoints. Retain the original parser regression."
+        },
+        {
+          "id": "AUD-040-API002",
+          "category": "API",
+          "kind": "finding",
+          "title": "The Dash WASM initialization type advertises an obsolete raw interface",
+          "severity": "low",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Not an individual release blocker in this review. The high-level wrapper passes vectors. Direct typed consumers of the raw result receive incorrect contract information.",
+          "affected": "packages/dash-shielded-wasm/generated/dash_shielded_wasm.d.ts:83–95, dash_shielded_wasm_bg.wasm.d.ts:4 and 12–13, dash_shielded_wasm.js:19–26",
+          "evidence": [
+            "packages/dash-shielded-wasm/generated/dash_shielded_wasm.d.ts:83–95, dash_shielded_wasm_bg.wasm.d.ts:4 and 12–13, dash_shielded_wasm.js:19–26",
+            "abi.log and dash-wasm.log"
+          ],
+          "reproduction": "Initialize the committed module and compare raw export names and function arity to InitOutput.",
+          "expected": "The raw type should agree with the generated glue and module.",
+          "observed": "derive_shielded_json takes eight arguments including the buffer reference. The type lists seven. Two underscored allocator export names in the type are absent.",
+          "impact": "The high-level wrapper passes vectors. Direct typed consumers of the raw result receive incorrect contract information.",
+          "recommendedFix": "Derive the initialization declaration from the same binding output and verify reference types as well as arity.",
+          "requiredVerification": "Check the generated declarations against the exported functions, then replay the public high-level vectors."
+        },
+        {
+          "id": "AUD-040-API003",
+          "category": "API",
+          "kind": "finding",
+          "title": "The launcher sends a response body on HEAD errors",
+          "severity": "low",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Not an individual release blocker in this review. The local HTTP responder violates HEAD semantics on error. No page content was returned on those errors.",
+          "affected": "apps/key-derivation/launcher/src/server.rs:178–185, 205–212 and 235–249",
+          "evidence": [
+            "apps/key-derivation/launcher/src/server.rs:178–185, 205–212 and 235–249",
+            "head.log, native.rs and RFC 9110 section 9.3.2"
+          ],
+          "reproduction": "Call response_to on HEAD /missing with the expected host and HEAD / with a different test host. Compare with GET and HEAD on the root.",
+          "expected": "All HEAD responses omit content, including error responses.",
+          "observed": "HEAD 200 returned zero body bytes. HEAD 403 and 404 each returned 14. GET 200 carried the four-byte test page.",
+          "impact": "The local HTTP responder violates HEAD semantics on error. No page content was returned on those errors.",
+          "recommendedFix": "Apply the HEAD flag after routing for errors and successes.",
+          "requiredVerification": "Test both status and body length for all recognized HEAD routes, and keep the normal GET body."
+        },
+        {
+          "id": "AUD-040-DOC001",
+          "category": "DOC",
+          "kind": "finding",
+          "title": "The Deriver README promises multiline passphrase preservation",
+          "severity": "low",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Not an individual release blocker in this review. A reader can expect to recover a wallet with a factor this interface cannot represent.",
+          "affected": "apps/key-derivation/README.md:29, apps/key-derivation/src/index.html:386–391, apps/key-derivation/src/ui/recovery-workspace-shared.ts:316–338",
+          "evidence": [
+            "apps/key-derivation/README.md:29, apps/key-derivation/src/index.html:386–391, apps/key-derivation/src/ui/recovery-workspace-shared.ts:316–338",
+            "unit.log and HTML password input rules"
+          ],
+          "reproduction": "Compare the README with the single-line password field and the MnemoCode handoff tests.",
+          "expected": "Describe the accepted text and the refusal at the recovery boundary.",
+          "observed": "The README includes line breaks among characters preserved verbatim. The field is a password input and the handoff intentionally refuses line breaks.",
+          "impact": "A reader can expect to recover a wallet with a factor this interface cannot represent.",
+          "recommendedFix": "State the one-line restriction beside the normalization rules.",
+          "requiredVerification": "Review the guide and field text with LF, CRLF, Unicode and leading or trailing spaces."
+        },
+        {
+          "id": "AUD-040-DOC002",
+          "category": "DOC",
+          "kind": "finding",
+          "title": "The TON README attributes the displayed W5 address to Telegram’s own wallet",
+          "severity": "low",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Not an individual release blocker in this review. The same recovery key can be associated with different contract addresses. The contradictory claims obscure the supported scope.",
+          "affected": "apps/key-derivation/README.md:7, packages/coin-protocols/src/coins/ton/index.ts:104–116, docs/HELP.md:4477",
+          "evidence": [
+            "apps/key-derivation/README.md:7, packages/coin-protocols/src/coins/ton/index.ts:104–116, docs/HELP.md:4477",
+            "Static comparison of the public capability claims"
+          ],
+          "reproduction": "Read the Telegram wallet paragraph and the notice the standard TON adapter returns.",
+          "expected": "Name the specific contracts derived and distinguish the wallet operators.",
+          "observed": "The README assigns W5 to the Telegram wallet. The adapter and guide expressly exclude WalletTg.",
+          "impact": "The same recovery key can be associated with different contract addresses. The contradictory claims obscure the supported scope.",
+          "recommendedFix": "Use the precise supported contract list and consistently name the excluded contract.",
+          "requiredVerification": "Compare all three surfaces with published wallet contract references and address fixtures."
+        },
+        {
+          "id": "AUD-040-DOC003",
+          "category": "DOC",
+          "kind": "finding",
+          "title": "SLIP-39 help describes the default quorum as a universal guarantee",
+          "severity": "low",
+          "status": "open",
+          "releaseBlocking": false,
+          "releaseBlockingReason": "Not an individual release blocker in this review. This advice could mislead someone planning redundancy. The regular complete-group conflict checks pass.",
+          "affected": "docs/HELP.md:1420, 1438 and 1466, packages/recovery-backup/src/slip39.ts:420–428 and 543–563",
+          "evidence": [
+            "docs/HELP.md:1420, 1438 and 1466, packages/recovery-backup/src/slip39.ts:420–428 and 543–563",
+            "Static comparison of accepted thresholds and group processing"
+          ],
+          "reproduction": "Compare the default 2-of-3 scheme with 1-of-1 and 2-of-2. Read the statement about all surplus groups.",
+          "expected": "Explain loss and recovery relative to the chosen thresholds.",
+          "observed": "The help says losing one share costs nothing and a single share gives nothing. A 1-of-1 set needs its only share. A 2-of-2 set cannot tolerate losing one. Only complete groups reach the final consistency check.",
+          "impact": "This advice could mislead someone planning redundancy. The regular complete-group conflict checks pass.",
+          "recommendedFix": "Give the default as an example and state the quorum rule for other setups. Distinguish incomplete surplus groups.",
+          "requiredVerification": "Verify the text for 1-of-1, 2-of-2, 2-of-3 and multigroup recovery."
+        }
+      ],
+      "observations": [],
+      "remediation": [
+        {
+          "id": "AUD-038-FUN001",
+          "status": "verified",
+          "fixCommit": "bd00e8457b1b6fbd7e7144363da30dda6a07c048",
+          "verificationCommit": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "evidence": "Cosigner origin round-trip at the last valid child and refusal above it. See regressions.log, shared.log and multisig-wallet.test.ts lines 228–254."
+        },
+        {
+          "id": "AUD-038-FUN003",
+          "status": "verified",
+          "fixCommit": "48eb90b8d1f7a09b1d0530d0775a48aa3eb2c364",
+          "verificationCommit": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "evidence": "Conflicting SLIP-39 quorums refused in either order. Valid sets restored individually. See regressions.log, shared.log and slip39.test.ts lines 122–166."
+        },
+        {
+          "id": "AUD-038-DOC001",
+          "status": "verified",
+          "fixCommit": "efed783bc88910125c31a13d64d8d2c086208715",
+          "verificationCommit": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "evidence": "SECURITY_AUDIT.md line 138 onward now describes the Dash exception. Compared with shielded-result.ts lines 21–60 and dash-wasm.log."
+        },
+        {
+          "id": "AUD-039-FUN006",
+          "status": "verified",
+          "fixCommit": "72503ffb4f01c040cc809e9877b45aa58092f71f",
+          "verificationCommit": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "evidence": "Injected-clock pause and completion tests in wallet-check-draw-job.test.ts lines 68–102 passed. Both profiles passed checked-mnemonic and generation-matrix. See unit.log, main-ui.log and dash-final.log."
+        },
+        {
+          "id": "AUD-040-FUN001",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "page-chromium.log and cross-firefox.log, both editions plus regressions.log and seedqr.py"
+        },
+        {
+          "id": "AUD-040-UI001",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "page-chromium.log and cross-firefox.log, both editions"
+        },
+        {
+          "id": "AUD-040-API001",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "page-chromium.log and cross-firefox.log, both editions"
+        },
+        {
+          "id": "AUD-040-FUN002",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "branches.log, Dash Community Chromium at 390 × 844"
+        },
+        {
+          "id": "AUD-040-FUN003",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "page-chromium.log and cross-firefox.log, both editions"
+        },
+        {
+          "id": "AUD-040-FUN004",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "page-chromium.log and cross-firefox.log, both editions"
+        },
+        {
+          "id": "AUD-040-UI002",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "matched.log, Multi-Chain Chromium"
+        },
+        {
+          "id": "AUD-040-FUN005",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "cross-firefox.log, both editions"
+        },
+        {
+          "id": "AUD-040-UI003",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "branches.log, Dash Community Chromium"
+        },
+        {
+          "id": "AUD-040-UI004",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "matched.log, Multi-Chain Chromium and BIP390"
+        },
+        {
+          "id": "AUD-040-FUN006",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "page-chromium.log and cross-firefox.log, both editions plus regressions.log, related to AUD-038-FUN002"
+        },
+        {
+          "id": "AUD-040-API002",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "abi.log and dash-wasm.log"
+        },
+        {
+          "id": "AUD-040-API003",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "head.log, native.rs and RFC 9110 section 9.3.2"
+        },
+        {
+          "id": "AUD-040-DOC001",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "unit.log and HTML password input rules"
+        },
+        {
+          "id": "AUD-040-DOC002",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "Static comparison of the public capability claims"
+        },
+        {
+          "id": "AUD-040-DOC003",
+          "status": "open",
+          "fixCommit": null,
+          "verificationCommit": null,
+          "evidence": "Static comparison of accepted thresholds and group processing"
+        }
+      ],
+      "grants": [
+        {
+          "location": "apps/key-derivation/src/index.html lines 7–9",
+          "grant": "default-src and connect-src none",
+          "purpose": "Offline file",
+          "admits": "Document connection APIs restricted. A browser extension or the host remains outside this guarantee.",
+          "narrowestForm": "Keep the default deny rules.",
+          "whyNoNarrower": "No service needed.",
+          "order": null,
+          "findingId": null
+        },
+        {
+          "location": "apps/key-derivation/src/index.html lines 7–9",
+          "grant": "Hashed inline script and style, wasm-unsafe-eval",
+          "purpose": "Single-file UI and embedded modules",
+          "admits": "Pinned page code and WebAssembly compilation.",
+          "narrowestForm": "Verify hashes for each artifact.",
+          "whyNoNarrower": "A separate origin is unavailable for a standalone file.",
+          "order": null,
+          "findingId": null
+        },
+        {
+          "location": "apps/key-derivation/src/index.html line 9",
+          "grant": "worker-src blob",
+          "purpose": "Local jobs",
+          "admits": "Locally constructed workers handle wallet jobs.",
+          "narrowestForm": "Retain a dedicated local worker and explicit message ownership.",
+          "whyNoNarrower": "The worker must start from the file.",
+          "order": null,
+          "findingId": null
+        },
+        {
+          "location": "packages/shared-ui/src/qr-image-import.ts",
+          "grant": "User-selected local image",
+          "purpose": "SeedQR import",
+          "admits": "Image decoding, text and binary segments.",
+          "narrowestForm": "Validate the whole record before choosing an encoding.",
+          "whyNoNarrower": "Binary and numeric codes are supported.",
+          "order": null,
+          "findingId": "AUD-040-FUN001"
+        },
+        {
+          "location": "apps/key-derivation/src/ui/results.ts",
+          "grant": "User-initiated reveal and copy",
+          "purpose": "Inspect a result",
+          "admits": "The user can copy the selected field.",
+          "narrowestForm": "Preserve the role and type on every row.",
+          "whyNoNarrower": "Intent depends on the field label.",
+          "order": null,
+          "findingId": "AUD-040-UI001"
+        },
+        {
+          "location": "apps/key-derivation/src/ui/derivation-result-panel.ts",
+          "grant": "Explicit download",
+          "purpose": "Save an individual field",
+          "admits": "File contents read from the active state.",
+          "narrowestForm": "Bind the clicked result and its value.",
+          "whyNoNarrower": "The user must be able to export the selected result.",
+          "order": null,
+          "findingId": "AUD-040-API001"
+        },
+        {
+          "location": "apps/key-derivation/launcher/src/server.rs",
+          "grant": "Local HTTP responder",
+          "purpose": "Serve embedded content",
+          "admits": "Local requests, including invalid paths.",
+          "narrowestForm": "Keep loopback and host checks and honor the request method on every response.",
+          "whyNoNarrower": "A native launcher needs a local page transport.",
+          "order": null,
+          "findingId": "AUD-040-API003"
+        }
+      ],
+      "limitations": [
+        "Static enumeration covers the complete app. The broader file set is a conservative dependency and support inventory. Counts include declarations and re-exports. Enumeration does not establish line-by-line human review, complete dynamic dependency resolution or execution of every control, combination and coin.",
+        "The Chromium browser regression batch exceeded its 25-minute limit during repeated thermal pauses. All seven observed timeouts passed in later runs. One combined BIP38 case required a separate Inspector artifact. The remainder of the interrupted suite is unverified. Firefox ran the targeted comparisons. No physical mobile device, WebKit, screen reader, axe or independent traffic capture.",
+        "No full-cost MHFE or statistical replay, coverage instrumentation, live service, reference node, new PSBT suite or blockchain access. No broad claim about entropy, memory erasure or every coin implementation. Other tools were outside scope.",
+        "No new canonical WASM build, release binary, selective build matrix, hosted workflow or attestation check. Native execution was limited to Linux x86_64 tests and an in-memory launcher probe. No foreign target was linked or run. No dynamic fuzzing, Miri, sanitizers or corresponding CI results. The recorded Envelope wasm32 lint gap remains.",
+        "The five independent scopes informed the review. A completeness challenge cannot establish exhaustive defect discovery. No independent human audit or complete CORE certification. No model or effort identifiers were available to verify.",
+        "Four historical fix hashes could only be resolved from retained version records. They receive no new verification. Raw run logs and inventories remain local. The published rerun scripts consolidate some original probes, so log bytes and timing will differ on another machine."
+      ],
+      "verdict": "FAIL",
+      "auditKind": "ordinary",
+      "releasePhase": null,
+      "targetMatrix": [
+        {
+          "package": "dash-shielded-wasm",
+          "target": "x86_64-unknown-linux-gnu",
+          "profile": "debug",
+          "features": "default",
+          "environment": "Linux x86_64 local",
+          "required": true,
+          "clippy": "passed",
+          "link": "passed",
+          "run": "passed",
+          "evidence": "rust-test.log, 13 passed, one ignored. Host lint in rust-check.log.",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
+        },
+        {
+          "package": "dash-shielded-wasm",
+          "target": "x86_64-unknown-linux-gnu",
+          "profile": "release",
+          "features": "default",
+          "environment": "Linux x86_64 local",
+          "required": true,
+          "clippy": "not-run",
+          "link": "passed",
+          "run": "passed",
+          "evidence": "rust-test.log, 13 passed, one ignored. Host lint in rust-check.log.",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
+        },
+        {
+          "package": "dash-shielded-wasm",
+          "target": "wasm32-unknown-unknown",
+          "profile": "release",
+          "features": "default",
+          "environment": "Linux x86_64 local",
+          "required": true,
+          "clippy": "passed",
+          "link": "not-run",
+          "run": "passed",
+          "evidence": "Committed bytes only. Browser and Node smoke checks, wasm-integrity.log and wasm-producers.log. Target lint uses the check profile. Envelope exception in TARGETS.md.",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
+        },
+        {
+          "package": "recovery-codex32-wasm",
+          "target": "x86_64-unknown-linux-gnu",
+          "profile": "debug",
+          "features": "default",
+          "environment": "Linux x86_64 local",
+          "required": true,
+          "clippy": "passed",
+          "link": "passed",
+          "run": "passed",
+          "evidence": "rust-test.log, 5 passed. Host lint in rust-check.log.",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
+        },
+        {
+          "package": "recovery-codex32-wasm",
+          "target": "x86_64-unknown-linux-gnu",
+          "profile": "release",
+          "features": "default",
+          "environment": "Linux x86_64 local",
+          "required": true,
+          "clippy": "not-run",
+          "link": "passed",
+          "run": "passed",
+          "evidence": "rust-test.log, 5 passed. Host lint in rust-check.log.",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
+        },
+        {
+          "package": "recovery-codex32-wasm",
+          "target": "wasm32-unknown-unknown",
+          "profile": "release",
+          "features": "default",
+          "environment": "Linux x86_64 local",
+          "required": true,
+          "clippy": "passed",
+          "link": "not-run",
+          "run": "passed",
+          "evidence": "Committed bytes only. Browser and Node smoke checks, wasm-integrity.log and wasm-producers.log. Target lint uses the check profile. Envelope exception in TARGETS.md.",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
+        },
+        {
+          "package": "recovery-envelope-wasm",
+          "target": "x86_64-unknown-linux-gnu",
+          "profile": "debug",
+          "features": "default",
+          "environment": "Linux x86_64 local",
+          "required": true,
+          "clippy": "passed",
+          "link": "passed",
+          "run": "passed",
+          "evidence": "rust-test.log, 8 passed. Host lint in rust-check.log.",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
+        },
+        {
+          "package": "recovery-envelope-wasm",
+          "target": "x86_64-unknown-linux-gnu",
+          "profile": "release",
+          "features": "default",
+          "environment": "Linux x86_64 local",
+          "required": true,
+          "clippy": "not-run",
+          "link": "passed",
+          "run": "passed",
+          "evidence": "rust-test.log, 8 passed. Host lint in rust-check.log.",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
+        },
+        {
+          "package": "recovery-envelope-wasm",
+          "target": "wasm32-unknown-unknown",
+          "profile": "release",
+          "features": "default",
+          "environment": "Linux x86_64 local",
+          "required": true,
+          "clippy": "skipped",
+          "link": "not-run",
+          "run": "passed",
+          "evidence": "Committed bytes only. Browser and Node smoke checks, wasm-integrity.log and wasm-producers.log. Target lint uses the check profile. Envelope exception in TARGETS.md.",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
+        },
+        {
+          "package": "zcash-orchard-wasm",
+          "target": "x86_64-unknown-linux-gnu",
+          "profile": "debug",
+          "features": "default",
+          "environment": "Linux x86_64 local",
+          "required": true,
+          "clippy": "passed",
+          "link": "passed",
+          "run": "passed",
+          "evidence": "rust-test.log, 22 passed. Host lint in rust-check.log.",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
+        },
+        {
+          "package": "zcash-orchard-wasm",
+          "target": "x86_64-unknown-linux-gnu",
+          "profile": "release",
+          "features": "default",
+          "environment": "Linux x86_64 local",
+          "required": true,
+          "clippy": "not-run",
+          "link": "passed",
+          "run": "passed",
+          "evidence": "rust-test.log, 22 passed. Host lint in rust-check.log.",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
+        },
+        {
+          "package": "zcash-orchard-wasm",
+          "target": "wasm32-unknown-unknown",
+          "profile": "release",
+          "features": "default",
+          "environment": "Linux x86_64 local",
+          "required": true,
+          "clippy": "passed",
+          "link": "not-run",
+          "run": "passed",
+          "evidence": "Committed bytes only. Browser and Node smoke checks, wasm-integrity.log and wasm-producers.log. Target lint uses the check profile. Envelope exception in TARGETS.md.",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
+        },
+        {
+          "package": "key-derivation-launcher",
+          "target": "x86_64-unknown-linux-gnu",
+          "profile": "debug",
+          "features": "default",
+          "environment": "Linux x86_64 local",
+          "required": true,
+          "clippy": "passed",
+          "link": "passed",
+          "run": "passed",
+          "evidence": "rust-test.log, 10 launcher unit tests passed.",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
+        },
+        {
+          "package": "key-derivation-launcher",
+          "target": "x86_64-unknown-linux-gnu",
+          "profile": "debug",
+          "features": "default",
+          "environment": "Linux x86_64 in-memory response harness",
+          "required": true,
+          "clippy": "not-run",
+          "link": "passed",
+          "run": "failed",
+          "evidence": "Additional in-memory HTTP harness, native-build.log and head.log, API003.",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
+        },
+        {
+          "package": "key-derivation-launcher",
+          "target": "x86_64-unknown-linux-gnu",
+          "profile": "release",
+          "features": "default",
+          "environment": "Linux x86_64 local",
+          "required": true,
+          "clippy": "passed",
+          "link": "not-run",
+          "run": "not-run",
+          "evidence": "rust-check.log, target lint only in the check profile. No release link or platform launch.",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
+        },
+        {
+          "package": "key-derivation-launcher",
+          "target": "aarch64-unknown-linux-gnu",
+          "profile": "release",
+          "features": "default",
+          "environment": "Linux x86_64 local",
+          "required": true,
+          "clippy": "passed",
+          "link": "not-run",
+          "run": "not-run",
+          "evidence": "rust-check.log, target lint only in the check profile. No release link or platform launch.",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
+        },
+        {
+          "package": "key-derivation-launcher",
+          "target": "x86_64-pc-windows-gnu",
+          "profile": "release",
+          "features": "default",
+          "environment": "Linux x86_64 local",
+          "required": true,
+          "clippy": "passed",
+          "link": "not-run",
+          "run": "not-run",
+          "evidence": "rust-check.log, target lint only in the check profile. No release link or platform launch.",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
+        },
+        {
+          "package": "key-derivation-launcher",
+          "target": "aarch64-apple-darwin",
+          "profile": "release",
+          "features": "default",
+          "environment": "Linux x86_64 local",
+          "required": true,
+          "clippy": "passed",
+          "link": "not-run",
+          "run": "not-run",
+          "evidence": "rust-check.log, target lint only in the check profile. No release link or platform launch.",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
+        },
+        {
+          "package": "key-derivation-launcher",
+          "target": "x86_64-apple-darwin",
+          "profile": "release",
+          "features": "default",
+          "environment": "Linux x86_64 local",
+          "required": true,
+          "clippy": "passed",
+          "link": "not-run",
+          "run": "not-run",
+          "evidence": "rust-check.log, target lint only in the check profile. No release link or platform launch.",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
+        },
+        {
+          "package": "dash-shielded-wasm-fuzz",
+          "target": "x86_64-unknown-linux-gnu",
+          "profile": "debug",
+          "features": "default",
+          "environment": "Linux x86_64 local",
+          "required": true,
+          "clippy": "passed",
+          "link": "not-run",
+          "run": "not-run",
+          "evidence": "rust-check.log, host Clippy only.",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
+        },
+        {
+          "package": "recovery-codex32-wasm-fuzz",
+          "target": "x86_64-unknown-linux-gnu",
+          "profile": "debug",
+          "features": "default",
+          "environment": "Linux x86_64 local",
+          "required": true,
+          "clippy": "passed",
+          "link": "not-run",
+          "run": "not-run",
+          "evidence": "rust-check.log, host Clippy only.",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
+        },
+        {
+          "package": "recovery-envelope-wasm-fuzz",
+          "target": "x86_64-unknown-linux-gnu",
+          "profile": "debug",
+          "features": "default",
+          "environment": "Linux x86_64 local",
+          "required": true,
+          "clippy": "passed",
+          "link": "not-run",
+          "run": "not-run",
+          "evidence": "rust-check.log, host Clippy only.",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
+        },
+        {
+          "package": "zcash-orchard-wasm-fuzz",
+          "target": "x86_64-unknown-linux-gnu",
+          "profile": "debug",
+          "features": "default",
+          "environment": "Linux x86_64 local",
+          "required": true,
+          "clippy": "passed",
+          "link": "not-run",
+          "run": "not-run",
+          "evidence": "rust-check.log, host Clippy only.",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
+        },
+        {
+          "package": "key-derivation-launcher-fuzz",
+          "target": "x86_64-unknown-linux-gnu",
+          "profile": "debug",
+          "features": "default",
+          "environment": "Linux x86_64 local",
+          "required": true,
+          "clippy": "passed",
+          "link": "not-run",
+          "run": "not-run",
+          "evidence": "rust-check.log, host Clippy only.",
+          "revision": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
+        }
+      ],
+      "artifacts": [
+        {
+          "name": "multi-chain/key-derivation",
+          "path": "dist/custom-builds/aud040-c42c3f41/multi-chain-edition/key-derivation/Wallet_Key_Derivation_Tool.html",
+          "sha": "dd8518d218304653c0bdb5c39059a923a235d947d1ace1eea84017176ac2f931",
+          "commit": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "bytes": 28013807
+        },
+        {
+          "name": "multi-chain/key-derivation",
+          "path": "dist/custom-builds/aud039-a3aafcc2/multi-chain/key-derivation.html",
+          "sha": "0df20a4fa49d7e81fd9606202e05377bb0958d966bb7570038181e89a47e2d10",
+          "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b",
+          "bytes": 28009083
+        },
+        {
+          "name": "dash-community/key-derivation",
+          "path": "dist/custom-builds/aud040-c42c3f41/dash-community-edition/key-derivation/Dash_Community_Key_Derivation_Tool.html",
+          "sha": "cbef2843fb440f9bd5c623918ed79966aee161db829c08fd7e0aa33817943a55",
+          "commit": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+          "bytes": 14282257
+        },
+        {
+          "name": "dash-community/key-derivation",
+          "path": "dist/custom-builds/aud039-a3aafcc2/dash-community/key-derivation.html",
+          "sha": "f0a0e538e8b4d6f0ce4b590aaa415685e8babff41bfcd84291e2fc12735d8a82",
+          "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b",
+          "bytes": 14277525
+        }
+      ],
+      "toolManifest": {
+        "key-derivation": {
+          "coins": [
+            "bitcoin",
+            "dash",
+            "ethereum",
+            "litecoin",
+            "dogecoin",
+            "bitcoin-cash",
+            "zcash",
+            "xrp",
+            "tron",
+            "ethereum-classic",
+            "avalanche",
+            "bnb-smart-chain",
+            "polygon",
+            "cosmos",
+            "injective",
+            "solana",
+            "stellar",
+            "near",
+            "hedera",
+            "ton",
+            "cardano",
+            "usdt",
+            "usdc"
+          ],
+          "features": [
+            "derive",
+            "bip85",
+            "silent-payments",
+            "bip38-encrypt",
+            "message-signing",
+            "wallet-matcher",
+            "multisig",
+            "seedqr",
+            "mnemocode",
+            "mnemocode-cards",
+            "mhfe",
+            "slip39",
+            "codex32",
+            "sskr",
+            "gordian-envelope"
+          ]
+        }
+      },
+      "references": [
+        {
+          "label": "BIP 32",
+          "url": "https://github.com/bitcoin/bips/blob/master/bip-0032.mediawiki"
+        },
+        {
+          "label": "BIP 39",
+          "url": "https://github.com/bitcoin/bips/blob/master/bip-0039.mediawiki"
+        },
+        {
+          "label": "BIP 84",
+          "url": "https://github.com/bitcoin/bips/blob/master/bip-0084.mediawiki"
+        },
+        {
+          "label": "BIP 86",
+          "url": "https://github.com/bitcoin/bips/blob/master/bip-0086.mediawiki"
+        },
+        {
+          "label": "BIP 390",
+          "url": "https://github.com/bitcoin/bips/blob/master/bip-0390.mediawiki"
+        },
+        {
+          "label": "HTML password state",
+          "url": "https://html.spec.whatwg.org/multipage/input.html#password-state-(type=password)"
+        },
+        {
+          "label": "RFC 9110 §9.3.2",
+          "url": "https://www.rfc-editor.org/rfc/rfc9110.html#section-9.3.2"
+        }
+      ],
+      "harnessHashes": {
+        "README.md": "9e6365b30de75bf174f0470fdbc14773eb5c46cbb5d08fa47eade99860cade63",
+        "abi.mjs": "134016f2503ff1f3fa8b479f1048fc30094752fa88666dcad397adeb1ecfecc8",
+        "branches.mjs": "4d0963413780c2837654d4e9103bc96f79e77bbc07c80e0c23f1e26dff15e209",
+        "inventory.mjs": "07d035b1f81b67dc151ff36ae5444ee27e00c43c1e7302dc0bfc80b7abaa592e",
+        "matched.mjs": "d4c135fca2d175cfc273f7eed8f79c2d2026a67be07f9fd74c1115871f95f50c",
+        "native.rs": "25de807124f76a1f87e04e7248c6f1e8c9ff5b441022aeb27c9607c0d95d1374",
+        "regressions.config.mjs": "677fe8a511414038f69c1287acc16af6719273e9611c6c82e25eb64477f75e73",
+        "regressions.test.mjs": "302f833091e0f7949551ccf8d2ee7e3b311f7aefe1529b6c44c2cedbd52e6aea",
+        "retry.mjs": "724ff763472848b84823255d4252db972eb574fbf9229ab2a4ed273198c6b0ee",
+        "seedqr.py": "c2aeae31fba949daac837a47e36ed611227e9bfc92b70346329859980dcda1e9",
+        "wallet.mjs": "ff1e8289ba90ed1a00259721749a68208f0e7fd23421a8b099726a366e4b626e"
+      },
+      "environment": "Linux 7.0.0-48-generic x86_64, Node 26.15.0, pnpm 12.29.0, Vitest 5.1.2, Rust 1.100.1, Python 3.14.4, libqrencode.so.4, Playwright 1.66.0, Chromium 160.0.8195.19 and Firefox 162.0. UTC. Local capped jobs.",
+      "inventory": {
+        "workspace": 2952,
+        "app": 464,
+        "inventoried": 1513,
+        "parsed": 1353,
+        "exportNames": 3476,
+        "controls": 471,
+        "coins": 23,
+        "features": 15
+      },
+      "localEvidenceHashes": {
+        "abi.command.json": "b4bbe3852f81b7b386bd525300f56216dad0d66d07f2b7aaddcdd9f73d71c811",
+        "abi.log": "0a6abbca5abf07146991159247068a3ee1aca3ebe84b20530084148e1ede72c2",
+        "abi.mjs": "fc6f0065eac9b901a7b2a8ffefa5f0368423e4a98eebedde2d69a8cdeee6b211",
+        "branches.command.json": "0b525a30bdb691d3aba8b2a8d0c772ebbddb8fad1186e0765531f3f2bfb9a179",
+        "branches.log": "5d43efe07b3f8566a315e2bfe1393d4b7034226bc014fb2ceb3ed187a566d8c3",
+        "branches.mjs": "9339c3e9b280d858a69fbf04d2a3e3bc1e46d88760f5650b1f3157d7e1216f0e",
+        "build-dash-community.command.json": "a73debe891e8aecf64c14b09dd3ab7c4684f4cf26f8eea059e1a509a63c85129",
+        "build-dash-community.log": "9ad27db5e12beb27f7b1899fb7d1dd76881db42666dcde5a19c96b6579c28448",
+        "build-multi-chain.command.json": "fd2ef46f1ae691f09d8a7eb7f9ba7597ae0e435a09029a47504ef8af386efec7",
+        "build-multi-chain.log": "25660696c3a477d04075786a38a83276bc9c5f3c2129fa6eca320b4c08f870cf",
+        "check.command.json": "d3077929726adf2a9a23caff075fb96a0167a29bf9a1e82f98e155c31b997e16",
+        "check.log": "b4bce1aa2b0fb0d888208017fcd6a67277576c950523d95912bcaee6f3258cfc",
+        "compact.png": "1db79f7a69cded97506f9c886ad728f76e6851c924ea48646774cf8c7c208d69",
+        "comparison.command.json": "e95d89391a952b10be57277a3af1445e329edcbe53f9323797cec24a651862fb",
+        "comparison.log": "cf1ca707739f908fc76c36dbe81dacdc8dd35aca2b23d3474da618a65eecff19",
+        "comparison.mjs": "c6fced176f5c32d3f5deb2ed98812cf6bc6ee53d286f789d68063bd54dad564b",
+        "cross-firefox.command.json": "270c94466d4dd2fe66b2edb87b6a50e69d315f12a2cd6859adf826c901602197",
+        "cross-firefox.log": "1ca4fdab4149560efd6dec6e65766437bd1f397798745136a620f133cea457c8",
+        "cross.mjs": "e5ef83539d6c58c7c6d0eaa1fe7dbf345d3a6dd57f858bc8f00b652a3966bbb5",
+        "dash-final.command.json": "da177bec056b56c9044c95c4a35830825502bbc608c18ace81bf433653a63394",
+        "dash-final.log": "d17ac99c7e5351c9395b518cdeb981015554b432e2e205107018ebbbb2a79690",
+        "dash-wasm.command.json": "33f94ea9a106186c152fff86bf43551fdf176c825d1e30678bd44d7851541ff2",
+        "dash-wasm.log": "9a6649727b64c805d7e26fc650a153f63989aa44ec4ede623c7ea16bea17eca6",
+        "dip13.command.json": "d2bccd47ee43f2a9ed232d63e82bb81ef064650f6e66601cb991e01680df0d31",
+        "dip13.log": "14c99227111db2c1aed85fe428f9158f58d678e191e28e863f90bb87e102463e",
+        "environment.log": "7821aa64e7a1230d0fcf05e857c1c6299dfcd0e2b7aa523243f04f021be335bf",
+        "head.command.json": "3e28cd2ef361817b358c783bd62f229e072112228d434552b99b0b53661eae84",
+        "head.log": "c62d5ab1dd22307cb7f6fdf8b733e9838011f8bc1eb093d8f0fe96774a8c186a",
+        "inventory.command.json": "a70b7e9951feb472f16c5ebc3b718c1613f196014032674464150ed76b19eaca",
+        "inventory.json": "0f9686159dd837c0345ed88fbb305b96eb7e629c3b743a6cf62e0bdbca41b69e",
+        "inventory.log": "721b6ff5e52c331d1b11668b6d1f081c4804f601a78889707f5d35e1611d5b14",
+        "inventory.mjs": "83d9ab35e0dcb73fc48fd371248bd6509edb038970249125d534a1b32829768e",
+        "main-ui.command.json": "8291807e844e2993f4bf76e8eb35ee182908dbb52c34c29e42f02d389b1bd4be",
+        "main-ui.log": "47dee2bd296bb0c72bcaf9e5f60ab0c7fc6f65e1c403779485c8ee988067c46c",
+        "matched.command.json": "9f21147e097f08b4ba138025d236ddf8510c5bf0645eeaee3125b63ebcdd2012",
+        "matched.log": "bb9b43082074a99918ab2a42d37d5258e4d13f7a9cd55c299ca80b6905d9f58f",
+        "matched.mjs": "3ac8187e6b5d134a01326157aab86e6ffc674506e1a829d66ec5c858bb475d2f",
+        "mhfe.command.json": "8369e568cf5b0979fff27668b039b1c81424090ebb96a56bb552892090c37701",
+        "mhfe.log": "2c41232cf16fa457ad549a5c41028cc5f4f9241094be559c5094e8de5df5a249",
+        "mixed.png": "7024e3c9d4e3c7cd23f17b7426c4b99b4a29c7d64d7ec2848dec4f38a5eaf90b",
+        "native-build.command.json": "1af06937c991e5d7c2602b5d438685aba3eb57cb13c77c61424893ff4aecd30f",
+        "native-build.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "native.rs": "cf7235d8ee9a51d7a14a1dae8a78f54c558c3cb67defc4568050a2de6a35f400",
+        "numeric.png": "8c166ada1fc96c0c3d14fae525322c84bd6005246d74d29cebec5cc6378c8e9c",
+        "page-chromium.command.json": "0afd3c898f79fb782f48d4c349f86a7e7edac1fd8a06fda2ce3f047eabae0e56",
+        "page-chromium.log": "7cdb49765254022a964e9548c952ace35987a42aaa71850c69b81a5eb4744150",
+        "pages.mjs": "26b986f9e17dd2e8bffd0231301f97d9d091ca92971c2c9238b57a3a52c32f69",
+        "plan": "f2e049dc11a3bbc37f2ac694814efa9800671f3a47fd54939ed22d8946d86c04",
+        "procedure-hashes.json": "b7a8769a5d24b3266c4b1ef40305e3228cf1e9d80b3878e40d4f558d48221342",
+        "procedures": "76d992b94e2d57f53a5a706cdfdaeff7377786c516d4fabd89d3f37f80e28e01",
+        "reg-firefox.command.json": "08ef05ebcc1bd8c2cc8bc44118053e0b4567f7c0205478ee48912623e1673394",
+        "reg-firefox.log": "24c91f44cbbcd65ee33f8e2233462c35444daeafc7677e71a47228ce7ce0e028",
+        "reg-main.command.json": "210c0c45d4960f15176e805b3f8ffb44d9a1af35dea8d4f7bfe338599c4f2b2e",
+        "reg-main.log": "c399fc7746be31db04b98ff7fd4f018b3f9c93ac4305ed0f65775d9d74ea6987",
+        "reg-recovery.command.json": "aff45d5e8ca3927059bc6d3ca242d8502bfeeff15cc4c7db8328ecba04914b9a",
+        "reg-recovery.log": "aa782c2f8a2ec62bb0ec15643078f8446744905f8ebb6517aa3d6c0e2b28a1a6",
+        "regressions.command.json": "001f76dbcb7d94ab113888489473d2367495ea9f7cb191043df8f1271df3574c",
+        "regressions.config.mjs": "e135b457a331297c0466c37f6dbb1f57d0d6ec03a890ec948850a95ac005a7ab",
+        "regressions.log": "4b99dfef8b814087d645a52a1b45f755624c9810dce00cbf5e3a8228d7461f7d",
+        "regressions.test.mjs": "9e5666ccc2eb55c69ab8d0c95f63e739dc6d0f7285368759e7b55a100eae2245",
+        "retry.command.json": "5785b213bd159324e8859f1ddd8db48905a151d5caab2a89c7e6c309c689db06",
+        "retry.log": "45b0a456ec98376ef157d37629331ccdfbf765ec426c0c54eefcea53813034c9",
+        "retry.mjs": "be1eb7f55d1e0a66059106b92cb573c4615ed6a1e4404ad7360044afaf738098",
+        "rust-check.command.json": "78972bb1ca3eaa80f10c89489b567ea72ff44f880d48e5195e3747b5dd2cb285",
+        "rust-check.log": "dbf6e55095ecb4e48d016035883409267ad322f02a231cefd42274eb07d81c60",
+        "rust-test.command.json": "ef2297a1f92709f7ade7bda155123f49ae9380f7290095ba1bafc5497e737c84",
+        "rust-test.log": "0a8b1177aa2baf61581fc3abaacb555cfef2a20a11a203e4f2313708037187c1",
+        "seedqr.py": "c2aeae31fba949daac837a47e36ed611227e9bfc92b70346329859980dcda1e9",
+        "self-dash.command.json": "1140084fa07be43491a6f2203a665a9c9ac303c06ca662792dc589cb2c488e97",
+        "self-dash.log": "752f01145058f0541b610bb853b817ed20b4d0b0f8c4845553b2dea909edb4b1",
+        "self.command.json": "b316562fcb03781a157ccba909b361734902a7604ca7f2eaee4cf1d862211864",
+        "self.log": "1c85f8d3ccac5e932157af48ba9d50ebca54dcc780bba6e414a4625a6eceb6ec",
+        "shared.command.json": "395b8f417143d95e4bf07b6ff08c7bc97552201bc367ebd7ba8c0ebae3bb713c",
+        "shared.log": "1eb3edb247b78e2d3273e32e5708208b76f2307772ec4523e93fc26b41db247d",
+        "snapshot.json": "4f504ff86bafcbadcdd750154064f656d0f238f9fc90095357fd1ba7f0ce1f65",
+        "source.sha256": "e3ecde74e12e1092333ae85bf6c329c1413f2f2e1b22c25ed038516688048fd2",
+        "stitch.command.json": "0495d1774c67a7b211d593e755f396c3b4cb6706bf516606463d9b57eec86fd3",
+        "stitch.log": "02c979ad30b5782253d18623d3c5c32dc96cb96e5a406bd252ae0d60d5fa16d4",
+        "unit.command.json": "68a08743d8ef2a35b1b3f8f84603380458851e2c5d9ea84e47fbcdac5a3d2200",
+        "unit.log": "2ffc3dd90115ad6c1038ce63b489b469bef41b6312ca091d04ec76127c27aff8",
+        "wallet.command.json": "0e83939907db7d58783e3f3eb0f1000c67c1d669a569c7ad61e7c031c4fda5ed",
+        "wallet.log": "1d160fa96e73f78fd5c99e9468962cd30891b32c4ee253028db8cfef05a43006",
+        "wallet.mjs": "ff1e8289ba90ed1a00259721749a68208f0e7fd23421a8b099726a366e4b626e",
+        "wasm-integrity.command.json": "3a3cc77278c6bb6fd8190372ad2b41e270a1525a8df0c11068f6f0937a61b964",
+        "wasm-integrity.log": "8bb513b28ede942af3fa1c756c95584903f648492082f96f3b27c2704ea1806c",
+        "wasm-producers.command.json": "1e817609334f9f7200c2302965a9fa12a62357be1b421b5f0ee81481cefd9288",
+        "wasm-producers.log": "856f7e487168bbd3fa09c5c6e9582ea620323b49b0a69eac86cc5d1cd5541708",
+        "zcash-wasm.command.json": "463e18c53a97152a122b1f9476fe70dd9f784553f5adfa55e25d26837ed48403",
+        "zcash-wasm.log": "2cea0ee42748f3a40db68a6a838aadfa057cf087422374bf922b392d6269dfab"
+      },
+      "summary": {
+        "outcomes": {
+          "failed": 19,
+          "passed": 4,
+          "blocked": 14,
+          "not-applicable": 2,
+          "not-run": 1
+        },
+        "newBySeverity": {
+          "high": 2,
+          "medium": 7,
+          "low": 7
+        },
+        "releaseBlockers": [
+          "AUD-040-FUN001",
+          "AUD-040-UI001",
+          "AUD-040-API001"
+        ],
+        "verified": [
+          "AUD-038-FUN001",
+          "AUD-038-FUN003",
+          "AUD-038-DOC001",
+          "AUD-039-FUN006"
+        ],
+        "commands": 33
+      },
+      "reviewNotes": [
+        "Both editions reproduced the three blockers on Firefox 162 before and after the 47-commit update. The current editions also reproduced them on Chromium 160. The material code predates the update. This comparison establishes prior presence without identifying an individual author.",
+        "The mixed QR reader control confirmed the entire numeric text. The earliest page probes compared a masked import field, so their byteTailOnly flag is inconclusive. Unmasked comparison and wallet runs establish that only the byte segment was selected. Both single-mode controls recovered the expected phrase.",
+        "A direct cancellation during matcher preparation stopped the search. The ordinary Dash wrapper passed despite its low-level declaration mismatch. Numeric validation passed at the common parser. The independent search call site rounds before admission.",
+        "The three initial reg-* diagnostics used an unavailable artifact path. No product failure is inferred. Exit zero for page-chromium and cross-firefox records completion of observation probes. The later wallet probe asserts the contracts. The main-ui timeout and shared test timeout are retained alongside their replays.",
+        "The Markdown register already recorded 53 fixes absent from the JSON register. This report mirrors those dispositions in the current register and verifies four of them. Prior round records and verdicts are preserved."
+      ],
+      "execution": "Ordinary V2 audit of the complete Deriver component with incomplete execution",
+      "skills": [
+        "wallet-full-audit",
+        "wallet-derivation-validation",
+        "javascript-testing-expert",
+        "accessibility-engineering",
+        "humanizer"
+      ],
+      "results": [
+        "The app suite passed all 1,505 tests in 159 files. The eight shared package suites passed 2,669 of 2,670 tests initially. The single MnemoCode stitch timeout passed alone in 5.41 seconds. Four extra controls passed. One full-cost chosen-word statistics file was excluded.",
+        "Chromium logged 31 successful cases before interruption, six successful replay groups and four successful Dash cases. The seven timeouts covered both Matcher profiles, partial CoinJoin, Clear, BIP85, the payment lifecycle and generation. These counts describe runs. They do not certify every interaction within a group.",
+        "Both startup self-tests, reduced MHFE vectors, DIP13 comparisons on both networks, Dash and Zcash wrapper vectors and the four module integrity and producer checks passed. The Bitcoin first receive addresses matched the BIP 84 and BIP 86 examples. The project check, including its duplicate gate, passed.",
+        "Rust host tests passed 106 executions, including debug and release repeats. One ignored Dash fixture writer accounts for both ignores. The extra HTTP probe failed on two HEAD error responses. Host and supported cross-target lint results are split out below."
+      ],
+      "historicalComparison": [
+        [
+          "UI001",
+          "83b8e407",
+          "The masternode adapter added different role schemas. The table renders one header set from the first group, so the third cell changes meaning across rows."
+        ],
+        [
+          "API001",
+          "b445bda7",
+          "Save reads the active main result. The child handler intercepts Copy but lets Save reach that handler. The child and parent values differ before download."
+        ],
+        [
+          "FUN001",
+          "e9b4e25e",
+          "The historical snapshot already prefers a byte segment by length. The decoded text still contains the complete digits. This is a lower bound on the age of the defect."
+        ]
+      ],
+      "retainedCommitIds": {
+        "d58ee86c": "d58ee86c700066180d3e24ee4c45c730514c3737",
+        "4ce0a832": "4ce0a832c0bfd4ca722f69675300d6759b82c02d",
+        "4302adbd": "4302adbd5580fe7cd1be782a31902bd6d878edc1",
+        "0a7fcec8": "0a7fcec874a2be77cc798989705ff60524717cd4"
+      }
     }
   ],
   "register": [
@@ -12490,17 +15062,18 @@
     {
       "id": "AUD-035-FUN003",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "Arbitrary provider 404 responses become exact zero balances and history",
       "foundIn": {
         "auditId": "AUD-035",
         "commit": "46fee8e178d6a90fb43888df5750097384eaa7bb"
       },
       "fixCommits": [
-        "d58ee86c700066180d3e24ee4c45c730514c3737"
+        "d58ee86c700066180d3e24ee4c45c730514c3737",
+        "268200281bedbfe82ef0424c766b022fa8e4b3c7"
       ],
       "verificationCommit": null,
-      "evidence": "viewer-probes-v2.log: recognised not-found field plus conflicting route metadata returns zero Core/Platform snapshots; AUD-037"
+      "evidence": "26820028 reads only the explorers' own not-found answers as an empty address; re-verification pending"
     },
     {
       "id": "AUD-035-FUN004",
@@ -13180,684 +15753,1011 @@
     {
       "id": "AUD-036-FUN002",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "Negative Dash balances and totals pass provider validation",
       "foundIn": {
         "auditId": "AUD-036",
         "commit": "a829285d744f8547d8c1eeed1cc87a4db4df6c53"
       },
       "fixCommits": [
-        "4ce0a832c0bfd4ca722f69675300d6759b82c02d"
+        "4ce0a832c0bfd4ca722f69675300d6759b82c02d",
+        "3e9633a1430fe8de73bb2455f9c4c776dbcd1728"
       ],
       "verificationCommit": null,
-      "evidence": "viewer-probes-v2.log: balanceCredits=-1n, revision=-2n and nonce=1099511627775n resolve successfully; AUD-037"
+      "evidence": "3e9633a1 refuses negative amounts from DashScan, Platform Explorer and DAPI proofs; re-verification pending"
     },
     {
       "id": "AUD-036-BLD001",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "Release metadata and launcher writers still follow symlinks",
       "foundIn": {
         "auditId": "AUD-036",
         "commit": "a829285d744f8547d8c1eeed1cc87a4db4df6c53"
       },
       "fixCommits": [
-        "4302adbd5580fe7cd1be782a31902bd6d878edc1"
+        "4302adbd5580fe7cd1be782a31902bd6d878edc1",
+        "969d343703f7eb92064ec6e10e6e79344807b61d"
       ],
       "verificationCommit": null,
-      "evidence": "build-probes.log: replaceFile through a symlinked output parent overwrites the outside target; final-symlink replacement itself is safe; AUD-037"
+      "evidence": "969d3437 replaces artifacts whole through no linked folder; re-verification pending"
     },
     {
       "id": "AUD-036-ARC001",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "Cross-target Clippy omits tests and examples",
       "foundIn": {
         "auditId": "AUD-036",
         "commit": "a829285d744f8547d8c1eeed1cc87a4db4df6c53"
       },
       "fixCommits": [
-        "0a7fcec874a2be77cc798989705ff60524717cd4"
+        "0a7fcec874a2be77cc798989705ff60524717cd4",
+        "d3bba9fa9e8c76ae1b9e0e75aa152ee6d0918443"
       ],
       "verificationCommit": null,
-      "evidence": "check-rust.mjs adds --all-targets for host and launcher targets but deliberately omits it for wasm32; Envelope wasm32 is separately blocked; AUD-037"
+      "evidence": "d3bba9fa lints the crates for every target; the Envelope wasm32 exception stays documented in TARGETS.md; re-verification pending"
     },
     {
       "id": "AUD-037-SEC001",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "Concealed BIP38 and preimage secrets remain in the accessibility tree",
       "foundIn": {
         "auditId": "AUD-037",
         "commit": "3f1033af5ef2410646f0c3748ddbfccca1df86d5"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "30b4f7032f3f010369fe02256e7f7edbcfdcc882"
+      ],
       "verificationCommit": null,
-      "evidence": "security-browser-probes-v3.log: password and preimage ariaSnapshot values in real Chromium; scoped sessions reproduced both editions and engines"
+      "evidence": "Fix commit names this ID; AUD-038 reran the AUD-037 probe files at `7fa5de6` (build, Deriver, Inspector, Scanner and security browser probes passed; the Viewer probes stopped on a harness error) without a per-finding disposition; see [AUD-038](#aud-038)"
     },
     {
       "id": "AUD-037-SEC002",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "IME composition temporarily exposes a concealed private key",
       "foundIn": {
         "auditId": "AUD-037",
         "commit": "3f1033af5ef2410646f0c3748ddbfccca1df86d5"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "30b4f7032f3f010369fe02256e7f7edbcfdcc882"
+      ],
       "verificationCommit": null,
-      "evidence": "security-browser-probes-v3.log: native value and ariaSnapshot contain synthetic-IME-key before compositionend"
+      "evidence": "Fix commit names this ID; AUD-038 reran the AUD-037 probe files at `7fa5de6` (build, Deriver, Inspector, Scanner and security browser probes passed; the Viewer probes stopped on a harness error) without a per-finding disposition; see [AUD-038](#aud-038)"
     },
     {
       "id": "AUD-037-SEC003",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "Multisig Clear detaches private fields without wiping them",
       "foundIn": {
         "auditId": "AUD-037",
         "commit": "3f1033af5ef2410646f0c3748ddbfccca1df86d5"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "17c4ab5f38e9def389600d450d5c96160161bd2e"
+      ],
       "verificationCommit": null,
-      "evidence": "security-browser-probes-v3.log: retained .secret-value keeps the same 52-character WIF after Clear"
+      "evidence": "Fix commit names this ID; AUD-038 reran the AUD-037 probe files at `7fa5de6` (build, Deriver, Inspector, Scanner and security browser probes passed; the Viewer probes stopped on a harness error) without a per-finding disposition; see [AUD-038](#aud-038)"
     },
     {
       "id": "AUD-037-SEC004",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "Detached Copy and Use actions restore recovered secrets after Clear",
       "foundIn": {
         "auditId": "AUD-037",
         "commit": "3f1033af5ef2410646f0c3748ddbfccca1df86d5"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "17c4ab5f38e9def389600d450d5c96160161bd2e"
+      ],
       "verificationCommit": null,
-      "evidence": "security-browser-probes-v3.log: detached Copy publishes the recovered phrase and detached Use repopulates #mnemonic after Clear"
+      "evidence": "Fix commit names this ID; AUD-038 reran the AUD-037 probe files at `7fa5de6` (build, Deriver, Inspector, Scanner and security browser probes passed; the Viewer probes stopped on a harness error) without a per-finding disposition; see [AUD-038](#aud-038)"
     },
     {
       "id": "AUD-037-SEC005",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "Recovered Codex32 entropy remains in freed WASM linear memory",
       "foundIn": {
         "auditId": "AUD-037",
         "commit": "3f1033af5ef2410646f0c3748ddbfccca1df86d5"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "d3bba9fa9e8c76ae1b9e0e75aa152ee6d0918443"
+      ],
       "verificationCommit": null,
-      "evidence": "deriver-inspector-probes-final.log: official 16-byte seed found at WASM offset 1114232 after the JS result was wiped"
+      "evidence": "Fix commit names this ID; AUD-038 reran the AUD-037 probe files at `7fa5de6` (build, Deriver, Inspector, Scanner and security browser probes passed; the Viewer probes stopped on a harness error) without a per-finding disposition; see [AUD-038](#aud-038)"
     },
     {
       "id": "AUD-037-FUN001",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "Legacy P2SH verification claims an absent nested witness and SHA256 check",
       "foundIn": {
         "auditId": "AUD-037",
         "commit": "3f1033af5ef2410646f0c3748ddbfccca1df86d5"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "8668a04e8d209cff3bc0507a75bf60376c9d02d1"
+      ],
       "verificationCommit": null,
-      "evidence": "deriver-inspector-probes-final.log: verified legacy P2SH(OP_TRUE) detail names HASH160/SHA256 and a nested witness program"
+      "evidence": "Fix commit names this ID; AUD-038 reran the AUD-037 probe files at `7fa5de6` (build, Deriver, Inspector, Scanner and security browser probes passed; the Viewer probes stopped on a harness error) without a per-finding disposition; see [AUD-038](#aud-038)"
     },
     {
       "id": "AUD-037-FUN002",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "Provider tip readers accept free-form timestamps",
       "foundIn": {
         "auditId": "AUD-037",
         "commit": "3f1033af5ef2410646f0c3748ddbfccca1df86d5"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "7fa5de6015d144255d72d03e9c39065267a17188"
+      ],
       "verificationCommit": null,
-      "evidence": "viewer-probes-v2.log: both production tip readers resolve with indexedTimeMs=1704067200000 for trailing free text"
+      "evidence": "Fix commit names this ID; AUD-038 reran the AUD-037 probe files at `7fa5de6` (build, Deriver, Inspector, Scanner and security browser probes passed; the Viewer probes stopped on a harness error) without a per-finding disposition; see [AUD-038](#aud-038)"
     },
     {
       "id": "AUD-037-API001",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "Multisig accepts an unknown key order and a branch outside receive/change",
       "foundIn": {
         "auditId": "AUD-037",
         "commit": "3f1033af5ef2410646f0c3748ddbfccca1df86d5"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "832059982df8fd8c8a6b04dfcfe41dbb75ae2b17"
+      ],
       "verificationCommit": null,
-      "evidence": "deriver-inspector-probes-final.log: order=unexpected-order and branch=2 both return valid-looking wallet exports"
+      "evidence": "Fix commit names this ID; AUD-038 reran the AUD-037 probe files at `7fa5de6` (build, Deriver, Inspector, Scanner and security browser probes passed; the Viewer probes stopped on a harness error) without a per-finding disposition; see [AUD-038](#aud-038)"
     },
     {
       "id": "AUD-037-API002",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "An unknown worker request type silently invokes derive",
       "foundIn": {
         "auditId": "AUD-037",
         "commit": "3f1033af5ef2410646f0c3748ddbfccca1df86d5"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "7fee9e266d94d13151f91731731da40d992cd9c5"
+      ],
       "verificationCommit": null,
-      "evidence": "deriver-inspector-probes-final.log: type=not-a-request calls the recording adapter once and returns ok=true,type=derive"
+      "evidence": "Fix commit names this ID; AUD-038 reran the AUD-037 probe files at `7fa5de6` (build, Deriver, Inspector, Scanner and security browser probes passed; the Viewer probes stopped on a harness error) without a per-finding disposition; see [AUD-038](#aud-038)"
     },
     {
       "id": "AUD-037-API003",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "Late DashScan completions restore diagnostics after Clear",
       "foundIn": {
         "auditId": "AUD-037",
         "commit": "3f1033af5ef2410646f0c3748ddbfccca1df86d5"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "25659a844edfa5532039ed3a2ec40e90779d7411"
+      ],
       "verificationCommit": null,
-      "evidence": "viewer-probes-v2.log: cancelled single and transaction lookups add duration/request counts; batch records requests, duration and onFinished"
+      "evidence": "Fix commit names this ID; AUD-038 reran the AUD-037 probe files at `7fa5de6` (build, Deriver, Inspector, Scanner and security browser probes passed; the Viewer probes stopped on a harness error) without a per-finding disposition; see [AUD-038](#aud-038)"
     },
     {
       "id": "AUD-037-API004",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "A replaced Scanner run starts work, status and secret registration after pagehide",
       "foundIn": {
         "auditId": "AUD-037",
         "commit": "3f1033af5ef2410646f0c3748ddbfccca1df86d5"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "56dbc361147c0d8813eb1428a2d8847364f021d3"
+      ],
       "verificationCommit": null,
-      "evidence": "scanner-probes-v2.log: an already aborted candidate registers mnemonic and passphrase; scoped real-HTML probes observed stale status and adapter work"
+      "evidence": "Fix commit names this ID; AUD-038 reran the AUD-037 probe files at `7fa5de6` (build, Deriver, Inspector, Scanner and security browser probes passed; the Viewer probes stopped on a harness error) without a per-finding disposition; see [AUD-038](#aud-038)"
     },
     {
       "id": "AUD-037-API005",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "Late clipboard feedback announces Copied after Clear",
       "foundIn": {
         "auditId": "AUD-037",
         "commit": "3f1033af5ef2410646f0c3748ddbfccca1df86d5"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "0e0a0aa4436e8afd77922a9725d7d2863620abfa"
+      ],
       "verificationCommit": null,
-      "evidence": "scanner-probes-v2.log: CopyFeedback.after creates live-region Copied after its button was removed; scoped HTML probes reproduced both editions"
+      "evidence": "Fix commit names this ID; AUD-038 reran the AUD-037 probe files at `7fa5de6` (build, Deriver, Inspector, Scanner and security browser probes passed; the Viewer probes stopped on a harness error) without a per-finding disposition; see [AUD-038](#aud-038)"
     },
     {
       "id": "AUD-037-API006",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "Unsupported regtest selections silently become testnet",
       "foundIn": {
         "auditId": "AUD-037",
         "commit": "3f1033af5ef2410646f0c3748ddbfccca1df86d5"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "6370683040494bd5ef60836557f1ced4224d0f04"
+      ],
       "verificationCommit": null,
-      "evidence": "deriver-inspector-probes-final.log: Dash regtest is accepted by script, policy and concrete-multisig production APIs"
+      "evidence": "Fix commit names this ID; AUD-038 reran the AUD-037 probe files at `7fa5de6` (build, Deriver, Inspector, Scanner and security browser probes passed; the Viewer probes stopped on a harness error) without a per-finding disposition; see [AUD-038](#aud-038)"
     },
     {
       "id": "AUD-037-API007",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "Policy requests accept contradictory output-mode selections",
       "foundIn": {
         "auditId": "AUD-037",
         "commit": "3f1033af5ef2410646f0c3748ddbfccca1df86d5"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "e4c6a3004846e9a6076e5fec1367d7c7beedc287"
+      ],
       "verificationCommit": null,
-      "evidence": "deriver-inspector-probes-final.log: wrapper/context contradictions and MuSig keyOrder=supplied are accepted"
+      "evidence": "Fix commit names this ID; AUD-038 reran the AUD-037 probe files at `7fa5de6` (build, Deriver, Inspector, Scanner and security browser probes passed; the Viewer probes stopped on a harness error) without a per-finding disposition; see [AUD-038](#aud-038)"
     },
     {
       "id": "AUD-037-BLD001",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "Two WASM crates do not compile at their declared minimum Rust versions",
       "foundIn": {
         "auditId": "AUD-037",
         "commit": "3f1033af5ef2410646f0c3748ddbfccca1df86d5"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "d3bba9fa9e8c76ae1b9e0e75aa152ee6d0918443"
+      ],
       "verificationCommit": null,
-      "evidence": "msrv-185.log: ICU 2.4.0 requires 1.88 and idna_adapter 1.2.2 requires 1.86; msrv-188.log: aes 0.9.4 requires 1.89"
+      "evidence": "Fix commit names this ID; AUD-038 reran the AUD-037 probe files at `7fa5de6` (build, Deriver, Inspector, Scanner and security browser probes passed; the Viewer probes stopped on a harness error) without a per-finding disposition; see [AUD-038](#aud-038)"
     },
     {
       "id": "AUD-037-BLD002",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "Release CLIs accept misspelled and repeated profile options",
       "foundIn": {
         "auditId": "AUD-037",
         "commit": "3f1033af5ef2410646f0c3748ddbfccca1df86d5"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "969d343703f7eb92064ec6e10e6e79344807b61d"
+      ],
       "verificationCommit": null,
-      "evidence": "release-option-typo.log and build-probes.log: --profil dash-community exits 0 and verifies Multi-Chain; repeated profiles are also accepted"
+      "evidence": "Fix commit names this ID; AUD-038 reran the AUD-037 probe files at `7fa5de6` (build, Deriver, Inspector, Scanner and security browser probes passed; the Viewer probes stopped on a harness error) without a per-finding disposition; see [AUD-038](#aud-038)"
     },
     {
       "id": "AUD-037-BLD003",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "Generated-input installation is not failure-atomic",
       "foundIn": {
         "auditId": "AUD-037",
         "commit": "3f1033af5ef2410646f0c3748ddbfccca1df86d5"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "f95510135eb5333b1c7a05f4db330874d7fcba92",
+        "969d343703f7eb92064ec6e10e6e79344807b61d"
+      ],
       "verificationCommit": null,
-      "evidence": "IntakeWritePlan and CanonicalWasmImport comments explicitly permit partial updates; MnemoCode sync deletes generated output before independent writes"
+      "evidence": "Fix commit names this ID; AUD-038 reran the AUD-037 probe files at `7fa5de6` (build, Deriver, Inspector, Scanner and security browser probes passed; the Viewer probes stopped on a harness error) without a per-finding disposition; see [AUD-038](#aud-038)"
     },
     {
       "id": "AUD-038-BLD001",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "Canonical container verify step fails on a link into the ignored dist folder",
       "foundIn": {
         "auditId": "AUD-038",
         "commit": "7fa5de6015d144255d72d03e9c39065267a17188"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "2ff02402fb6c1385691331b9653d1c2b1e5b24c2"
+      ],
       "verificationCommit": null,
-      "evidence": "canonical-wasm-2.log: BUILT_EXIT=1 at lines 1275-1313; tooling/verify-project-facts.mjs:241"
+      "evidence": "tooling/markdown-links.test.mjs runs the link check without dist/; an uncached container build is still to run"
     },
     {
       "id": "AUD-038-BLD002",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "Release gate pnpm verify fails on timing-sensitive tests under concurrent load",
       "foundIn": {
         "auditId": "AUD-038",
         "commit": "7fa5de6015d144255d72d03e9c39065267a17188"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "eba0695e50122a125252f72d9c0532e7658fa2a5",
+        "03509f8cf190e38d6445b4dbc46749a33ab58ab6"
+      ],
       "verificationCommit": null,
-      "evidence": "verify-2.log: 5 of 677 files failed; r66-controller-isolated and failed-files-isolated pass when run alone"
+      "evidence": "Waits end on events, MnemoCode loads once per file, and the long PDF case keeps a stated timeout; the changed files passed beside 12 and 16 CPU-burner threads"
     },
     {
       "id": "AUD-038-FUN001",
       "severity": "medium",
-      "status": "open",
+      "status": "verified",
       "title": "Cosigner key parser accepts a BIP32 origin step at or above 2^31",
       "foundIn": {
         "auditId": "AUD-038",
         "commit": "7fa5de6015d144255d72d03e9c39065267a17188"
       },
-      "fixCommits": [],
-      "verificationCommit": null,
-      "evidence": "candidate-probes-c2-c4.log: refusal assertion fails; positive control passes"
+      "fixCommits": [
+        "bd00e8457b1b6fbd7e7144363da30dda6a07c048"
+      ],
+      "verificationCommit": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+      "evidence": "Cosigner origin round-trip at the last valid child and refusal above it. See regressions.log, shared.log and multisig-wallet.test.ts lines 228–254."
     },
     {
       "id": "AUD-038-FUN002",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "Integer input accepts decimal text that rounds to a whole number",
       "foundIn": {
         "auditId": "AUD-038",
         "commit": "7fa5de6015d144255d72d03e9c39065267a17188"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "772f9845e7b0ad907b2dab1069d70642bdeaacb0"
+      ],
       "verificationCommit": null,
-      "evidence": "candidate-probes-c2-c4.log: refusal of 1.0000000000000000001 fails"
+      "evidence": "IntegerInput.wholeNumber reads digits exactly for every typed number, BIP85 and Silent Payments included"
     },
     {
       "id": "AUD-038-FUN003",
       "severity": "medium",
-      "status": "open",
+      "status": "verified",
       "title": "SLIP-39 recovery returns a secret chosen by input order when two sets share an identifier",
       "foundIn": {
         "auditId": "AUD-038",
         "commit": "7fa5de6015d144255d72d03e9c39065267a17188"
       },
-      "fixCommits": [],
-      "verificationCommit": null,
-      "evidence": "candidate-probe-c1-observed.log: forward and reverse orders return different secrets; related to AUD-036-FUN004"
+      "fixCommits": [
+        "48eb90b8d1f7a09b1d0530d0775a48aa3eb2c364"
+      ],
+      "verificationCommit": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+      "evidence": "Conflicting SLIP-39 quorums refused in either order. Valid sets restored individually. See regressions.log, shared.log and slip39.test.ts lines 122–166."
     },
     {
       "id": "AUD-038-API001",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "Batch input de-duplication keeps one hash written in two cases as two rows",
       "foundIn": {
         "auditId": "AUD-038",
         "commit": "7fa5de6015d144255d72d03e9c39065267a17188"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "d1ad685ee7a7a34619a6a8c2d7a22a8b544089ca"
+      ],
       "verificationCommit": null,
-      "evidence": "candidate-probes-api002.log: case variants of one hash are two rows"
+      "evidence": "Batch lines are compared in the lookup's canonical form; the AUD-038 probe uses a bare hash, which the Viewer refuses as a possible key, so it needs txid: or protx: to pass"
     },
     {
       "id": "AUD-038-SEC001",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "Dash Orchard module does not wipe its spending key on drop",
       "foundIn": {
         "auditId": "AUD-038",
         "commit": "7fa5de6015d144255d72d03e9c39065267a17188"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "3d5fd40f14f4b5f1e221074dbb9d06848a35151d",
+        "efed783bc88910125c31a13d64d8d2c086208715"
+      ],
       "verificationCommit": null,
-      "evidence": "Cargo.toml feature sets; dependency source: SpendingKey derives Copy and Clone"
+      "evidence": "The Dash derivation runs inside with_cleared_stack after a canonical rebuild; a residue probe found the spending key on the old module's stack and nowhere in the rebuilt module"
     },
     {
       "id": "AUD-038-DOC001",
       "severity": "low",
-      "status": "open",
+      "status": "verified",
       "title": "SECURITY_AUDIT.md says no Orchard spending key crosses into JavaScript; the Dash module returns one",
       "foundIn": {
         "auditId": "AUD-038",
         "commit": "7fa5de6015d144255d72d03e9c39065267a17188"
       },
-      "fixCommits": [],
-      "verificationCommit": null,
-      "evidence": "SECURITY_AUDIT.md:138; packages/dash-shielded-wasm/rust/src/lib.rs:93; related to AUD-038-SEC001"
+      "fixCommits": [
+        "08ab9176339e060e20ae56273bd4d3b0a77f4c80",
+        "efed783bc88910125c31a13d64d8d2c086208715"
+      ],
+      "verificationCommit": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+      "evidence": "SECURITY_AUDIT.md line 138 onward now describes the Dash exception. Compared with shielded-result.ts lines 21–60 and dash-wasm.log."
     },
     {
       "id": "AUD-038-ARC001",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "Two parsers of person-supplied input have no fuzz target",
       "foundIn": {
         "auditId": "AUD-038",
         "commit": "7fa5de6015d144255d72d03e9c39065267a17188"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "3d5fd40f14f4b5f1e221074dbb9d06848a35151d"
+      ],
       "verificationCommit": null,
-      "evidence": "tooling/wasm-modules.mjs:44-58; Codex32 decode and interpolate, Envelope recipient read"
+      "evidence": "Fuzz targets encode (Codex32) and recipient (Envelope) with seeds, 30 s each without a finding after the Codex32 fix below"
     },
     {
       "id": "AUD-038-DOC002",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "Audit register lists items as open that HEAD fixes",
       "foundIn": {
         "auditId": "AUD-038",
         "commit": "7fa5de6015d144255d72d03e9c39065267a17188"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "388e8adc20784ddb881998171e5294ee8d50b7fe"
+      ],
       "verificationCommit": null,
-      "evidence": "git log names 17c4ab5f, d3bba9fa and 56dbc361 for AUD-037-SEC003, SEC005 and API004"
+      "evidence": "This register names the fix commits of the earlier rows; a later audit confirms each disposition"
     },
     {
       "id": "AUD-039-FUN001",
       "severity": "high",
-      "status": "open",
+      "status": "fixed",
       "title": "Custom Miniscript shows a funding address for an impossible mandatory hashlock",
       "foundIn": {
         "auditId": "AUD-039",
         "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "ad95cc2db92cab487002a8dc5c4ba21a728727cf",
+        "529348d36f808d033ae31ed10d29b942f4d40e59",
+        "79a470a7550b9b840294f0ad54152bb55bba40cc"
+      ],
       "verificationCommit": null,
-      "evidence": "probes.log, pages.log, Bitcoin Core miniscript.h and BIP379, reference-tap.log"
+      "evidence": "One fragment validator before any output; 24 width cases match Bitcoin Core 32.1; the variant check also refuses what Core's IsValidTopLevel, IsSane and resource limits refuse"
     },
     {
       "id": "AUD-039-API001",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "A multiline MnemoCode passphrase changes during transfer to the Deriver",
       "foundIn": {
         "auditId": "AUD-039",
         "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "d1af1d1d4299341f063b701553c1a2c90de6f90f",
+        "2896c2cecad2c916cc312bf3a076520b17297526"
+      ],
       "verificationCommit": null,
-      "evidence": "field.log, WHATWG password state, docs/HELP.md:1721"
+      "evidence": "A passphrase with CR or LF is refused at the MnemoCode field and again at the Deriver handoff"
     },
     {
       "id": "AUD-039-FUN002",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "Generation resets the address range but leaves the old preview",
       "foundIn": {
         "auditId": "AUD-039",
         "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "a54bedf3a2849fb32b1cc8162f6a7c03677d0fdd"
+      ],
       "verificationCommit": null,
-      "evidence": "field.log and controller tests at 657–665"
+      "evidence": "Generate replaces only the phrase; start, count and preview stay as set"
     },
     {
       "id": "AUD-039-FUN003",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "Automatic multi-coin Single mode can lose the matching BIP39 passphrase",
       "foundIn": {
         "auditId": "AUD-039",
         "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "07f9eb333f43a82bfe134335f516eba13c4c4fbe",
+        "f6d4ad6c57027ccdebb283cd297db89d14e82547"
+      ],
       "verificationCommit": null,
-      "evidence": "probes.log, more.log, docs/HELP.md:2613"
+      "evidence": "One parser of the typed seed fields; Single reads the whole box as one phrase on both routes"
     },
     {
       "id": "AUD-039-FUN004",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "HTS history counts one shared transaction twice",
       "foundIn": {
         "auditId": "AUD-039",
         "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "42ea3515c94a712fd0ba42ac3372f298a6927af3"
+      ],
       "verificationCommit": null,
-      "evidence": "probes.log, mock network only"
+      "evidence": "One transaction key per consensus timestamp, one event key per account movement"
     },
     {
       "id": "AUD-039-BLD001",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "Default selective Deriver output name exceeds the filesystem limit",
       "foundIn": {
         "auditId": "AUD-039",
         "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "60533ea58066750470705ca33e38d358df97a7dc",
+        "2d9ab80be2b24599de8cca753055b74c9e94b34c"
+      ],
       "verificationCommit": null,
-      "evidence": "build-check.log, NAME_MAX 255"
+      "evidence": "Bounded readable slug and selection digest for all four tools; every matrix selection fits 128 bytes with its sidecar"
     },
     {
       "id": "AUD-039-BLD002",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "Release manifest comparison treats native Windows separators as a path error",
       "foundIn": {
         "auditId": "AUD-039",
         "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "b8347cb56ebec0a81d14f0b62a46c4549de9899c"
+      ],
       "verificationCommit": null,
-      "evidence": "build-check.log, Node path.win32 simulation"
+      "evidence": "releaseArtifactPath compares parts with path.posix and path.win32; a native Windows run is still to do"
     },
     {
       "id": "AUD-039-FUN005",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "Descriptor witness metadata is inferred from one opcode",
       "foundIn": {
         "auditId": "AUD-039",
         "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "acbc61a68870931b7b9f63c36b9b12c669b5af6e"
+      ],
       "verificationCommit": null,
-      "evidence": "probes.log, BIP141 and BIP350"
+      "evidence": "Witness rows come from the output classifier: raw(51) has none, v2 and v16 show their version"
     },
     {
       "id": "AUD-039-UI001",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "Multisig spending text drops part of a key suffix",
       "foundIn": {
         "auditId": "AUD-039",
         "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "899193fb3c95ba71c912a1224d3eb8ebc9fd157a"
+      ],
       "verificationCommit": null,
-      "evidence": "probes.log"
+      "evidence": "keySteps renders the whole suffix"
     },
     {
       "id": "AUD-039-UI002",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "Braced Taproot trees omit leaf keys from the detailed view",
       "foundIn": {
         "auditId": "AUD-039",
         "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "899193fb3c95ba71c912a1224d3eb8ebc9fd157a"
+      ],
       "verificationCommit": null,
-      "evidence": "probes.log"
+      "evidence": "Braced and nested tr() trees reach every leaf in the tree and key rows"
     },
     {
       "id": "AUD-039-UI003",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "Completed MHFE advice predicts an unverified result even when the wallet check can pass",
       "foundIn": {
         "auditId": "AUD-039",
         "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "484aeb739cfd5cde90b292d8ce8d9bd97741cc0a"
+      ],
       "verificationCommit": null,
-      "evidence": "probes.log, recovery-mhfe-decode.test.ts:242–264"
+      "evidence": "Create and Change password say a 24-word phrase is not verified unless the wallet check passes"
     },
     {
       "id": "AUD-039-UI004",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "Bitcoin partial history notice contradicts retained totals",
       "foundIn": {
         "auditId": "AUD-039",
         "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "96ceeb9588f19b33dd1fd45e5b516948a16c202b"
+      ],
       "verificationCommit": null,
-      "evidence": "more.log, provider and Viewer call trace"
+      "evidence": "completenessText reads which totals the loaded histories still give"
     },
     {
       "id": "AUD-039-UI005",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "Small footer text falls below the contrast threshold on all four pages",
       "foundIn": {
         "auditId": "AUD-039",
         "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "9a7ef40104da4decf7f153ce6402aeba3de78177"
+      ],
       "verificationCommit": null,
-      "evidence": "pages.log, field.log, scanner.log, WCAG 1.4.3"
+      "evidence": "Footer uses --muted: 4.88:1 or more in every theme of both editions (tooling/footer-contrast.test.mjs); an axe rerun is still to do"
     },
     {
       "id": "AUD-039-API002",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "Scanner CSV drops a Dash descriptor path",
       "foundIn": {
         "auditId": "AUD-039",
         "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "ca7172328602da052ceab8da71aa132df8197a78"
+      ],
       "verificationCommit": null,
-      "evidence": "probes.log"
+      "evidence": "Further paths stay in the CSV metadata column with their labels"
     },
     {
       "id": "AUD-039-API003",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "EVM watch-only proof names only the last provider block",
       "foundIn": {
         "auditId": "AUD-039",
         "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "ca7172328602da052ceab8da71aa132df8197a78"
+      ],
       "verificationCommit": null,
-      "evidence": "more.log"
+      "evidence": "Shared heightsText writes one block or the lowest and highest"
     },
     {
       "id": "AUD-039-FUN006",
       "severity": "low",
-      "status": "open",
+      "status": "verified",
       "title": "An interrupted MHFE timing sample can report zero draws",
       "foundIn": {
         "auditId": "AUD-039",
         "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b"
       },
-      "fixCommits": [],
-      "verificationCommit": null,
-      "evidence": "more.log, apps.log, app-recheck.log, draw-only.log"
+      "fixCommits": [
+        "72503ffb4f01c040cc809e9877b45aa58092f71f"
+      ],
+      "verificationCommit": "c42c3f41f7d6303c5c238c45aec04dd44b21707d",
+      "evidence": "Injected-clock pause and completion tests in wallet-check-draw-job.test.ts lines 68–102 passed. Both profiles passed checked-mnemonic and generation-matrix. See unit.log, main-ui.log and dash-final.log."
     },
     {
       "id": "AUD-039-ARC001",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "The length gate excludes whole test directories and counts comments in production",
       "foundIn": {
         "auditId": "AUD-039",
         "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "3673edd86d11ebbfdfe04b6df596381b8aa15bae",
+        "d87395ef05ad4379083c9a79d12c4ce19da44bdb",
+        "9cb048498efb1475b470098d0be23ef22fcfbb6b"
+      ],
       "verificationCommit": null,
-      "evidence": "core.log, rules.json"
+      "evidence": "Both length rules count only code lines and apply to tests; a plugin rule limits test functions to 150; five test files and the Scanner view are split; only the two data files are named. The AUD-039 regression harness reads moved test text, so its paths need updating for a rerun"
     },
     {
       "id": "AUD-039-ARC002",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "Imported package APIs lack required documentation",
       "foundIn": {
         "auditId": "AUD-039",
         "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "de69f956e7641c750de32b88170acc0093fe64c2",
+        "6900d51a0d5c520b8c7d1ec56eb1a681ab6ccd38",
+        "5854672e300918dd5eccbcab29ec819c230a2fbb",
+        "cdfd903cea1d56472ab38e6df3a39ca4667ffe7b",
+        "5c8f2d03bd04313a2c7f6c179189672a29a078e7",
+        "2ddd44be779158d5b9d08ab86ceb8c703a423d7d"
+      ],
       "verificationCommit": null,
-      "evidence": "core.log, rules.json"
+      "evidence": "Doc comments on every declaration imported across units; tooling/api-doc-comments.test.mjs keeps it so"
     },
     {
       "id": "AUD-039-ARC003",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "The missing-license test writes a fixture into installed dependencies",
       "foundIn": {
         "auditId": "AUD-039",
         "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "0c1a9bea906ff0f856a3f67014329d7b2c50dc9f"
+      ],
       "verificationCommit": null,
-      "evidence": "Static default-parameter and symlink trace. Only this test case was excluded from the tooling run."
+      "evidence": "The test makes its own dependency folder; the stray fixture was moved out of node_modules"
     },
     {
       "id": "AUD-039-DOC001",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "Inspector README contradicts available distinct-key presets",
       "foundIn": {
         "auditId": "AUD-039",
         "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "7bfcb6f4a6ec62a3d6fab8cd34ca022da024c978"
+      ],
       "verificationCommit": null,
-      "evidence": "Static and application tests"
+      "evidence": "README matches HELP and the presets; a test ties them"
     },
     {
       "id": "AUD-039-DOC002",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "Selective build examples and coin lists omit supported combinations",
       "foundIn": {
         "auditId": "AUD-039",
         "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "c33c4c88494488d442c0de8378f4eed72e7d933b"
+      ],
       "verificationCommit": null,
-      "evidence": "surface.json, static manifest comparison"
+      "evidence": "tooling/build-modules-doc.test.mjs checks the lists and the example"
     },
     {
       "id": "AUD-039-DOC003",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "Previously recorded target and browser evidence overstates what ran",
       "foundIn": {
         "auditId": "AUD-039",
         "commit": "a3aafcc2e2398bf65595101912d53e41ba40470b"
       },
+      "fixCommits": [
+        "71bd57038d41dec8cb0e38ae1c5d4f3f245e0921",
+        "81e9bf3805824da5ccccbcde762dac463b6c6d1b",
+        "388e8adc20784ddb881998171e5294ee8d50b7fe"
+      ],
+      "verificationCommit": null,
+      "evidence": "TARGETS.md names wasm-canonical-manifest.json; a correction note under AUD-038 leaves its evidence unchanged"
+    },
+    {
+      "id": "AUD-040-FUN001",
+      "severity": "high",
+      "status": "open",
+      "title": "SeedQR restores a different wallet from the same digits in a mixed-mode QR",
+      "foundIn": {
+        "auditId": "AUD-040",
+        "commit": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
+      },
       "fixCommits": [],
       "verificationCommit": null,
-      "evidence": "rust-check.log, browser logs, AUD-038/capture.mjs:79–80"
+      "evidence": "page-chromium.log and cross-firefox.log, both editions plus regressions.log and seedqr.py"
+    },
+    {
+      "id": "AUD-040-UI001",
+      "severity": "high",
+      "status": "open",
+      "title": "Dash labels revealed operator and Platform private keys as public keys",
+      "foundIn": {
+        "auditId": "AUD-040",
+        "commit": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "page-chromium.log and cross-firefox.log, both editions"
+    },
+    {
+      "id": "AUD-040-API001",
+      "severity": "medium",
+      "status": "open",
+      "title": "Saving a BIP85 child cosigner key downloads the main wallet key",
+      "foundIn": {
+        "auditId": "AUD-040",
+        "commit": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "page-chromium.log and cross-firefox.log, both editions"
+    },
+    {
+      "id": "AUD-040-FUN002",
+      "severity": "medium",
+      "status": "open",
+      "title": "BIP85 shares row selection between receive and change branches",
+      "foundIn": {
+        "auditId": "AUD-040",
+        "commit": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "branches.log, Dash Community Chromium at 390 × 844"
+    },
+    {
+      "id": "AUD-040-FUN003",
+      "severity": "medium",
+      "status": "open",
+      "title": "The multisig form offers 1,000 results but the worker rejects 51",
+      "foundIn": {
+        "auditId": "AUD-040",
+        "commit": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "page-chromium.log and cross-firefox.log, both editions"
+    },
+    {
+      "id": "AUD-040-FUN004",
+      "severity": "medium",
+      "status": "open",
+      "title": "A Dash masternode address match reports only the shared path prefix",
+      "foundIn": {
+        "auditId": "AUD-040",
+        "commit": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "page-chromium.log and cross-firefox.log, both editions"
+    },
+    {
+      "id": "AUD-040-UI002",
+      "severity": "medium",
+      "status": "open",
+      "title": "Wallet Matcher gives seven different Dash funding keys the same label",
+      "foundIn": {
+        "auditId": "AUD-040",
+        "commit": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "matched.log, Multi-Chain Chromium"
+    },
+    {
+      "id": "AUD-040-FUN005",
+      "severity": "medium",
+      "status": "open",
+      "title": "Unlocking two unrelated protected envelopes silently selects the first",
+      "foundIn": {
+        "auditId": "AUD-040",
+        "commit": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "cross-firefox.log, both editions"
+    },
+    {
+      "id": "AUD-040-UI003",
+      "severity": "medium",
+      "status": "open",
+      "title": "A hidden invalid BIP85 index blocks the main Derive button",
+      "foundIn": {
+        "auditId": "AUD-040",
+        "commit": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "branches.log, Dash Community Chromium"
+    },
+    {
+      "id": "AUD-040-UI004",
+      "severity": "low",
+      "status": "open",
+      "title": "The MuSig2 summary puts the branch on each cosigner",
+      "foundIn": {
+        "auditId": "AUD-040",
+        "commit": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "matched.log, Multi-Chain Chromium and BIP390"
+    },
+    {
+      "id": "AUD-040-FUN006",
+      "severity": "low",
+      "status": "open",
+      "title": "Known-address search rounds an explicitly fractional count",
+      "foundIn": {
+        "auditId": "AUD-040",
+        "commit": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "page-chromium.log and cross-firefox.log, both editions plus regressions.log, related to AUD-038-FUN002"
+    },
+    {
+      "id": "AUD-040-API002",
+      "severity": "low",
+      "status": "open",
+      "title": "The Dash WASM initialization type advertises an obsolete raw interface",
+      "foundIn": {
+        "auditId": "AUD-040",
+        "commit": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "abi.log and dash-wasm.log"
+    },
+    {
+      "id": "AUD-040-API003",
+      "severity": "low",
+      "status": "open",
+      "title": "The launcher sends a response body on HEAD errors",
+      "foundIn": {
+        "auditId": "AUD-040",
+        "commit": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "head.log, native.rs and RFC 9110 section 9.3.2"
+    },
+    {
+      "id": "AUD-040-DOC001",
+      "severity": "low",
+      "status": "open",
+      "title": "The Deriver README promises multiline passphrase preservation",
+      "foundIn": {
+        "auditId": "AUD-040",
+        "commit": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "unit.log and HTML password input rules"
+    },
+    {
+      "id": "AUD-040-DOC002",
+      "severity": "low",
+      "status": "open",
+      "title": "The TON README attributes the displayed W5 address to Telegram’s own wallet",
+      "foundIn": {
+        "auditId": "AUD-040",
+        "commit": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "Static comparison of the public capability claims"
+    },
+    {
+      "id": "AUD-040-DOC003",
+      "severity": "low",
+      "status": "open",
+      "title": "SLIP-39 help describes the default quorum as a universal guarantee",
+      "foundIn": {
+        "auditId": "AUD-040",
+        "commit": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
+      },
+      "fixCommits": [],
+      "verificationCommit": null,
+      "evidence": "Static comparison of accepted thresholds and group processing"
     }
   ]
 }
