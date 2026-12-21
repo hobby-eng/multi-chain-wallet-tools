@@ -89,6 +89,27 @@ describe("Solana's reader", () => {
     ]);
   });
 
+  // AUD-042-FUN014: a row that names no signature is no evidence that the address was used.
+  it.each([
+    ["a null row", [null]],
+    ["a row without a signature", [{}]],
+    ["a row whose signature is a number", [{ signature: 5 }]],
+    ["a row whose signature is empty", [{ signature: "" }]],
+  ])("refuses a signature list of an absent account with %s", async (_name, rows) => {
+    provider(() =>
+      (recorded("solana-batch") as { id: string; result: unknown }[]).map((reply) =>
+        reply.id === "accounts"
+          ? { ...reply, result: { ...(reply.result as object), value: [null, null] } }
+          : reply.id === "signatures:0"
+            ? { ...reply, result: rows }
+            : reply,
+      ),
+    );
+    await expect(read("solana", [SOLANA.first, SOLANA.sixth])).rejects.toThrow(
+      /malformed signature data/u,
+    );
+  });
+
   it.each([
     ["a short batch", (replies: unknown[]) => replies.slice(1), /incomplete batch/u],
     [

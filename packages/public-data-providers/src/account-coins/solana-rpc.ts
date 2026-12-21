@@ -36,10 +36,17 @@ function accountsOf(
   };
 }
 
-/** Whether a getSignaturesForAddress result of limit 1 holds a signature. */
+/**
+ * Whether a getSignaturesForAddress result of limit 1 holds a signature: a row that names one, as
+ * a row without it shows no use of the address (AUD-042-FUN014).
+ */
 function signedIn(checks: AccountAnswerChecks, result: unknown): boolean {
   if (!Array.isArray(result) || result.length > 1) throw checks.fail("malformed signature data");
-  return result.length === 1;
+  if (result.length === 0) return false;
+  const { signature } = checks.record(result[0], "malformed signature data");
+  if (typeof signature !== "string" || signature === "")
+    throw checks.fail("malformed signature data");
+  return true;
 }
 
 /** The states of up to a batch of `addresses` from one JSON-RPC batch. */
