@@ -140,8 +140,9 @@ impl Read for UntilDeadline {
 }
 
 /// The response to the request that `reader` gives: its head, read within MAX_REQUEST_HEAD bytes,
-/// as respond routes it; a head that ends early, is too long or is not UTF-8 is a bad request. The
-/// server answers every connection with it, and the fuzz target of the parser calls it on any bytes.
+/// as respond routes it; a head that ends early, is too long or is not UTF-8 is a bad request, sent
+/// with its text, since it names no method that was read. The server answers every connection with
+/// it, and the fuzz target of the parser calls it on any bytes.
 pub(crate) fn response_to(reader: &mut impl BufRead, host: &str, page: &'static [u8]) -> Response {
     match read_request_head(reader) {
         Ok(head) => respond(&head, host, page),
@@ -210,12 +211,27 @@ impl Response {
             &self.body
         }
     }
+
+    /// This response as the answer to `method`: HEAD gets the head alone, with the Content-Length
+    /// that GET receives, for an error too (RFC 9110, section 9.3.2).
+    fn answering(mut self, method: &str) -> Self {
+        self.head_only = method == "HEAD";
+        self
+    }
+}
+
+/// The response to the request `head`: the route's, sent without its body where the request line's
+/// method is HEAD, an error's included (AUD-040-API003).
+fn respond(head: &str, host: &str, page: &'static [u8]) -> Response {
+    let request_line = head.lines().next().unwrap_or_default();
+    let method = request_line.split(' ').next().unwrap_or_default();
+    route(head, host, page).answering(method)
 }
 
 /// The whole routing: GET or HEAD of "/" with the exact Host header gets the page, anything
 /// else an error. The Host check stops DNS rebinding: a web page on another site whose name
 /// was made to resolve to 127.0.0.1 would send its own name as Host.
-fn respond(head: &str, host: &str, page: &'static [u8]) -> Response {
+fn route(head: &str, host: &str, page: &'static [u8]) -> Response {
     let mut lines = head.lines();
     let request_line = lines.next().unwrap_or_default();
     let mut parts = request_line.split(' ');
@@ -246,7 +262,7 @@ fn respond(head: &str, host: &str, page: &'static [u8]) -> Response {
             reason: "OK",
             content_type: "text/html; charset=utf-8",
             body: Cow::Borrowed(page),
-            head_only: method == "HEAD",
+            head_only: false,
         },
         _ => Response::status(405, "Method Not Allowed"),
     }
@@ -298,6 +314,65 @@ mod tests {
         assert!(response.starts_with("HTTP/1.1 200 OK\r\n"));
         assert!(response.contains(&format!("Content-Length: {}\r\n", PAGE.len())));
         assert!(response.ends_with("\r\n\r\n"));
+    }
+
+    /// The response to `method` of `target` with `host`, read by the parser as the server reads it.
+    fn answer_to(method: &str, target: &str, host: &str) -> Response {
+        response_to(&mut request(method, target, host).as_bytes(), HOST, PAGE)
+    }
+
+    /// RFC 9110, section 9.3.2: a response to HEAD has no content, an error's included, and its
+    /// head is the one a GET receives, Content-Length too (AUD-040-API003).
+    #[test]
+    fn head_gets_the_head_of_every_get_response_without_its_body() {
+        let forbidden: &[u8] = b"403 Forbidden\n";
+        let missing: &[u8] = b"404 Not Found\n";
+        for (target, host, status, body) in [
+            ("/", HOST, "200 OK", PAGE),
+            ("/missing", HOST, "404 Not Found", missing),
+            ("/", "localhost:43210", "403 Forbidden", forbidden),
+            ("/missing", "evil.example:43210", "403 Forbidden", forbidden),
+        ] {
+            let get = answer_to("GET", target, host);
+            let head = answer_to("HEAD", target, host);
+            let get_head = String::from_utf8(get.head()).unwrap();
+            assert!(
+                get_head.starts_with(&format!("HTTP/1.1 {status}\r\n")),
+                "{target}"
+            );
+            let length = format!("\r\nContent-Length: {}\r\n", body.len());
+            assert!(get_head.contains(&length), "{target} {host}");
+            assert_eq!(get.body(), body, "GET {target} {host}");
+            assert_eq!(head.head(), get.head(), "HEAD {target} {host}");
+            assert_eq!(head.body().len(), 0, "HEAD {target} {host}");
+        }
+    }
+
+    #[test]
+    fn head_gets_no_body_with_a_bad_request_either() {
+        for malformed in [
+            "HEAD / HTTP/2\r\nHost: x\r\n\r\n",
+            "HEAD /\r\n\r\n",
+            "HEAD  / HTTP/1.1\r\n\r\n",
+        ] {
+            let response = response_to(&mut malformed.as_bytes(), HOST, PAGE);
+            let head = String::from_utf8(response.head()).unwrap();
+            assert!(
+                head.starts_with("HTTP/1.1 400 Bad Request\r\n"),
+                "{malformed:?}"
+            );
+            assert!(head.contains("\r\nContent-Length: 16\r\n"), "{malformed:?}");
+            assert_eq!(response.body().len(), 0, "{malformed:?}");
+        }
+        // Methods are case-sensitive: "head" is no HEAD, and its refusal keeps its text.
+        assert_eq!(
+            answer_to("head", "/", HOST).body(),
+            b"405 Method Not Allowed\n"
+        );
+        // A head that ends early was never read as a request, so its refusal keeps its text too.
+        let unfinished = "HEAD / HTTP/1.1\r\nHost: x\r\n";
+        let response = response_to(&mut unfinished.as_bytes(), HOST, PAGE);
+        assert_eq!(response.body(), b"400 Bad Request\n");
     }
 
     #[test]
