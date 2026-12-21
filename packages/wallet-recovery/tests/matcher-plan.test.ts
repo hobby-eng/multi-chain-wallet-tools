@@ -263,9 +263,9 @@ it.each([true, false])("retires derived result fields on match=%s", async (match
   if (matches) {
     using values = await pending;
     expect(values?.fields(0)[0]?.value).toBe("synthetic private output");
-    expect(values?.tsv()).toContain("synthetic private output");
+    expect(values?.tsv("advanced")).toContain("synthetic private output");
     values?.wipe();
-    expect(() => values?.tsv()).toThrow();
+    expect(() => values?.tsv("advanced")).toThrow();
   } else await expect(pending).rejects.toHaveProperty("code", "wallet.matcher-plan.changed");
   expect(field.value).toBe("");
   expect(derived.rows).toEqual([]);

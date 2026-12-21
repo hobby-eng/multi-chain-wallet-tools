@@ -14,6 +14,8 @@ import { BrowserTurn } from "@ckd/ui/browser-turn.js";
 import type { DerivationResult } from "@ckd/core/types.js";
 import { clearAll, clearTab } from "@ckd/test-support/clear-all.js";
 import { CLEAR_SCOPE_ATTRIBUTE } from "@ckd/ui/wipe-registry.js";
+import { ResultMode } from "@ckd/ui/result-mode.js";
+import { MatcherSecrets } from "@ckd/recovery/matcher-secrets.js";
 
 const trace = { download: vi.fn() };
 const PHRASE = `${"abandon ".repeat(11)}about`;
@@ -21,6 +23,8 @@ const OTHER = "legal winner thank year wave sausage worth useful legal winner th
 const ADDRESS = "1LqBGSKuX5yYUonjxT5qGfpUsXKYYWeabA";
 const PATH = "m/44'/0'/0'/0/0";
 const PRIVATE = "public synthetic private result";
+/** A second private field of the row, which only Advanced mode shows. */
+const PRIVATE_HEX = "public synthetic private hex";
 
 class PassiveWorker extends EventTarget {
   static readonly instances: PassiveWorker[] = [];
@@ -173,8 +177,9 @@ function privateResult(): DerivationResult {
             secret: false,
             role: "paymentAddress",
           },
+          { key: "wif", label: "WIF", value: PRIVATE, secret: true },
         ],
-        advanced: [{ key: "wif", label: "WIF", value: PRIVATE, secret: true }],
+        advanced: [{ key: "hex", label: "Private key hex", value: PRIVATE_HEX, secret: true }],
       },
     ],
   };
@@ -393,6 +398,38 @@ it("exports current revealed values and can reveal the byte-owned values again a
   expect(PassiveWorker.instances).toHaveLength(2);
   copy.click();
   expect(view.context.writeClipboard).toHaveBeenCalledTimes(2);
+});
+
+it("copies and saves the private fields of the mode shown, and the same public matches in both", async () => {
+  const view = mount();
+  await view.match();
+  const worker = await view.reveal();
+  worker.reply(privateResult());
+  await settlePromises();
+  const copied = (action: string): string => {
+    view.action(action).click();
+    return String(vi.mocked(view.context.writeClipboard).mock.calls.at(-1)?.[0]);
+  };
+  const header = (tsv: string) => tsv.split("\n")[0]?.split("\t");
+  const saved = (tsv: string) =>
+    expect(trace.download).toHaveBeenLastCalledWith(
+      tsv,
+      "wallet-matcher-PRIVATE-results.tsv",
+      "text/tab-separated-values",
+    );
+  const simple = { keys: copied("Copy private matches"), matches: copied("Copy public matches") };
+  expect(header(simple.keys)).toEqual([...MatcherSecrets.COLUMNS, "WIF"]);
+  expect([simple.keys.includes(PRIVATE), simple.keys.includes(PRIVATE_HEX)]).toEqual([true, false]);
+  view.action("Save private matches").click();
+  saved(simple.keys);
+  ResultMode.of(document).set("advanced");
+  const advanced = { keys: copied("Copy private matches"), matches: copied("Copy public matches") };
+  expect(header(advanced.keys)).toEqual([...MatcherSecrets.COLUMNS, "WIF", "Private key hex"]);
+  expect(advanced.keys).toContain(PRIVATE_HEX);
+  view.action("Save private matches").click();
+  saved(advanced.keys);
+  expect(advanced.matches).toBe(simple.matches);
+  expect(simple.matches).not.toContain(PRIVATE);
 });
 
 it("does not publish private values when concealment arrives before their await continuation", async () => {

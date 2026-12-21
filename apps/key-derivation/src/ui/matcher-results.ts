@@ -102,7 +102,7 @@ export class MatcherResults implements Disposable {
       for (const text of [
         `#${finding.seedNumber}`,
         WalletMatcherPlan.knownTarget(finding),
-        finding.adapter,
+        WalletMatcherPlan.structure(finding),
         finding.path,
       ]) {
         const cell = document.createElement("td");
@@ -210,14 +210,25 @@ export class MatcherResults implements Disposable {
       row.append(cell);
       this.#privateCells.push(cell);
     }
+    // Copy and Save give the private fields of the mode shown: in Simple mode the matched key's
+    // alone, in Advanced every key of its index (MatcherSecrets.tsv).
+    const shownTsv = (values: MatcherSecrets): string =>
+      values.tsv(ResultMode.of(this.#root.ownerDocument).mode);
     const copyPrivate = this.#button("Copy private matches", "secret-action compact", () => {
       if (this.#permitted() && this.#visible && this.#values !== undefined)
-        void CopyFeedback.attempt(copyPrivate, this.#context.writeClipboard(this.#values.tsv()));
+        void CopyFeedback.attempt(
+          copyPrivate,
+          this.#context.writeClipboard(shownTsv(this.#values)),
+        );
     });
     this.#copy = copyPrivate;
     this.#save = this.#button("Save private matches", "secret-action compact", () => {
       if (this.#permitted() && this.#visible && this.#values !== undefined)
-        this.#context.downloadText(this.#values.tsv(), "wallet-matcher-PRIVATE-results.tsv", TSV);
+        this.#context.downloadText(
+          shownTsv(this.#values),
+          "wallet-matcher-PRIVATE-results.tsv",
+          TSV,
+        );
     });
     // The Simple/Advanced switch stays the row's last control, at its right end.
     const modeSwitch = [...this.#toolbar.children].find(

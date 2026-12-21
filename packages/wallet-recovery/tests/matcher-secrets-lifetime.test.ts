@@ -32,10 +32,10 @@ it("refuses fallible metadata before acquiring private bytes and leaves the owne
     new Set(["wif"]),
   );
   expect(owner.size).toBe(1);
-  expect(owner.tsv().split("\n")).toHaveLength(2);
+  expect(owner.tsv("advanced").split("\n")).toHaveLength(2);
 });
 
-it("shows a row's Basic fields in Basic mode, and every field in Advanced and in the TSV", () => {
+it("shows and exports a row's Basic fields in Basic mode, and every field in Advanced", () => {
   using owner = new MatcherSecrets();
   const field = (key: string) => ({ key, label: key, value: `synthetic ${key}`, secret: true });
   owner.add(
@@ -48,5 +48,7 @@ it("shows a row's Basic fields in Basic mode, and every field in Advanced and in
   expect(owner.fields(0, "basic").map(({ key }) => key)).toEqual(["wif"]);
   expect(owner.fields(0, "advanced").map(({ key }) => key)).toEqual(["wif", "hex"]);
   expect(owner.fields(1, "basic").map(({ key }) => key)).toEqual(["sk"]);
-  expect(owner.tsv().split("\n")[0]).toContain("hex");
+  // Copy and Save give the fields of the mode shown.
+  expect(owner.tsv("basic").split("\n")[0]?.split("\t").slice(4)).toEqual(["wif", "sk"]);
+  expect(owner.tsv("advanced").split("\n")[0]?.split("\t").slice(4)).toEqual(["wif", "hex", "sk"]);
 });

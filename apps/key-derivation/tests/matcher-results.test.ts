@@ -13,7 +13,7 @@ function matcherPrivateTsv(
 ): string {
   using result = new MatcherSecrets();
   rows.forEach((row, index) => result.add(row, fields[index]!, new Set()));
-  return result.tsv();
+  return result.tsv("advanced");
 }
 
 const BTC = "bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu";

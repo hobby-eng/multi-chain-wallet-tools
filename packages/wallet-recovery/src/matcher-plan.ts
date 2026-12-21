@@ -19,10 +19,11 @@ import { MatcherScope } from "./matcher-scope.js";
 import { MatcherSecrets } from "./matcher-secrets.js";
 import { LocalSearchAdmission } from "./local-search-admission.js";
 import {
-  matchedTargetField,
-  rowFields,
+  matchedRowKey,
+  rowKeys,
   type AddressSearchRequest,
   type AddressSearchResult,
+  type RowKey,
 } from "./address-search.js";
 import type {
   MatcherReceiver,
@@ -59,7 +60,16 @@ export interface MatcherFinding {
   readonly account: number;
   readonly branch: number;
   readonly index: number;
+  /** The path of the key that holds the match (AddressSearchMatch.path). */
   readonly path: string;
+  /** The role of that key where it is one of the keys of its index, such as a funding kind. */
+  readonly role?: string;
+}
+
+/** The private fields a reveal gives for one finding, and the keys of those Basic mode shows. */
+interface RevealedFields {
+  readonly fields: readonly ResultField[];
+  readonly basic: ReadonlySet<string>;
 }
 
 /** A browser worker or test adapter executes the same narrow search/derive operations. */
@@ -387,6 +397,7 @@ export class WalletMatcherPlan implements Disposable {
           branch: job.branch,
           index: result.index,
           path: result.path,
+          ...(result.role === undefined ? {} : { role: result.role }),
         });
       }
       progress({ stage: "search", completed: place + 1, total: this.#jobs.length });
@@ -484,35 +495,20 @@ export class WalletMatcherPlan implements Disposable {
           if (!current()) return undefined;
           const row = derived.rows.find(({ index }) => index === finding.index);
           if (row === undefined) throw ERRORS.create("reproduce", []);
-          const fields = rowFields(row);
-          if (
-            matchedTargetField(this.#adapter(finding.adapterId), fields, {
-              address: finding.normalizedAddress,
-              ...(finding.fieldKeys === undefined ? {} : { fieldKeys: finding.fieldKeys }),
-            }) === undefined
-          )
-            throw ERRORS.create("changed", []);
+          const adapter = this.#adapter(finding.adapterId);
+          const keys = rowKeys(row);
+          const matched = matchedRowKey(adapter, keys, {
+            address: finding.normalizedAddress,
+            ...(finding.fieldKeys === undefined ? {} : { fieldKeys: finding.fieldKeys }),
+          });
+          if (matched === undefined) throw ERRORS.create("changed", []);
           // Only a variant that names its account's keys (CoinAdapter.accountKeyFields) answers from
           // its summary; any other row without a key is refused, never widened to its summary.
-          const accountKeys = this.#adapter(finding.adapterId).accountKeyFields;
-          const privateFields = WalletMatcherPlan.#secretFields(
-            accountKeys === undefined
-              ? fields
-              : [...derived.basicSummary, ...derived.summary].filter(({ key }) =>
-                  accountKeys.includes(key),
-                ),
-          );
-          if (privateFields.length === 0) throw ERRORS.create("private", []);
-          // The fields that Basic mode shows: the row's own Basic fields, or the Basic summary.
-          const basic =
-            accountKeys === undefined
-              ? [...row.basic, ...(row.groups ?? []).flatMap((group) => group.basic)]
-              : derived.basicSummary;
-          secrets.add(
-            WalletMatcherPlan.row(finding),
-            privateFields,
-            new Set(basic.map(({ key }) => key)),
-          );
+          const { fields, basic } =
+            adapter.accountKeyFields === undefined
+              ? WalletMatcherPlan.#keyFields(keys, matched.key)
+              : WalletMatcherPlan.#accountFields(derived, adapter.accountKeyFields);
+          secrets.add(WalletMatcherPlan.row(finding), fields, basic);
         } finally {
           clearDerivationResult(derived);
         }
@@ -541,6 +537,50 @@ export class WalletMatcherPlan implements Disposable {
   }
 
   /**
+   * What a reveal gives of a row whose key `matched` holds the match (AUD-040-UI002): the matched
+   * key's secret fields first, then those of the row's other keys. Basic mode shows only the
+   * matched key's Basic secret fields, or all of its secret fields when it has no Basic one, and
+   * never another key's. Refused when the matched key has no secret field.
+   */
+  static #keyFields(keys: readonly RowKey[], matched: RowKey): RevealedFields {
+    const secrets = WalletMatcherPlan.#secretFields(matched.fields);
+    if (secrets.length === 0) throw ERRORS.create("private", []);
+    const basicKeys = new Set(matched.basic.map(({ key }) => key));
+    const shown = secrets.filter(({ key }) => basicKeys.has(key));
+    return {
+      fields: [matched, ...keys.filter((key) => key !== matched)].flatMap((key) =>
+        WalletMatcherPlan.#namedFields(key),
+      ),
+      basic: new Set((shown.length > 0 ? shown : secrets).map(({ key }) => key)),
+    };
+  }
+
+  /**
+   * The secret fields of `key` as a reveal and its export show them. The key of a group, one of the
+   * several keys of an index, is named by its role before each label, its path first, so that keys
+   * whose fields share a label, such as seven funding keys' WIFs, stay apart.
+   */
+  static #namedFields(key: RowKey): ResultField[] {
+    const secrets = WalletMatcherPlan.#secretFields(key.fields);
+    const { role } = key;
+    if (role === undefined || secrets.length === 0) return secrets;
+    const path: ResultField = { key: "path", label: "Path", value: key.path, secret: false };
+    return [path, ...secrets].map((field) => ({ ...field, label: `${role} · ${field.label}` }));
+  }
+
+  /**
+   * What a reveal gives of a variant that names its account's keys (CoinAdapter.accountKeyFields):
+   * those of its summary, the Basic summary's in Basic mode.
+   */
+  static #accountFields(derived: DerivationResult, accountKeys: readonly string[]): RevealedFields {
+    const fields = WalletMatcherPlan.#secretFields(
+      [...derived.basicSummary, ...derived.summary].filter(({ key }) => accountKeys.includes(key)),
+    );
+    if (fields.length === 0) throw ERRORS.create("private", []);
+    return { fields, basic: new Set(derived.basicSummary.map(({ key }) => key)) };
+  }
+
+  /**
    * The known target a finding is of: its line and input, and for a receiver of a unified address
    * which receiver, "#2 · u1… · its Orchard receiver".
    */
@@ -549,12 +589,20 @@ export class WalletMatcherPlan implements Disposable {
     return `#${finding.addressNumber} · ${finding.address}${receiver}`;
   }
 
+  /**
+   * The wallet structure a finding is in, down to the role of its key where the key is one of the
+   * keys of its index: "Dash Platform identity funding keys · DIP13 · Identity registration funding".
+   */
+  static structure(finding: MatcherFinding): string {
+    return finding.role === undefined ? finding.adapter : `${finding.adapter} · ${finding.role}`;
+  }
+
   /** One row identity shared by private/public exports. */
   static row(finding: MatcherFinding): string[] {
     return [
       String(finding.seedNumber),
       WalletMatcherPlan.knownTarget(finding),
-      finding.adapter,
+      WalletMatcherPlan.structure(finding),
       finding.path,
     ];
   }

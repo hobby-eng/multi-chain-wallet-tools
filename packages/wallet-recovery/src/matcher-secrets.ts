@@ -65,18 +65,22 @@ export class MatcherSecrets implements Disposable {
     return all.filter((_field, place) => metadata[place]?.basic === true);
   }
 
-  /** Builds an aligned TSV now; no immutable private TSV is retained by this owner. */
-  tsv(): string {
+  /**
+   * Builds an aligned TSV now of the fields that `mode` shows (fields()), so that Copy and Save
+   * give what the page shows; no immutable private TSV is retained by this owner.
+   */
+  tsv(mode: DisplayMode): string {
     this.#assertLive();
     const identity = (field: { key: string; label: string }): string =>
       `${field.key}\0${field.label}`;
+    const shown = this.#rows.map((_row, index) => this.fields(index, mode));
     const columns = [
       ...new Map(
-        this.#metadata.flatMap((row) => row.map((field) => [identity(field), field] as const)),
+        shown.flatMap((fields) => fields.map((field) => [identity(field), field] as const)),
       ).values(),
     ];
     const rows = this.#rows.map((row, index) => {
-      const values = new Map(this.fields(index).map((field) => [identity(field), field.value]));
+      const values = new Map((shown[index] ?? []).map((field) => [identity(field), field.value]));
       return [...row, ...columns.map((field) => values.get(identity(field)) ?? "")];
     });
     return Tsv.table([
