@@ -3065,7 +3065,7 @@ A ranged descriptor stands for many addresses: `<0;1>` in a key path gives two b
 
 #### Script hex or output descriptor
 
-One raw script in hex, or one output descriptor, preferably with its 8-character checksum after `#`: for example `522102…53ae`, `tr(xpub…/0/*,{multi_a(…)})#…` (Multi-Chain Edition) or `sh(sortedmulti(…))#…` (Dash Community Edition). The field holds at most 65,536 characters. **Decode script** decodes it and **Clear tab** in the heading empties the field and puts the tab's settings back. A descriptor with private keys is refused. A descriptor shows as a policy tree with its logical requirements and wrappers; raw Script is decoded operation by operation, with a template inferred only where it is certain.
+One raw script in hex, or one output descriptor, preferably with its 8-character checksum after `#`: for example `522102…53ae`, `tr(xpub…/0/*,multi_a(…))#…` (Multi-Chain Edition) or `sh(sortedmulti(…))#…` (Dash Community Edition). The field holds at most 65,536 characters. **Decode script** decodes it and **Clear tab** in the heading empties the field and puts the tab's settings back. A descriptor with private keys is refused. A descriptor shows as a policy tree with its logical requirements and wrappers; raw Script is decoded operation by operation, with a template inferred only where it is certain.
 
 <a id="inspector-script-results"></a>
 
