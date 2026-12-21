@@ -97,11 +97,11 @@ describe("a braced Taproot tree shows every leaf and its keys (AUD-039-UI002)", 
     );
     expect(decoded.policyTree).toEqual([
       "tr",
-      "Taproot branch: either subtree",
-      "multi_a: 2-of-2 keys",
-      "AND (and_v)",
-      "v:multi_a: 2-of-3 keys",
-      "relative lock: 4194339 = 35 × 512 seconds = 17920 seconds (4:58:40)",
+      "└─ Taproot branch: either subtree",
+      "   ├─ multi_a: 2-of-2 keys",
+      "   └─ AND (and_v)",
+      "      ├─ v:multi_a: 2-of-3 keys",
+      "      └─ relative lock: 4194339 = 35 × 512 seconds = 17920 seconds (4:58:40)",
     ]);
     expect(value(decoded, "master fingerprint")).toEqual([
       "Not supplied",
@@ -128,11 +128,11 @@ describe("a braced Taproot tree shows every leaf and its keys (AUD-039-UI002)", 
     );
     expect(decoded.policyTree).toEqual([
       "tr",
-      "Taproot branch: either subtree",
-      "pk: deadbeef · xpub6ERA…ZvRcEL · /2/*",
-      "Taproot branch: either subtree",
-      "pk: feedface · xpub68NZ…19Zm4Y · /0/*",
-      "pk: 01020304 · xpub68NZ…19Zm4Y · /1/*",
+      "└─ Taproot branch: either subtree",
+      "   ├─ pk: deadbeef · xpub6ERA…ZvRcEL · /2/*",
+      "   └─ Taproot branch: either subtree",
+      "      ├─ pk: feedface · xpub68NZ…19Zm4Y · /0/*",
+      "      └─ pk: 01020304 · xpub68NZ…19Zm4Y · /1/*",
     ]);
     expect(value(decoded, "master fingerprint")).toEqual([
       "Not supplied",

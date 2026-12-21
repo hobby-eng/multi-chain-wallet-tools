@@ -90,15 +90,18 @@ export function shortenedKey(key: string): string {
       .join(" · ");
   }
   const origin = /^\[([^\]]+)\]/u.exec(key)?.[1];
-  const body = key.replace(/^\[[^\]]+\]/u, "").replace(/\/.*$/u, "");
-  const short =
-    body.length > KEY_HEAD + KEY_TAIL + 1
-      ? `${body.slice(0, KEY_HEAD)}…${body.slice(-KEY_TAIL)}`
-      : body;
   const steps = keySteps(key);
-  return [origin?.split("/")[0], short, steps === "" ? "fixed key" : steps]
+  return [origin?.split("/")[0], shortKeyBody(key), steps === "" ? "fixed key" : steps]
     .filter(Boolean)
     .join(" · ");
+}
+
+/** The key of a key expression without origin and steps, cut to its first and last characters. */
+function shortKeyBody(key: string): string {
+  const body = key.replace(/^\[[^\]]+\]/u, "").replace(/\/.*$/u, "");
+  return body.length > KEY_HEAD + KEY_TAIL + 1
+    ? `${body.slice(0, KEY_HEAD)}…${body.slice(-KEY_TAIL)}`
+    : body;
 }
 
 function describedKey(key: string): string {
@@ -108,7 +111,10 @@ function describedKey(key: string): string {
   // Every step of the suffix: a pattern that kept only the last ones showed /0/0/* as /0/*
   // (AUD-039-UI001).
   const suffix = keySteps(key) || "fixed key";
+  // The key itself comes first: two keys without an origin read the same otherwise, and the text
+  // could not say which of them waits behind a lock (AUD-041-UI001).
   const parts = [
+    shortKeyBody(key),
     fingerprint === undefined ? "fingerprint not supplied" : `fingerprint ${fingerprint}`,
   ];
   if (originPath !== undefined && originPath.length > 0) parts.push(`origin m/${originPath}`);
@@ -202,6 +208,33 @@ function nodeText(value: ExpressionNode | string): string {
   return typeof value === "string" ? value : describeCondition(value);
 }
 
+/** Whether `node` joins conditions of its own, as AND, OR, if-then-otherwise or a threshold. */
+function joinsConditions(node: ExpressionNode): boolean {
+  return (
+    DESCRIPTOR_FRAGMENTS.has("and", node.name) ||
+    DESCRIPTOR_FRAGMENTS.has("or", node.name) ||
+    node.name === "andor" ||
+    node.name === "thresh"
+  );
+}
+
+/**
+ * A condition inside another one, in parentheses where it joins conditions itself: without them
+ * "delay AND (A OR B)" and "(delay AND A) OR B" read the same (AUD-041-UI001).
+ */
+function clauseText(value: ExpressionNode | string): string {
+  return typeof value !== "string" && joinsConditions(value)
+    ? `(${describeCondition(value)})`
+    : nodeText(value);
+}
+
+/** `values` joined by `operator`; a single value needs no parentheses. */
+function joinedClauses(values: readonly (ExpressionNode | string)[], operator: string): string {
+  return values
+    .map((value) => (values.length > 1 ? clauseText(value) : nodeText(value)))
+    .join(operator);
+}
+
 /** Describes a Taproot key or MuSig expression without claiming ownership of its private key. */
 export function describeTaprootKey(value: ExpressionNode | string): string {
   if (typeof value !== "string") return describeCondition(value);
@@ -275,13 +308,13 @@ export function describeCondition(node: ExpressionNode): string {
   if (DESCRIPTOR_FRAGMENTS.has("hashes", node.name)) {
     return `reveal an exact 32-byte preimage whose ${hashAlgorithm(node.name)} digest is ${argumentText(node)}`;
   }
-  if (DESCRIPTOR_FRAGMENTS.has("and", node.name)) return node.args.map(nodeText).join(" AND ");
+  if (DESCRIPTOR_FRAGMENTS.has("and", node.name)) return joinedClauses(node.args, " AND ");
   if (node.name === "andor" && node.args.length === 3)
-    return `if ${nodeText(argumentAt(node, 0))}, then ${nodeText(argumentAt(node, 1))}, otherwise ${nodeText(argumentAt(node, 2))}`;
-  if (DESCRIPTOR_FRAGMENTS.has("or", node.name)) return node.args.map(nodeText).join(" OR ");
+    return `if ${clauseText(argumentAt(node, 0))}, then ${clauseText(argumentAt(node, 1))}, otherwise ${clauseText(argumentAt(node, 2))}`;
+  if (DESCRIPTOR_FRAGMENTS.has("or", node.name)) return joinedClauses(node.args, " OR ");
   if (node.name === "thresh")
     // Miniscript thresh sums child truth values and compares them with k using EQUAL.
-    return `satisfy exactly ${argumentText(node)} of these conditions; provide dissatisfaction witnesses for the others: ${node.args.slice(1).map(nodeText).join("; ")}`;
+    return `satisfy exactly ${argumentText(node)} of these conditions; provide dissatisfaction witnesses for the others: ${node.args.slice(1).map(clauseText).join("; ")}`;
   if (node.name === "0") return "an impossible branch";
   if (node.name === "1") return "no additional condition";
   return `${node.wrappers.length > 0 ? `${node.wrappers}:` : ""}${node.name}(…) — standard fragment not yet translated; inspect it manually`;
@@ -312,15 +345,20 @@ function treeLabel(node: ExpressionNode): string {
   return `${prefix}${node.name}`;
 }
 
-/** Builds display lines for the full admitted syntax tree, including symbolic-only conditions. */
-export function policyTree(node: ExpressionNode, prefix = "", last = true): string[] {
-  const line = `${prefix}${prefix.length === 0 ? "" : last ? "└─ " : "├─ "}${treeLabel(node)}`;
+/**
+ * The display lines of `node` and of every condition under it, symbolic ones included, each drawn
+ * one level deeper than its parent. `last` says whether `node` is its parent's last child; the
+ * root, which has no parent, passes null and gets no branch mark. Keying the root on an empty
+ * prefix gave its children no mark either, so every level printed flush left (AUD-041-UI001).
+ */
+function policyTree(node: ExpressionNode, prefix = "", last: boolean | null = null): string[] {
+  const mark = last === null ? "" : last ? "└─ " : "├─ ";
+  const childPrefix = last === null ? "" : `${prefix}${last ? "   " : "│  "}`;
   const children = node.args.filter(
     (argument): argument is ExpressionNode => typeof argument !== "string",
   );
-  const childPrefix = prefix.length === 0 ? "" : `${prefix}${last ? "   " : "│  "}`;
   return [
-    line,
+    `${prefix}${mark}${treeLabel(node)}`,
     ...children.flatMap((child, index) =>
       policyTree(child, childPrefix, index === children.length - 1),
     ),
@@ -502,7 +540,7 @@ export class DescriptorPolicy {
         },
       ];
     return enumerated.paths.map<DescriptorPathCard>((alternative, index) => {
-      const requirement = alternative.map(describeCondition).join(" AND ") || "No script condition";
+      const requirement = joinedClauses(alternative, " AND ") || "No script condition";
       if (alternative.some((argument) => DescriptorPolicy.#symbolic(argument)))
         return {
           kind: "symbolic",

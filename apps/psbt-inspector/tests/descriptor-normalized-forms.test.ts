@@ -39,7 +39,7 @@ describe("a decoded descriptor names its checksummed form and the descriptor of 
   it("names every step of each ranged key's suffix in the spending text (AUD-039-UI001)", () => {
     const decoded = decodeDescriptor(`${RANGED}#87lt25es`, { wildcardIndex: 1 });
     const keys =
-      "fingerprint not supplied, derivation /*; fingerprint not supplied, derivation /0/0/*";
+      "xpub6ERA…ZvRcEL, fingerprint not supplied, derivation /*; xpub68NZ…19Zm4Y, fingerprint not supplied, derivation /0/0/*";
     expect(decoded.spendingPaths[0]).toContain(`2-of-2 signatures (${keys})`);
     expect(decoded.pathCards[0]?.requirement).toBe(`2-of-2 signatures (${keys})`);
     expect(decoded.rows).toContainEqual({ label: "Key 1 · descriptor suffix", value: "/*" });

@@ -3071,7 +3071,7 @@ One raw script in hex, or one output descriptor, preferably with its 8-character
 
 #### Decoded script results
 
-**Recognized policy** gives the spending paths in words, or a raw script's inferred template. **Compiled ASM** shows readable operations. **Direct classification** gives the script type, the address it pays to where there is one and its size in bytes, or a descriptor's type, checksum and range. Wrapper addresses (P2SH, P2WSH) follow, and for a descriptor its spending-path cards, policy tree and structure. **Operations** lists every operation with its offset and meaning.
+**Recognized policy** gives the spending paths in words, with each nested condition in parentheses and each key by its shortened form, or a raw script's inferred template. **Compiled ASM** shows readable operations. **Direct classification** gives the script type, the address it pays to where there is one and its size in bytes, or a descriptor's type, checksum and range. Wrapper addresses (P2SH, P2WSH) follow, and for a descriptor its spending-path cards, policy tree and structure. **Operations** lists every operation with its offset and meaning.
 
 <a id="feature-bip38-decrypt"></a>
 

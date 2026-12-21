@@ -233,7 +233,9 @@ describe("descriptor inspection", () => {
     const descriptor = decodeDescriptor(source);
     expect(descriptor.classification).toBe("wsh output descriptor");
     expect(descriptor.spendingPaths[0]).toContain("wsh wrapper");
-    expect(descriptor.spendingPaths[0]).toContain("one signature from fingerprint b858ac92");
+    expect(descriptor.spendingPaths[0]).toContain(
+      "one signature from xpub6F1A…Gid5uN, fingerprint b858ac92",
+    );
     expect(descriptor.spendingPaths[0]).toContain("/<0;1>/*");
     expect(descriptor.spendingPaths[0]).toContain("/<2;3>/*");
     expect(descriptor.spendingPaths[0]).toContain("relative timelock 52596 = 52596 blocks");
