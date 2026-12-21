@@ -187,6 +187,7 @@ export function testView() {
       advancedDetectionMode,
       viewingKeyInput: boundaryField(view, "single"),
       batchInput: boundaryField(view, "batch"),
+      exportCsvButton,
       exportXlsxButton,
       exportJsonButton,
     },

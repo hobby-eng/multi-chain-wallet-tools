@@ -2790,7 +2790,7 @@ Starts the lookup; the label follows the coin and type, such as **Detect type an
 
 #### Cancel and Clear all (Viewer)
 
-**Cancel** stops the lookup at its next step, and a cancelled lookup cannot be exported. **Clear all**, in the top bar, stops a running lookup too. It empties the lookup and Demeter key fields and removes the results; a line under the workflow steps says the page was cleared. The browser cannot guarantee that its memory is erased, so close the page when you are done with a viewing key.
+**Cancel** stops the lookup at its next step. A cancelled or failed lookup cannot be exported; an Orchard scan is offered for export once it ends, complete or stopped at its page limit. **Clear all**, in the top bar, stops a running lookup too. It empties the lookup and Demeter key fields and removes the results; a line under the workflow steps says the page was cleared. The browser cannot guarantee that its memory is erased, so close the page when you are done with a viewing key.
 
 <a id="viewer-diagnostics"></a>
 

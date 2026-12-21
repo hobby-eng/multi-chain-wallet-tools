@@ -3,7 +3,7 @@ import { isPrivateMaterialError } from "@ckd/secret-boundary/private-material-er
 import { PublicExportSession } from "@ckd/export/public-export-session.js";
 import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
 import { ActivityStateSelfTest } from "./activity-state-self-test.js";
-import type { ViewerNetwork } from "@ckd/dash-network/types.js";
+import type { ActivitySnapshot, ViewerNetwork } from "@ckd/dash-network/types.js";
 import type { ViewingKeyInputMode } from "@ckd/dash-network/viewing-key.js";
 import { runDashCoreActivity } from "./dash-core-activity.js";
 import { runDashPlatformActivity } from "./dash-platform-activity.js";
@@ -81,7 +81,7 @@ class SingleLookups {
 
   /**
    * Scans the pool with the single field's key, which stays in the Orchard boundary: the page
-   * shows the scan's progress and offers each snapshot for export.
+   * shows the scan's progress and offers its last snapshot for export once the scan ends.
    */
   async shielded(
     network: ViewerNetwork,
@@ -211,15 +211,22 @@ class SingleLookups {
     return this.#abort.signal;
   }
 
-  /** Scans with the single key the boundary prepared, offering each snapshot for export. */
+  /**
+   * Scans with the single key the boundary prepared. The snapshots of a running scan are previews
+   * for the page alone; the last one is offered for export once the scan ends, so that a scan that
+   * Cancel stops or that fails leaves nothing to save (AUD-042-API002).
+   */
   async #scan(network: ViewerNetwork): Promise<void> {
+    let last: ActivitySnapshot | null = null;
     await this.#view.fields.scanSingle(network, {
       ...this.#view,
       renderShielded: (snapshot) => {
-        this.#host.setExportState({ mode: "shielded", network, snapshot });
+        last = snapshot;
         this.#view.renderShielded(snapshot);
       },
     });
+    if (last !== null && !this.#host.cancelled())
+      this.#host.setExportState({ mode: "shielded", network, snapshot: last });
   }
 
   /**
