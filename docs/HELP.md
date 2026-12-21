@@ -1417,7 +1417,7 @@ Shamir sharing does not encrypt: any k shares give the secret to whoever holds t
 
 The SLIP-39 panel splits the entropy of a BIP39 phrase into [SLIP-39](#slip-39-shamirs-secret-sharing-for-mnemonic-codes) word shares with a threshold: in a 2-of-3 set any two shares restore the phrase and one alone gives nothing. A 3-word RS1024 checksum in each share catches miscopied words. The entropy, 16 to 32 bytes, is the master secret; SLIP-39 refuses less than 128 bits and an odd number of bytes, which every BIP39 length passes. Encode makes one group (group threshold 1) of at most 16 shares with a random 15-bit identifier and iteration exponent 1, which is 20,000 PBKDF2 iterations in all (5,000 per round); Decode also reads multi-group sets made by other software. Nothing is stored, and the entropy buffers are overwritten after use as far as JavaScript allows. The code is Trezor's reference [python-shamir-mnemonic](https://github.com/trezor/python-shamir-mnemonic), ported to the browser by this project.
 
-One stolen share gives nothing and one lost share costs nothing, but a quorum in the wrong hands gives the wallet unless the SLIP-39 passphrase is also known. That passphrase cannot be verified: a wrong or missing one restores another valid-looking phrase without an error, so compare the fingerprint. Losing more than n − k shares loses the wallet, sets do not combine even for the same phrase, and the BIP39 passphrase is not included.
+A k-of-n set gives nothing to someone holding fewer than k shares and survives the loss of up to n − k shares. With the default 2-of-3, one stolen share gives nothing and one lost share costs nothing; a 2-of-2 set is lost with either share, and a 1-of-1 set is its one share. In a set of several groups, made by other software, each group follows its own threshold and the set needs its group threshold of complete groups. A quorum in the wrong hands gives the wallet unless the SLIP-39 passphrase is also known. That passphrase cannot be verified: a wrong or missing one restores another valid-looking phrase without an error, so compare the fingerprint. Sets do not combine even for the same phrase, and the BIP39 passphrase is not included.
 
 **⚠ This panel and a Trezor read the same shares as different wallets. Restore this panel's shares with this tool and use the phrase; restore a wallet created on a Trezor with the Trezor's own recovery.**
 
@@ -1463,7 +1463,7 @@ Splits the phrase and shows "t-of-n SLIP-39 shares created. Store the shares sep
 
 ##### SLIP-39 shares (Decode)
 
-One complete share per line, any order, one group or several. Shares of another set are refused: one with another identifier, and any extra share or group that does not fit the others, which catches two sets that happen to share an identifier. A warning above the passphrase says that Trezor-made shares give a phrase here that does not open the Trezor wallet.
+One complete share per line, any order, one group or several. Shares of another set are refused: one with another identifier, and any extra share or complete group that does not fit the others, which catches two sets that happen to share an identifier. A group with fewer shares than its threshold takes no part in the restore, so it is not checked against the others. A warning above the passphrase says that Trezor-made shares give a phrase here that does not open the Trezor wallet.
 
 <a id="deriver-slip39-restore-passphrase"></a>
 
