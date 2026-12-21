@@ -1,5 +1,5 @@
 // Actual admission, page controllers and worker client; only native transport is passive.
-import { afterEach, beforeAll, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { loadMnemoCode } from "@ckd/recovery-backup/mnemocode-module.js";
 import { MnemoCodeMissingCodes } from "../src/ui/recovery-mnemocode-missing-codes.js";
 import { RecoveryJobGate } from "../src/ui/recovery-job-gate.js";
@@ -13,9 +13,8 @@ import { clearAll } from "@ckd/test-support/clear-all.js";
 const MARKED = `${"abandon ".repeat(11)}?`;
 const PREFIX = "mnemocode-decode";
 
-beforeAll(async () => {
-  await loadMnemoCode();
-});
+// Loaded while the file is read, before any test, with no hook's 10 s bound (AUD-038-BLD002).
+await loadMnemoCode();
 
 function mount() {
   const page = new PassiveQrPage();

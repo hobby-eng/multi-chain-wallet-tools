@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { loadMnemoCode } from "../src/mnemocode-module.js";
 import { MnemoCodeHeirSheets, type HeirRoute } from "../src/mnemocode-heirs.js";
 
@@ -20,9 +20,8 @@ const ROUTE: HeirRoute = {
   dateDigitHelp: "If a digit of a date is unclear, the Forgotten tab tries each.",
 };
 
-beforeAll(async () => {
-  await loadMnemoCode();
-});
+// Loaded while the file is read, before any test, with no hook's 10 s bound (AUD-038-BLD002).
+await loadMnemoCode();
 
 const isPdf = (bytes: Uint8Array): boolean =>
   new TextDecoder().decode(bytes.subarray(0, 5)) === "%PDF-";

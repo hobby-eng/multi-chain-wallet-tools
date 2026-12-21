@@ -3,16 +3,15 @@
 // own WebAssembly, version 0.1.9), recorded for one fixed public seed, which MnemoCode gives byte for
 // byte from the same randomness. Public vectors, BIP39's public test entropy and a synthetic seed
 // only.
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { hexToBytes } from "@noble/hashes/utils.js";
 import { entropyToEnglishMnemonic } from "@ckd/core/bip39.js";
 import { mnemocode } from "../src/mnemocode-engine.js";
 import { loadMnemoCode } from "../src/mnemocode-module.js";
 import { restoreSskrShares, splitSskrShares } from "../src/sskr.js";
 
-beforeAll(async () => {
-  await loadMnemoCode();
-});
+// Loaded while the file is read, before any test, with no hook's 10 s bound (AUD-038-BLD002).
+await loadMnemoCode();
 afterEach(() => {
   vi.restoreAllMocks();
 });

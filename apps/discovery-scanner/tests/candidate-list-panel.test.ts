@@ -32,17 +32,71 @@ function encryptCandidates(list: Uint8Array, recipient: string): Uint8Array {
   return mnemocode.protectList(list, "key", recipient);
 }
 
+/** The event a fake element sends when the panel changes what it shows; a wait ends on it. */
+const STATE_CHANGED = "test-state-changed";
+
+/** What a fake element shows. */
+interface Shown {
+  hidden: boolean;
+  disabled: boolean;
+  value: string;
+  textContent: string;
+}
+
+/**
+ * An element of the page. A change of what it shows (hidden, disabled, value, text) announces
+ * itself, so that a test waits for that change, not for a polling deadline that a busy machine
+ * passes while the panel still works (AUD-038-BLD002).
+ */
 class FakeElement extends EventTarget {
-  hidden = false;
-  disabled = false;
+  #shown: Shown = { hidden: false, disabled: false, value: "", textContent: "" };
   checked = false;
-  value = "";
-  textContent = "";
+  get hidden(): boolean {
+    return this.#shown.hidden;
+  }
+  set hidden(hidden: boolean) {
+    this.#show({ hidden });
+  }
+  get disabled(): boolean {
+    return this.#shown.disabled;
+  }
+  set disabled(disabled: boolean) {
+    this.#show({ disabled });
+  }
+  get value(): string {
+    return this.#shown.value;
+  }
+  set value(value: string) {
+    this.#show({ value });
+  }
+  get textContent(): string {
+    return this.#shown.textContent;
+  }
+  set textContent(textContent: string) {
+    this.#show({ textContent });
+  }
   /** The page's document, with its window where the page sets one (panelPage). */
   ownerDocument: { readonly defaultView?: EventTarget } = {};
   click(): void {
     this.dispatchEvent(new Event("click"));
   }
+  #show(change: Partial<Shown>): void {
+    this.#shown = { ...this.#shown, ...change };
+    this.dispatchEvent(new Event(STATE_CHANGED));
+  }
+}
+
+/** Resolves when `holds()` is true: at once, or at the change of `element` that makes it so. */
+function changed(element: FakeElement, holds: () => boolean): Promise<void> {
+  return new Promise((resolve) => {
+    const check = (): void => {
+      if (!holds()) return;
+      element.removeEventListener(STATE_CHANGED, check);
+      resolve();
+    };
+    element.addEventListener(STATE_CHANGED, check);
+    check();
+  });
 }
 
 /** The button and the file-name line that FileChoice draws around the file input. */
@@ -134,13 +188,14 @@ type Page = ReturnType<typeof panelPage>;
 /** The Scanner key the panel shows, as a person copies it into MnemoCode or the Deriver. */
 async function scannerKey(page: Page): Promise<string> {
   page.showKey.click();
-  await vi.waitFor(() => expect(page.key.value).toMatch(/^age1/u));
+  await changed(page.key, () => page.key.value.startsWith("age1"));
+  expect(page.key.value).toMatch(/^age1/u);
   return page.key.value;
 }
 
 /** Waits until the open started by the Open button has finished. */
 async function opened(page: Page): Promise<void> {
-  await vi.waitFor(() => expect(page.open.disabled).toBe(false));
+  await changed(page.open, () => !page.open.disabled);
 }
 
 /** Lets the pending promise callbacks run; reading a header involves no timer. */
@@ -203,7 +258,7 @@ describe("candidate-list panel File admission", () => {
         page.file.files = [file];
         page.open.click();
       }
-      await vi.waitFor(() => expect(page.status.textContent).not.toBe(""));
+      await changed(page.status, () => page.status.textContent !== "");
       await opened(page);
       expect(arrayBuffer).not.toHaveBeenCalled();
       expect(slice).not.toHaveBeenCalled();
@@ -245,7 +300,7 @@ describe("MnemoCode candidate list panel in the Scanner", () => {
   async function choosePassphraseList(page: Page): Promise<ListFile> {
     const file = new ListFile(passphraseList);
     page.file.choose(file);
-    await vi.waitFor(() => expect(page.passphraseField.hidden).toBe(false));
+    await changed(page.passphraseField, () => !page.passphraseField.hidden);
     return file;
   }
 

@@ -1,7 +1,7 @@
 // Real input controllers and their source fields, with MnemoCode's WebAssembly checking the
 // wallet evidence; no worker, derivation or encryption runs.
 import { readFileSync } from "node:fs";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MnemoCodeWalletTemplate } from "./mnemocode-wallet-template.mjs";
 import { installTextFileImport } from "@ckd/ui/text-file-import.js";
 import { loadMnemoCode } from "../packages/recovery-backup/src/mnemocode-module.ts";
@@ -81,9 +81,8 @@ function importOptions(page, id) {
   return options;
 }
 
-beforeAll(async () => {
-  await loadMnemoCode();
-});
+// Loaded while the file is read, before any test, with no hook's 10 s bound (AUD-038-BLD002).
+await loadMnemoCode();
 
 describe("MnemoCode secret and recipient file-input bindings", () => {
   let page;

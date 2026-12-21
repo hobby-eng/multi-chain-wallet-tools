@@ -1,6 +1,6 @@
 // Public dictionaries and canonical offline guide; no private inputs, rendering or derivation.
 import { unzipSync, strFromU8 } from "fflate";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { loadMnemoCode } from "@ckd/recovery-backup/mnemocode-module.js";
 import { MnemoCodeWordTableExports } from "../../../packages/recovery-backup/src/mnemocode-word-table.js";
 import { MnemoCodeWordTableTab } from "../src/ui/recovery-mnemocode-word-table.js";
@@ -10,9 +10,8 @@ import { RecoveryTestPage } from "./fake-recovery-page.js";
 const downloads = vi.hoisted(() => ({ blob: vi.fn<(blob: Blob, fileName: string) => void>() }));
 vi.mock("@ckd/export/download.js", () => ({ downloadBlob: downloads.blob }));
 
-beforeAll(async () => {
-  await loadMnemoCode();
-});
+// Loaded while the file is read, before any test, with no hook's 10 s bound (AUD-038-BLD002).
+await loadMnemoCode();
 
 afterEach(() => {
   vi.unstubAllGlobals();

@@ -1,5 +1,5 @@
 // Real job owner and native worker client; synthetic transport never executes recovery code.
-import { afterEach, beforeAll, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { loadMnemoCode } from "@ckd/recovery-backup/mnemocode-module.js";
 import { MnemoCodeWorkerJob } from "../src/ui/recovery-mnemocode-worker-job.js";
 import { FakeRecoveryWorker } from "./fake-recovery-worker.js";
@@ -9,9 +9,8 @@ import { clearAll, clearTab } from "@ckd/test-support/clear-all.js";
 import { CLEAR_SCOPE_ATTRIBUTE } from "@ckd/ui/wipe-registry.js";
 
 // The page loads MnemoCode at startup; each worker is given its compiled module with the job.
-beforeAll(async () => {
-  await loadMnemoCode();
-});
+// Loaded while the file is read, before any test, with no hook's 10 s bound (AUD-038-BLD002).
+await loadMnemoCode();
 
 const workers: FakeRecoveryWorker[] = [];
 function mount() {

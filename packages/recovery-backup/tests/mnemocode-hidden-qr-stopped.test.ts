@@ -1,4 +1,4 @@
-import { beforeAll, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
 import { syntheticQrPng } from "../../../test/support/synthetic-png.mjs";
 import { mnemocodeState } from "../src/mnemocode-engine.js";
 import { readHiddenQrRecord } from "../src/mnemocode-hidden-qr.js";
@@ -14,9 +14,8 @@ vi.mock("@ckd/mnemocode-wasm/mnemocode.js", async (original) => ({
   },
 }));
 
-beforeAll(async () => {
-  await loadMnemoCode();
-});
+// Loaded while the file is read, before any test, with no hook's 10 s bound (AUD-038-BLD002).
+await loadMnemoCode();
 
 it("reads a PNG as keeping no hidden record once MnemoCode stopped, and says so", () => {
   const reasons: string[] = [];

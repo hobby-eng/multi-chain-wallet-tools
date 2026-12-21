@@ -1,6 +1,6 @@
 // Re-encode from Shamir shares, the parts that need no worker: which text is shares, and the
 // choice among several phrases by their original fingerprints. Public test phrases only.
-import { afterEach, beforeAll, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { RecoveryFeatureFixture } from "@ckd/test-support/recovery-feature.js";
 import { loadMnemoCode } from "@ckd/recovery-backup/mnemocode-module.js";
 import { encodeMnemoCode } from "@ckd/recovery-backup/mnemocode.js";
@@ -10,9 +10,8 @@ import { ReEncodeShares } from "../src/ui/recovery-mnemocode-reencode-shares.js"
 const PHRASE = `${"abandon ".repeat(11)}about`;
 const OTHER = `${"zoo ".repeat(11)}wrong`;
 
-beforeAll(async () => {
-  await loadMnemoCode();
-});
+// Loaded while the file is read, before any test, with no hook's 10 s bound (AUD-038-BLD002).
+await loadMnemoCode();
 afterEach(() => {
   vi.unstubAllGlobals();
 });

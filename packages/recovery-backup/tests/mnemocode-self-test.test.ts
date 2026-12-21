@@ -1,12 +1,11 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { loadMnemoCode } from "../src/mnemocode-module.js";
 import { MnemoCodeSelfTestRun } from "../src/mnemocode-self-test.js";
 import { runMnemoCodeSelfTest } from "../src/self-test-mnemocode.js";
 import { runMnemoCodeCardsSelfTest } from "../src/self-test-mnemocode-cards.js";
 
-beforeAll(async () => {
-  await loadMnemoCode();
-});
+// Loaded while the file is read, before any test, with no hook's 10 s bound (AUD-038-BLD002).
+await loadMnemoCode();
 
 describe("MnemoCode self-tests in the Deriver", () => {
   it("passes MnemoCode's startup cases and the page's round trips", async () => {

@@ -1,5 +1,5 @@
 // Public BIP39 and MnemoCode fixtures only.
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { loadMnemoCode } from "../src/mnemocode-module.js";
 import {
   MnemoCodeReEncoding,
@@ -25,9 +25,8 @@ const FINGERPRINT = {
   passphrase: "",
 } as const;
 
-beforeAll(async () => {
-  await loadMnemoCode();
-});
+// Loaded while the file is read, before any test, with no hook's 10 s bound (AUD-038-BLD002).
+await loadMnemoCode();
 
 describe("MnemoCode re-encoding confirmation", () => {
   it("reproduces the published old backup, and gives the phrase only once confirmed", () => {

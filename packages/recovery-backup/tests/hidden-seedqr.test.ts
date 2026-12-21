@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { errorCode } from "@ckd/core/refusal.js";
 import { framedPng, syntheticPng, syntheticQrPng } from "../../../test/support/synthetic-png.mjs";
 import { decoyKind } from "../src/decoy-qr-text.js";
@@ -23,10 +23,8 @@ const CONTACT = decoyKind("contact").text({
 /** What MnemoCode's visible and hidden texts share at version 40-M (its docs/HIDDEN_QR.md). */
 const SHARED_BYTES = 2324;
 
-let binding: MnemoCodeBinding;
-beforeAll(async () => {
-  binding = await loadMnemoCode();
-});
+// Loaded while the file is read, before any test, with no hook's 10 s bound (AUD-038-BLD002).
+const binding: MnemoCodeBinding = await loadMnemoCode();
 
 /** The code of what `run` throws, and its message. */
 function refusal(run: () => unknown): { code: unknown; message: string } | undefined {

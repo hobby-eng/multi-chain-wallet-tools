@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { smoothPicture } from "../../../test/support/synthetic-png.mjs";
 import { loadMnemoCode } from "../src/mnemocode-module.js";
 import type { MnemoCodeBinding } from "../src/mnemocode-engine.js";
@@ -26,10 +26,8 @@ const PHRASE =
 const DATES = "23-09-2026";
 const FOREIGN_PDF = new TextEncoder().encode("%PDF-1.7\n%%EOF\n");
 
-let binding: MnemoCodeBinding;
-beforeAll(async () => {
-  binding = await loadMnemoCode();
-});
+// Loaded while the file is read, before any test, with no hook's 10 s bound (AUD-038-BLD002).
+const binding: MnemoCodeBinding = await loadMnemoCode();
 afterEach(() => {
   vi.restoreAllMocks();
 });

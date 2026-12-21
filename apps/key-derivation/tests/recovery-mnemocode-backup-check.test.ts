@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 // The hints below the backup field need a browser; recovery-mnemocode-word-hints.test.ts checks them.
 vi.mock("../src/ui/recovery-mnemocode-word-hints.js", () => ({
@@ -20,9 +20,8 @@ const PHRASE =
 const DATES = "23-09-2026";
 const PREFIX = "p";
 
-beforeAll(async () => {
-  await loadMnemoCode();
-});
+// Loaded while the file is read, before any test, with no hook's 10 s bound (AUD-038-BLD002).
+await loadMnemoCode();
 afterEach(() => vi.unstubAllGlobals());
 
 /** Just enough of an element for the section: its fields, attributes and the children it shows. */

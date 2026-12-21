@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { loadMnemoCode } from "@ckd/recovery-backup/mnemocode-module.js";
 import { PassiveQrPage } from "@ckd/test-support/qr-page.js";
 import { MnemoCodeEncodeTab } from "../src/ui/recovery-mnemocode-encode.js";
@@ -29,9 +29,8 @@ vi.mock("../src/ui/recovery-workspace-shared.js", async (original) => ({
   installFieldImports: () => undefined,
 }));
 
-beforeAll(async () => {
-  await loadMnemoCode();
-});
+// Loaded while the file is read, before any test, with no hook's 10 s bound (AUD-038-BLD002).
+await loadMnemoCode();
 
 const PHRASE =
   "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";

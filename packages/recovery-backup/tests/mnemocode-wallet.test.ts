@@ -1,7 +1,7 @@
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { HDKey } from "@scure/bip32";
 import { mnemonicToSeedSync } from "@scure/bip39";
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { loadMnemoCode } from "../src/mnemocode-module.js";
 import type { MnemoCodeBinding } from "../src/mnemocode-engine.js";
 import {
@@ -21,10 +21,8 @@ const PHRASE =
   "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
 const OTHER = "legal winner thank year wave sausage worth useful legal winner thank yellow";
 
-let binding: MnemoCodeBinding;
-beforeAll(async () => {
-  binding = await loadMnemoCode();
-});
+// Loaded while the file is read, before any test, with no hook's 10 s bound (AUD-038-BLD002).
+const binding: MnemoCodeBinding = await loadMnemoCode();
 
 function check(evidence: WalletEvidence, phrase = PHRASE) {
   using made = walletEvidenceOf(binding, evidence);

@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { loadMnemoCode } from "@ckd/recovery-backup/mnemocode-module.js";
 import { RecoveryTestPage } from "./fake-recovery-page.js";
 import {
@@ -9,9 +9,8 @@ import {
   repairWordsWritten,
 } from "../src/ui/recovery-mnemocode-repair-words.js";
 
-beforeAll(async () => {
-  await loadMnemoCode();
-});
+// Loaded while the file is read, before any test, with no hook's 10 s bound (AUD-038-BLD002).
+await loadMnemoCode();
 afterEach(() => vi.unstubAllGlobals());
 
 /** The repair-word question of a tab on a synthetic page. */

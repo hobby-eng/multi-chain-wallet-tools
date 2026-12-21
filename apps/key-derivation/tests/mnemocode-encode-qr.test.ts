@@ -2,7 +2,7 @@
 // down, or of each share, made by the pipeline's "qr" extra, concealed until Show, saved as PNG
 // only while shown, and wiped with its image when the backup goes. Public test phrase and
 // synthetic visible texts only.
-import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PassiveQrPage } from "@ckd/test-support/qr-page.js";
 import { NOTES } from "@ckd/recovery-backup/decoy-sample-data.js";
 import { readHiddenQrRecord } from "@ckd/recovery-backup/mnemocode-hidden-qr.js";
@@ -14,9 +14,8 @@ const PHRASE = `${"abandon ".repeat(11)}about`;
 /** The public phrase's codes in #RRGGBB colors, Direct, as a backup step writes them down. */
 const codes = (): string => encodeMnemoCode(PHRASE, "direct", "colors", undefined).payload;
 
-beforeAll(async () => {
-  await loadMnemoCode();
-});
+// Loaded while the file is read, before any test, with no hook's 10 s bound (AUD-038-BLD002).
+await loadMnemoCode();
 beforeEach(() => {
   // A fresh owner for each page, which is installed once per page, with its own MnemoCode.
   vi.resetModules();

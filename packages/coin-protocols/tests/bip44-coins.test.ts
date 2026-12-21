@@ -6,7 +6,7 @@
 // address the Deriver gives for the public "abandon … about" phrase at the path the Deriver names:
 // the EVM coins at Ethereum's coin type 60, under MnemoCode's Ethereum. Avalanche's X-Chain and
 // P-Chain have their own tests (avalanche.test.ts).
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { hexToBytes, secp256k1 } from "@ckd/core/crypto.js";
 import { mnemonicToSeed } from "@ckd/core/bip39.js";
 import { clearDerivationResult } from "@ckd/core/secrets.js";
@@ -78,10 +78,8 @@ const ADAPTERS: readonly (readonly [string, string, Derivation])[] = [
   ["injective", "injective", injectiveDerivation],
 ];
 
-let binding: MnemoCodeBinding;
-beforeAll(async () => {
-  binding = await loadMnemoCode();
-});
+// Loaded while the file is read, before any test, with no hook's 10 s bound (AUD-038-BLD002).
+const binding: MnemoCodeBinding = await loadMnemoCode();
 
 type Derivation = (id: string) => ((options: Bip32BatchOptions) => DerivationResult) | undefined;
 

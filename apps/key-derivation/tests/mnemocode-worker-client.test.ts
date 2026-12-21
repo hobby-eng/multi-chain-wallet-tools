@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadMnemoCode } from "@ckd/recovery-backup/mnemocode-module.js";
 import { JOB_STOPPED, MnemoCodeWorker } from "../src/workers/mnemocode-worker-client.js";
 
@@ -7,9 +7,8 @@ import { FakeRecoveryWorker as FakeWorker } from "./fake-recovery-worker.js";
 const revoke = vi.fn<(url: string) => void>();
 
 // The page loads MnemoCode at startup; each worker is given its compiled module with the job.
-beforeAll(async () => {
-  await loadMnemoCode();
-});
+// Loaded while the file is read, before any test, with no hook's 10 s bound (AUD-038-BLD002).
+await loadMnemoCode();
 
 beforeEach(() => {
   revoke.mockClear();

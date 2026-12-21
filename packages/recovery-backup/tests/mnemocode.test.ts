@@ -1,6 +1,6 @@
 import { entropyToMnemonic, validateMnemonic } from "@scure/bip39";
 import { wordlist } from "@scure/bip39/wordlists/english.js";
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { loadMnemoCode } from "../src/mnemocode-module.js";
 import { mnemocodeCode } from "../src/mnemocode-engine.js";
 import {
@@ -21,9 +21,8 @@ const zeroMnemonic =
   "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
 const dates = "23-09-2026";
 
-beforeAll(async () => {
-  await loadMnemoCode();
-});
+// Loaded while the file is read, before any test, with no hook's 10 s bound (AUD-038-BLD002).
+await loadMnemoCode();
 
 describe("MnemoCode through its WebAssembly", () => {
   it("pins the version and published direct vectors", () => {

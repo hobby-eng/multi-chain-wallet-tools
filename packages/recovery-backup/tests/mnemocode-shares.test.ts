@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { loadMnemoCode } from "../src/mnemocode-module.js";
 import { mnemocodeCode, type MnemoCodeBinding } from "../src/mnemocode-engine.js";
 import {
@@ -16,12 +16,9 @@ const FINGERPRINT = "73c5da0a";
 const DATES = "23-09-2026";
 const ignore = (): void => undefined;
 
-let binding: MnemoCodeBinding;
-let jobs: MnemoCodeShareJobs;
-beforeAll(async () => {
-  binding = await loadMnemoCode();
-  jobs = new MnemoCodeShareJobs(binding);
-});
+// Loaded while the file is read, before any test, with no hook's 10 s bound (AUD-038-BLD002).
+const binding: MnemoCodeBinding = await loadMnemoCode();
+const jobs = new MnemoCodeShareJobs(binding);
 
 function phrases(outcome: RestoreOutcome): string[] {
   if (outcome.kind !== "phrases") throw new Error(`Expected phrases, got ${outcome.kind}.`);

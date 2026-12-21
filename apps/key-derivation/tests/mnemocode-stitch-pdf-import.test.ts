@@ -1,7 +1,7 @@
 // "Open a cross-stitch pattern (PDF)" in Decode and Re-encode: the PDF's bytes, whose key page
 // holds the legend line, are wiped once read, refused or overtaken by another choice, and a PDF
 // over MnemoCode's limit is refused by its size before it is read.
-import { afterEach, beforeAll, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { smoothPicture } from "../../../test/support/synthetic-png.mjs";
 import { RecoveryFeatureFixture } from "@ckd/test-support/recovery-feature.js";
 import { loadMnemoCode } from "@ckd/recovery-backup/mnemocode-module.js";
@@ -14,10 +14,8 @@ const PHRASE =
   "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
 const FOREIGN_PDF = "%PDF-1.7\n%%EOF\n";
 
-let binding: MnemoCodeBinding;
-beforeAll(async () => {
-  binding = await loadMnemoCode();
-});
+// Loaded while the file is read, before any test, with no hook's 10 s bound (AUD-038-BLD002).
+const binding: MnemoCodeBinding = await loadMnemoCode();
 
 afterEach(() => {
   vi.restoreAllMocks();

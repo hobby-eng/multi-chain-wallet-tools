@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { loadMnemoCode } from "../src/mnemocode-module.js";
 import { shareCountLine, sharesComplete, typedShareFacts } from "../src/mnemocode-share-facts.js";
 import { splitShares } from "../src/mnemocode-shares.js";
@@ -13,9 +13,8 @@ const split = (form: ShareFormat) =>
   splitShares({ phrase: PHRASE, mode: "direct", dates: undefined, threshold: 2, count: 3, form })
     .shares;
 
-beforeAll(async () => {
-  await loadMnemoCode();
-});
+// Loaded while the file is read, before any test, with no hook's 10 s bound (AUD-038-BLD002).
+await loadMnemoCode();
 
 describe("what typed Shamir shares say of themselves", () => {
   it("counts the members of a set against its threshold, in every form", () => {

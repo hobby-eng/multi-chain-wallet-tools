@@ -1,5 +1,5 @@
 import { unzipSync } from "fflate";
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { loadMnemoCode } from "../src/mnemocode-module.js";
 import { mnemocode, type MnemoCodeBinding } from "../src/mnemocode-engine.js";
 import {
@@ -23,10 +23,8 @@ const PHRASE =
   "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
 const DATES = "23-09-2026";
 
-let binding: MnemoCodeBinding;
-beforeAll(async () => {
-  binding = await loadMnemoCode();
-});
+// Loaded while the file is read, before any test, with no hook's 10 s bound (AUD-038-BLD002).
+const binding: MnemoCodeBinding = await loadMnemoCode();
 
 const isPdf = (bytes: Uint8Array): boolean =>
   new TextDecoder().decode(bytes.subarray(0, 5)) === "%PDF-";

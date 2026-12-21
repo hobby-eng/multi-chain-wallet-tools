@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { loadMnemoCode } from "@ckd/recovery-backup/mnemocode-module.js";
 import { MnemoCodeHeirSheets, type HeirSheetFacts } from "@ckd/recovery-backup/mnemocode-heirs.js";
 import { LAST_WORD_TEXTS } from "@ckd/recovery-backup/mnemocode-facts.js";
@@ -39,9 +39,8 @@ const ENGLISH_DIRECT: HeirSheetFacts = {
   dates: 0,
 };
 
-beforeAll(async () => {
-  await loadMnemoCode();
-});
+// Loaded while the file is read, before any test, with no hook's 10 s bound (AUD-038-BLD002).
+await loadMnemoCode();
 
 // The sheet's words are MnemoCode's and its PDF draws them in a subset font; the Deriver owns the
 // route that the sheet prints.

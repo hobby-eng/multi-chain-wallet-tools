@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { mnemocode } from "@ckd/recovery-backup/mnemocode-engine.js";
 import { loadMnemoCode } from "@ckd/recovery-backup/mnemocode-module.js";
 import { splitShares } from "@ckd/recovery-backup/mnemocode-shares.js";
@@ -12,9 +12,8 @@ import { RecoveryTestPage } from "./fake-recovery-page.js";
 const PHRASE =
   "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
 
-beforeAll(async () => {
-  await loadMnemoCode();
-});
+// Loaded while the file is read, before any test, with no hook's 10 s bound (AUD-038-BLD002).
+await loadMnemoCode();
 
 describe("Decode transfers the complete multi-share input to Restore", () => {
   afterEach(() => vi.unstubAllGlobals());

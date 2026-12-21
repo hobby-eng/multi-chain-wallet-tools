@@ -2,7 +2,7 @@
 // real candidate table, with MnemoCode's own engine for the size lines. Only the search worker is a
 // deferred stand-in that answers one candidate, the public "abandon … about" phrase; the wallet,
 // list and date fields, which this search does not use, are inert.
-import { afterEach, beforeAll, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { loadMnemoCode } from "@ckd/recovery-backup/mnemocode-module.js";
 import { MnemoCodeForgottenTab } from "../src/ui/recovery-mnemocode-forgotten.js";
 import { RecoveryJobGate } from "../src/ui/recovery-job-gate.js";
@@ -69,9 +69,8 @@ vi.mock("../src/ui/recovery-workspace-shared.js", async (importOriginal) => ({
   installFieldImports: () => undefined,
 }));
 
-beforeAll(async () => {
-  await loadMnemoCode();
-});
+// Loaded while the file is read, before any test, with no hook's 10 s bound (AUD-038-BLD002).
+await loadMnemoCode();
 
 afterEach(async () => {
   fixture.answers.length = 0;

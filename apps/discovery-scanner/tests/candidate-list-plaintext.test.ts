@@ -1,5 +1,5 @@
 // One public all-zero BIP39 entropy: no providers, KDFs, files, wallets or bulk candidate search.
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { loadMnemoCode } from "@ckd/recovery-backup/mnemocode-module.js";
 import { mnclList } from "@ckd/test-support/mncl-list.js";
 import { CandidateListImport } from "../src/candidate-list-import.js";
@@ -10,9 +10,8 @@ const PUBLIC_PHRASE = `${"abandon ".repeat(11)}about`;
 const MAX_ENCRYPTED_BYTES = 155_292_688;
 const file = () => new CandidateListTestFile(mnclList([{ phrase: PUBLIC_PHRASE }], "TREZOR"));
 
-beforeAll(async () => {
-  await loadMnemoCode();
-});
+// Loaded while the file is read, before any test, with no hook's 10 s bound (AUD-038-BLD002).
+await loadMnemoCode();
 
 describe("explicit plaintext MNCL import", () => {
   it("requires consent before reading any body and never falls back after an age refusal", async () => {

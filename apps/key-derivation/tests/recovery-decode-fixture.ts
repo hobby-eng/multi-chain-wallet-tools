@@ -1,7 +1,7 @@
 // Production controllers with MnemoCode's real share and marked-code reading, a synthetic decode
 // and deferred transport. Public BIP39 diagnostics run as shipped; the deferred search port keeps
 // heavy KDF work out.
-import { afterEach, beforeAll, beforeEach, expect, vi } from "vitest";
+import { afterEach, beforeEach, expect, vi } from "vitest";
 import { mnemonicToSeed } from "@ckd/core/bip39.js";
 import { loadMnemoCode } from "@ckd/recovery-backup/mnemocode-module.js";
 import { MnemoCodeDecodeTab } from "../src/ui/recovery-mnemocode-decode.js";
@@ -204,9 +204,8 @@ export function action(result: ReturnType<RecoveryTestPage["add"]>, text: string
   return result.querySelectorAll("button").find((button) => button.textContent === text);
 }
 
-beforeAll(async () => {
-  await loadMnemoCode();
-});
+// Loaded while the file is read, before any test, with no hook's 10 s bound (AUD-038-BLD002).
+await loadMnemoCode();
 
 beforeEach(() => {
   vi.useFakeTimers();

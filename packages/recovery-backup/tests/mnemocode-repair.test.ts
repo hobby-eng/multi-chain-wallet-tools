@@ -4,7 +4,7 @@
 // traditional Chinese BIP39 list. Public test data only.
 import { wordlist as english } from "@scure/bip39/wordlists/english.js";
 import { wordlist as chinese } from "@scure/bip39/wordlists/traditional-chinese.js";
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { loadMnemoCode } from "../src/mnemocode-module.js";
 import {
   decodeMnemoCode,
@@ -21,9 +21,8 @@ import {
 } from "../src/mnemocode-repair.js";
 import { PAGE_REFUSALS, pageRefusal, REPAIR_REFUSALS } from "../src/mnemocode-facts.js";
 
-beforeAll(async () => {
-  await loadMnemoCode();
-});
+// Loaded while the file is read, before any test, with no hook's 10 s bound (AUD-038-BLD002).
+await loadMnemoCode();
 
 const indexes = (hex: readonly string[]): number[] => hex.map((code) => Number.parseInt(code, 16));
 const unicode = (words: readonly number[]): string[] =>

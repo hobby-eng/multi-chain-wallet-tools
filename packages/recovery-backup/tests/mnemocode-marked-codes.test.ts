@@ -1,4 +1,4 @@
-import { beforeAll, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
 import { loadMnemoCode } from "../src/mnemocode-module.js";
 import { MnemoCodeMarkedCodes } from "../src/mnemocode-marked-codes.js";
 import {
@@ -15,9 +15,8 @@ const PHRASE =
 const DATES = "23-09-2026";
 const WORDS = MNEMOCODE_PHRASE_WORD_COUNTS[0]!;
 
-beforeAll(async () => {
-  await loadMnemoCode();
-});
+// Loaded while the file is read, before any test, with no hook's 10 s bound (AUD-038-BLD002).
+await loadMnemoCode();
 
 /** The codes of the public phrase in `format`, masked, the last one marked with ?. */
 function codesOf(format: MnemoCodeFormat): string {

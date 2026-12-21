@@ -3,7 +3,7 @@
 // The real feature installers and the committed WebAssembly run; only the DOM is passive, with
 // each edited field inside its section so that `input` bubbles there.
 import { readFileSync } from "node:fs";
-import { afterEach, beforeAll, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { RecoveryFeatureFixture } from "@ckd/test-support/recovery-feature.js";
 import { QrImageBoundary } from "@ckd/test-support/qr-image-boundary.js";
 import { loadMnemoCode } from "@ckd/recovery-backup/mnemocode-module.js";
@@ -173,9 +173,8 @@ const SEEDQR: Panel = {
   settings: { "seedqr-format": "standard", "seedqr-restore-format": "standard" },
 };
 
-beforeAll(async () => {
-  await loadMnemoCode();
-});
+// Loaded while the file is read, before any test, with no hook's 10 s bound (AUD-038-BLD002).
+await loadMnemoCode();
 
 afterEach(() => {
   vi.restoreAllMocks();

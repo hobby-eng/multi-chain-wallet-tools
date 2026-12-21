@@ -1,6 +1,6 @@
 // The SeedQR tab's hidden form with its actual installer, MnemoCode's WebAssembly and the download
 // helper; only browser rendering is passive. Public test phrase and a synthetic contact only.
-import { afterEach, beforeAll, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { PassiveQrPage } from "@ckd/test-support/qr-page.js";
 import { createCoinRegistry } from "@ckd/coins/registry-base.js";
 import { mnemonicToSeed } from "@ckd/core/bip39.js";
@@ -14,9 +14,8 @@ import { clearAll } from "@ckd/test-support/clear-all.js";
 
 const PHRASE = `${"abandon ".repeat(11)}about`;
 
-beforeAll(async () => {
-  await loadMnemoCode();
-});
+// Loaded while the file is read, before any test, with no hook's 10 s bound (AUD-038-BLD002).
+await loadMnemoCode();
 
 afterEach(() => {
   vi.unstubAllGlobals();

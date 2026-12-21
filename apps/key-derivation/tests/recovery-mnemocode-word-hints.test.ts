@@ -1,10 +1,9 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { loadMnemoCode } from "@ckd/recovery-backup/mnemocode-module.js";
 import { mnemoCodeWordHints } from "../src/ui/recovery-mnemocode-word-hints.js";
 
-beforeAll(async () => {
-  await loadMnemoCode();
-});
+// Loaded while the file is read, before any test, with no hook's 10 s bound (AUD-038-BLD002).
+await loadMnemoCode();
 
 // What the page shows below MnemoCode's word fields: MnemoCode's own texts, a warning where no
 // word fits, the words listed at most 24 at a time, and Tab's completion. Public BIP39 words only.
