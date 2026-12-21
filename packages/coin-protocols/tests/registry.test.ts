@@ -255,7 +255,9 @@ describe("coin branch and edition contracts", () => {
         start: 3,
         count: 4,
       }),
-    ).toBe("m/9'/1'/5'/{1'…5'}/3…6 · bound top-up m/9'/1'/5'/2'/2'/3…6");
+    ).toBe(
+      "m/9'/1'/5'/{1'…5'}/3…6 · bound top-up m/9'/1'/5'/2'/2'/3…6 · hardened invitation m/9'/1'/5'/3'/{3'…6'}",
+    );
     expect(
       getCoinAdapter("dash-masternode").pathPreview({
         network: "mainnet",

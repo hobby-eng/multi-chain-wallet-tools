@@ -10,6 +10,11 @@ import {
 import { indexRange } from "../registry-base.js";
 import { defined } from "@ckd/core/defined.js";
 
+/** A range of hardened indexes as the path previews write it: `{3'…6'}`, or `3'` for one index. */
+function hardenedIndexRange(start: number, count: number): string {
+  return count > 1 ? `{${start}'…${start + count - 1}'}` : `${start}'`;
+}
+
 export interface DashIdentityStandardKey {
   keyId: 0 | 1 | 2 | 3;
   purpose: "AUTHENTICATION" | "TRANSFER";
@@ -104,7 +109,7 @@ export class DashIdentityPathProfile {
   pathPreview(input: PathRange): string {
     const { network, start, count } = input;
     assertPathRange(start, count);
-    const identity = count > 1 ? `{${start}'…${start + count - 1}'}` : `${start}'`;
+    const identity = hardenedIndexRange(start, count);
     const firstKey = defined(DASH_IDENTITY_STANDARD_KEYS[0]).keyId;
     const lastKey = defined(DASH_IDENTITY_STANDARD_KEYS.at(-1)).keyId;
     return `${this.profilePath(network)}/${identity}/{${firstKey}'…${lastKey}'}`;
@@ -122,6 +127,11 @@ export interface DashIdentityFundingKind {
   readonly feature: 1 | 2 | 3 | 4 | 5;
   readonly hardenedLeaf: boolean;
   readonly boundToIdentity?: true;
+  /**
+   * The path preview's name for a kind whose path is not feature'/index: the preview gives such a
+   * kind an entry of its own, and the other kinds share one.
+   */
+  readonly previewLabel?: string;
   readonly title: string;
   readonly description: string;
 }
@@ -153,6 +163,7 @@ export const DASH_IDENTITY_FUNDING_KINDS: readonly DashIdentityFundingKind[] = [
     feature: 2,
     hardenedLeaf: false,
     boundToIdentity: true,
+    previewLabel: "bound top-up",
     title: "Identity top-up funding · bound to one identity",
     description:
       "Funds an asset lock that adds credits to the identity of the chosen identity index, as DIP13 and the Platform wallet derive it.",
@@ -169,6 +180,7 @@ export const DASH_IDENTITY_FUNDING_KINDS: readonly DashIdentityFundingKind[] = [
     key: "invitationHardened",
     feature: 3,
     hardenedLeaf: true,
+    previewLabel: "hardened invitation",
     title: "Invitation funding · DIP13 text, Dash Core v24",
     description:
       "Funds the asset lock of an invitation, with the hardened index of the DIP13 text and Dash Core v24.",
@@ -205,18 +217,38 @@ export class DashIdentityFundingPathProfile {
     identityIndex: number,
   ): string {
     assertIndex(index, "Funding index");
-    assertIndex(identityIndex, "Identity index");
-    const identity = kind.boundToIdentity === true ? `/${identityIndex}'` : "";
-    const leaf = `${index}${kind.hardenedLeaf ? "'" : ""}`;
-    return `${this.featurePath(network)}/${kind.feature}'${identity}/${leaf}`;
+    return this.#path(network, kind, identityIndex, `${index}${kind.hardenedLeaf ? "'" : ""}`);
   }
 
+  /**
+   * One entry for the kinds at feature'/index, whose features run from 1' to 5', then an entry for
+   * each kind with a path of its own, written as its keys are (keyPath), hardened index included.
+   */
   pathPreview(input: PathRange): string {
     const { network, account, start, count } = input;
     assertPathRange(start, count);
-    assertIndex(account, "Identity index");
     const range = indexRange(start, count);
-    return `${this.featurePath(network)}/{1'…5'}/${range} · bound top-up ${this.featurePath(network)}/2'/${account}'/${range}`;
+    const shared = DASH_IDENTITY_FUNDING_KINDS.filter((kind) => kind.previewLabel === undefined);
+    const first = defined(shared[0]).feature;
+    const features = hardenedIndexRange(first, defined(shared.at(-1)).feature - first + 1);
+    const own = DASH_IDENTITY_FUNDING_KINDS.flatMap((kind) => {
+      if (kind.previewLabel === undefined) return [];
+      const leaf = kind.hardenedLeaf ? hardenedIndexRange(start, count) : range;
+      return [`${kind.previewLabel} ${this.#path(network, kind, account, leaf)}`];
+    });
+    return [`${this.featurePath(network)}/${features}/${range}`, ...own].join(" · ");
+  }
+
+  /** The path of `kind`'s keys down to `leaf`: one funding index, or a preview's range of them. */
+  #path(
+    network: NetworkName,
+    kind: DashIdentityFundingKind,
+    identityIndex: number,
+    leaf: string,
+  ): string {
+    assertIndex(identityIndex, "Identity index");
+    const identity = kind.boundToIdentity === true ? `/${identityIndex}'` : "";
+    return `${this.featurePath(network)}/${kind.feature}'${identity}/${leaf}`;
   }
 }
 
@@ -286,7 +318,7 @@ export class DashMasternodePathProfile {
   pathPreview(input: PathRange): string {
     const { network, start, count } = input;
     assertPathRange(start, count);
-    const hardened = count > 1 ? `{${start}'…${start + count - 1}'}` : `${start}'`;
+    const hardened = hardenedIndexRange(start, count);
     const feature = this.featurePath(network);
     return `${feature}/{1'…3'}/${indexRange(start, count)} · platform node ${feature}/4'/${hardened}`;
   }

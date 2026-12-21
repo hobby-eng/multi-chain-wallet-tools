@@ -1,10 +1,13 @@
 import { HDKey } from "@scure/bip32";
 import { describe, expect, it } from "vitest";
 import { mnemonicToSeed } from "@ckd/core/bip39.js";
+import { MAX_BIP32_INDEX } from "@ckd/core/bip32-limits.js";
 import { hexToBytes } from "@ckd/core/crypto.js";
+import { defined } from "@ckd/core/defined.js";
 import type { DerivationResult } from "@ckd/core/types.js";
 import { deriveDashIdentityFunding } from "../src/coins/dash/identity-funding.js";
 import { DASH_IDENTITY_FUNDING_KINDS } from "../src/coins/dash/profiles.js";
+import { getCoinAdapter } from "../src/coins/registry.js";
 
 // Dash Core v24.0.0 src/wallet/test/platformkeys_tests.cpp, dip13_funding_vectors: the seed of
 // DIP-14's test mnemonic, coin type 1.
@@ -23,6 +26,22 @@ function value(result: DerivationResult, key: string): string | undefined {
   return result.rows[0]?.groups
     ?.flatMap((group) => [...group.basic, ...group.advanced])
     .find((field) => field.key === key)?.value;
+}
+
+/** The paths that a path preview names, its ranges `{3'…6'}` and `3…6` written out index by index. */
+function previewPaths(preview: string): string[] {
+  const expand = (path: string): string[] => {
+    const range = /\{(\d+)'…(\d+)'\}|(\d+)…(\d+)/u.exec(path);
+    if (range === null) return [path];
+    const hardened = range[1] !== undefined;
+    const first = Number(hardened ? range[1] : range[3]);
+    const last = Number(hardened ? range[2] : range[4]);
+    return Array.from({ length: last - first + 1 }, (_, offset) =>
+      path.replace(range[0], `${first + offset}${hardened ? "'" : ""}`),
+    ).flatMap(expand);
+  };
+  // Each entry is a path, after the name of its keys where it has one ("bound top-up m/…").
+  return preview.split(" · ").flatMap((entry) => expand(entry.slice(entry.indexOf("m/"))));
 }
 
 describe("Dash identity funding keys (DIP13)", () => {
@@ -92,4 +111,33 @@ describe("Dash identity funding keys (DIP13)", () => {
     expect(value(bound, "boundTopUpAddress")).not.toBe(value(unbound, "boundTopUpAddress"));
     expect(value(bound, "topUpAddress")).toBe(value(unbound, "topUpAddress"));
   });
+
+  // The preview names the path of every key that the rows hold, the hardened invitation key
+  // included (AUD-043-UI002), and no other.
+  it.each([
+    ["mainnet", 0, 0, 1],
+    ["testnet", 0, 0, 1],
+    ["mainnet", 3, 5, 4],
+    ["testnet", 7, 2, 3],
+    ["mainnet", MAX_BIP32_INDEX, MAX_BIP32_INDEX, 1],
+    ["testnet", 1, MAX_BIP32_INDEX - 1, 2],
+  ] as const)(
+    "previews the seven paths of every row on %s, identity %i, from index %i, %i row(s)",
+    (network, account, start, count) => {
+      const range = { network, account, branch: 0, start, count };
+      const preview = getCoinAdapter("dash-identity-funding").pathPreview(range);
+      const result = deriveDashIdentityFunding({ ...range, seed: hexToBytes(DIP14_SEED) });
+      const rowPaths = result.rows.flatMap((row) =>
+        DASH_IDENTITY_FUNDING_KINDS.map(({ key }) =>
+          defined(
+            row.groups
+              ?.flatMap((group) => group.advanced)
+              .find((field) => field.key === `${key}Path`)?.value,
+          ),
+        ),
+      );
+      expect(rowPaths).toHaveLength(count * 7);
+      expect(previewPaths(preview).sort()).toEqual(rowPaths.sort());
+    },
+  );
 });
