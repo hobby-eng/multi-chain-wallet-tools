@@ -27,6 +27,11 @@ export interface TextControl {
 export interface ControlOption {
   value: number;
   label: string;
+  /**
+   * The word for the addresses of a branch option that is a role of its own, such as Cardano's
+   * "stake" in "Found at index 0 of the stake addresses" (branchName).
+   */
+  branchName?: string;
 }
 
 export interface BranchControl {

@@ -1,14 +1,17 @@
 import type { BranchControl, CoinAdapter, CoinFieldRoles } from "../registry-base.js";
 import { CARDANO_PROFILES, CARDANO_ROLES, type CardanoProfile } from "../cardano/profiles.js";
 
-/** CIP-1852's roles as the page's branch choice: receive and change addresses, and the stake key. */
+/**
+ * CIP-1852's roles as the page's branch choice: receive and change addresses, and the stake key,
+ * whose row shows the stake address.
+ */
 const CARDANO_ROLE_CONTROL: BranchControl = Object.freeze({
   label: "Role (CIP-1852)",
   max: CARDANO_ROLES.staking,
   options: [
-    { value: CARDANO_ROLES.external, label: "0 — receive addresses" },
-    { value: CARDANO_ROLES.internal, label: "1 — change addresses" },
-    { value: CARDANO_ROLES.staking, label: "2 — stake key" },
+    { value: CARDANO_ROLES.external, label: "0 — receive addresses", branchName: "receive" },
+    { value: CARDANO_ROLES.internal, label: "1 — change addresses", branchName: "change" },
+    { value: CARDANO_ROLES.staking, label: "2 — stake key", branchName: "stake" },
   ],
 });
 

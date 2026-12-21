@@ -10,6 +10,34 @@ export interface ResultBranchPlan {
   readonly workerAdapterId?: string;
 }
 
+/** The words for the addresses of each kind of branch, as the result tabs name them. */
+const BRANCH_NAMES: Readonly<Record<ResultBranch, string>> = {
+  receive: "receive",
+  change: "change",
+  "coinjoin-external": "CoinJoin external",
+  "coinjoin-internal": "CoinJoin internal",
+};
+
+/** The word for the addresses of the branch chosen on a type without a receive role. */
+const SELECTED_BRANCH_NAME = "selected";
+
+/**
+ * The word for the addresses of `plan` in a sentence, such as "change" in "Found at index 3 of the
+ * change addresses". A plan's kind only picks its result tab: a type without a receive and change
+ * pair shows its one branch in the receive tab, whatever that branch is. That branch takes the word
+ * that the type's branch choice gives it, such as Cardano's "stake", or else "selected", since a
+ * type that names no role, such as Ethereum with its address branch, has no receive addresses.
+ */
+export function branchName(
+  adapter: Pick<CoinAdapter, "addressBranches" | "branchControl">,
+  plan: ResultBranchPlan,
+): string {
+  if (plan.kind !== "receive" || adapter.addressBranches !== undefined)
+    return BRANCH_NAMES[plan.kind];
+  const option = adapter.branchControl?.options?.find(({ value }) => value === plan.branch);
+  return option?.branchName ?? SELECTED_BRANCH_NAME;
+}
+
 /**
  * Owns the metadata-based branch plan shared by derivation, signing and private-key encryption.
  * @help concept-receive-and-change
@@ -36,7 +64,8 @@ export class DerivationBranches {
             { kind: "receive", branch: adapter.addressBranches.receive, ...delegated },
             { kind: "change", branch: adapter.addressBranches.change, ...delegated },
           ]
-        : [{ kind: "receive", branch: selectedBranch, ...delegated }];
+        : // The receive tab shows the one branch; branchName names its addresses.
+          [{ kind: "receive", branch: selectedBranch, ...delegated }];
     if (includeCoinJoin && adapter.coinJoin !== undefined) {
       const { branches, workerAdapterId } = adapter.coinJoin;
       plans.push(

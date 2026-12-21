@@ -5,7 +5,7 @@
 // searched is the main derivation's own plan (DerivationRequest); the typed address is read as the
 // build's Wallet Matcher reads it (searchedAddress).
 import { DerivationRequest } from "@ckd/coins/derivation-request.js";
-import type { ResultBranchPlan } from "@ckd/coins/derivation-branches.js";
+import { branchName, type ResultBranchPlan } from "@ckd/coins/derivation-branches.js";
 import type { CoinAdapter } from "@ckd/coins/registry.js";
 import { MAX_BATCH_SIZE } from "@ckd/core/bip32-limits.js";
 import { IntegerInput } from "@ckd/core/validation.js";
@@ -72,14 +72,6 @@ interface AddressSearchOperation {
   worker: DerivationWorkerClient | null;
   seed: Uint8Array | null;
 }
-
-/** The words of a branch in the result line, as the result tabs name it. */
-const BRANCH_NAMES: Readonly<Record<ResultBranchPlan["kind"], string>> = {
-  receive: "receive",
-  change: "change",
-  "coinjoin-external": "CoinJoin external",
-  "coinjoin-internal": "CoinJoin internal",
-};
 
 /** A search the page refuses before any seed is made; its text never repeats typed text. */
 export class AddressSearchInputError extends Error {
@@ -201,11 +193,11 @@ export class AddressSearch implements AddressSearchRunner, Disposable {
       const found = await this.#search(params, search, values, plans, address, start, count);
       if (search.revision !== this.#revision) return;
       const range = `indexes ${start.toLocaleString()}…${(start + count - 1).toLocaleString()}`;
-      const branches = plans.map(({ kind }) => BRANCH_NAMES[kind]).join(" and ");
+      const branches = plans.map((plan) => branchName(adapter, plan)).join(" and ");
       view.showSearchResult(
         found === null
           ? `Not found in ${range} of the ${branches} addresses. Check the derivation type, account and passphrase, or widen the range.`
-          : `Found at index ${found.match.index.toLocaleString()} of the ${BRANCH_NAMES[found.kind]} addresses: ${foundKey(found.match)}.`,
+          : `Found at index ${found.match.index.toLocaleString()} of the ${branchName(adapter, found.plan)} addresses: ${foundKey(found.match)}.`,
         found !== null,
       );
     } catch (cause) {
@@ -233,7 +225,7 @@ export class AddressSearch implements AddressSearchRunner, Disposable {
     address: string,
     start: number,
     count: number,
-  ): Promise<{ kind: ResultBranchPlan["kind"]; match: AddressSearchResult } | null> {
+  ): Promise<{ plan: ResultBranchPlan; match: AddressSearchResult } | null> {
     const step = (params.adapter.batchSize ?? MAX_BATCH_SIZE) * BATCHES_PER_REQUEST;
     const total = count * plans.length;
     let searched = 0;
@@ -260,7 +252,7 @@ export class AddressSearch implements AddressSearchRunner, Disposable {
           start + offset,
           size,
         );
-        if (match !== undefined) return { kind: plan.kind, match };
+        if (match !== undefined) return { plan, match };
         searched += size;
         if (search.revision === this.#revision)
           params.view.showSearchResult(

@@ -1,15 +1,18 @@
 // The answers of the Deriver's Find a known address for real coin types, as AddressSearch gives
 // them: the page reads the typed text and builds its requests, and the worker's own search
 // (findDerivedAddresses) runs them on the rows of the type the worker derives, a stablecoin entry's
-// host coin. The published BIP39 zero-entropy phrase; public test vectors only.
+// host coin. The published BIP39 zero-entropy phrase, and cardano-serialization-lib's for Cardano;
+// public test vectors only.
 import { describe, expect, it } from "vitest";
 import { mnemonicToSeed } from "@ckd/core/bip39.js";
 import { clearDerivationResult } from "@ckd/core/secrets.js";
+import type { PhraseSeedReader } from "@ckd/coins/registry-base.js";
 import { getCoinAdapter } from "@ckd/coins/registry.js";
 import { getRuntimeCoinAdapter } from "@ckd/coins/runtime-registry.js";
 import { findDerivedAddresses, rowFields } from "@ckd/recovery/address-search.js";
 import { detectMultiChainMatcherTargets } from "@ckd/recovery/matcher-targets-multichain.js";
 import { AddressSearch, type AddressSearchViewElements } from "../src/ui/address-search-feature.js";
+import { phraseSeedReaders } from "../src/ui/cardano-seed-sources.js";
 import type { DerivationControls, DerivationFeatureTab } from "../src/ui/inputs.js";
 import type { KeyDerivationView } from "../src/ui/view.js";
 import type { DerivationWorkerClient } from "../src/workers/derive-client.js";
@@ -18,6 +21,8 @@ const PHRASE = `${"abandon ".repeat(11)}about`;
 
 /** What a search asks: the main derivation's account and branch, and the indexes searched. */
 interface Search {
+  /** The phrase searched; the zero-entropy phrase when absent. */
+  readonly phrase?: string;
   readonly account: number;
   readonly branch: number;
   readonly start: number;
@@ -35,6 +40,15 @@ const WORKER = {
 
 /** A native text control: the search reads only its value. */
 const control = <T extends { value: string }>(value: string) => ({ value }) as T;
+
+/** How the page reads a phrase's seed for the type `id`: BIP39's seed, or its seed source's. */
+function seedReader(id: string): PhraseSeedReader {
+  const source = getCoinAdapter(id).seedSource;
+  if (source === undefined) return mnemonicToSeed;
+  const read = source === "ton-phrase" ? undefined : phraseSeedReaders[source];
+  if (read === undefined) throw new Error(`No reader of the seed source ${source}.`);
+  return read;
+}
 
 /** The last line that Find a known address shows for `typed` under the type `id`. */
 async function answer(id: string, typed: string, search: Search): Promise<string> {
@@ -65,7 +79,7 @@ async function answer(id: string, typed: string, search: Search): Promise<string
     featureTab: search.featureTab ?? null,
     controls: {} as DerivationControls,
     fields,
-    mnemonic: control<HTMLTextAreaElement>(PHRASE),
+    mnemonic: control<HTMLTextAreaElement>(search.phrase ?? PHRASE),
     passphrase: control<HTMLInputElement>(""),
     view,
     readControls: () => ({
@@ -77,16 +91,24 @@ async function answer(id: string, typed: string, search: Search): Promise<string
       includeChange: search.includeChange ?? false,
       includeCoinJoin: search.featureTab === "coinjoin",
     }),
-    seedOf: (phrase, passphrase) => mnemonicToSeed(phrase, passphrase),
+    seedOf: seedReader(id),
     createWorker: () => WORKER as unknown as DerivationWorkerClient,
   });
   await finished;
   return shown.at(-1) ?? "no answer";
 }
 
-/** The field `key` of the first row that the worker type `workerId` derives for `search`. */
-async function derived(workerId: string, key: string, search: Search): Promise<string> {
-  const seed = mnemonicToSeed(PHRASE, "");
+/**
+ * The field `key` of the first row that the worker type `workerId` derives for `search`, from the
+ * seed that `readSeed` reads, BIP39's by default.
+ */
+async function derived(
+  workerId: string,
+  key: string,
+  search: Search,
+  readSeed: PhraseSeedReader = mnemonicToSeed,
+): Promise<string> {
+  const seed = readSeed(search.phrase ?? PHRASE, "");
   try {
     const result = await getRuntimeCoinAdapter(workerId).derive({
       seed: seed.slice(),
@@ -127,11 +149,15 @@ const hexCases = (evm: string): string[] => [
   flipOne(evm, 2),
 ];
 
-// Account 2, address branch 1 and index 3: no zero that a search could find by accident.
+/** The miss of an address in `range` of the `branches` addresses. */
+const notFound = (range: string, branches: string): string =>
+  `Not found in indexes ${range} of the ${branches} addresses. Check the derivation type, account and passphrase, or widen the range.`;
+
+// Account 2, address branch 1 and index 3: no zero that a search could find by accident. These
+// types have no receive role, so the answer calls the addresses of the branch chosen "selected".
 const AT: Search = { account: 2, branch: 1, start: 3, count: 1 };
-const FOUND_AT = "Found at index 3 of the receive addresses: m/44'/60'/2'/1/3.";
-const MISSED =
-  "Not found in indexes 0…4 of the receive addresses. Check the derivation type, account and passphrase, or widen the range.";
+const FOUND_AT = "Found at index 3 of the selected addresses: m/44'/60'/2'/1/3.";
+const MISSED = notFound("0…4", "selected");
 const OTHER_ACCOUNT: Search = { ...AT, account: 3, start: 0, count: 5 };
 
 describe("Find a known address on Injective, by either form of the account", () => {
@@ -156,7 +182,7 @@ describe("Find a known address on Injective, by either form of the account", () 
 
   it("still refuses an inj1 form in mixed case, which bech32 forbids", async () => {
     const inj = await derived("injective", "address", AT);
-    expect(await answer("injective", flipOne(inj, 4), AT)).toMatch(/^Not found in indexes 3…3/u);
+    expect(await answer("injective", flipOne(inj, 4), AT)).toBe(notFound("3…3", "selected"));
   });
 });
 
@@ -172,4 +198,69 @@ describe("Find a known address on the EVM coins beside Injective", () => {
       expect(await answer(id, evm, OTHER_ACCOUNT)).toBe(MISSED);
     },
   );
+});
+
+// cardano-serialization-lib's phrase (rust/src/tests/address.rs), as the Cardano browser case uses it.
+const CSL_PHRASE = "test walk nut penalty hip pave soap entry language right filter choice";
+const CARDANO_ROLES = [
+  [0, "receive"],
+  [1, "change"],
+  [2, "stake"],
+] as const;
+
+describe("Find a known address names the Cardano role it searched", () => {
+  it.each(
+    ["cardano", "cardano-ledger"].flatMap((id) =>
+      CARDANO_ROLES.map(([role, name]): [string, number, string] => [id, role, name]),
+    ),
+  )("%s calls role %i the %s addresses, found and not found", async (id, role, name) => {
+    const at: Search = { phrase: CSL_PHRASE, account: 0, branch: role, start: 0, count: 1 };
+    const address = await derived(id, "address", at, seedReader(id));
+    expect(await answer(id, address, at)).toBe(
+      `Found at index 0 of the ${name} addresses: m/1852'/1815'/0'/${role}/0.`,
+    );
+    expect(await answer(id, address, { ...at, account: 1 })).toBe(notFound("0…0", name));
+  });
+
+  it("finds cardano-serialization-lib's stake address on the Icarus tab as a stake address", async () => {
+    const at: Search = { phrase: CSL_PHRASE, account: 0, branch: 2, start: 0, count: 1 };
+    expect(
+      await answer("cardano", "stake1uyevw2xnsc0pvn9t9r9c7qryfqfeerchgrlm3ea2nefr9hqxdekzz", at),
+    ).toBe("Found at index 0 of the stake addresses: m/1852'/1815'/0'/2/0.");
+  });
+});
+
+describe("Find a known address keeps its answers for receive and change, and for CoinJoin", () => {
+  it("names Bitcoin's receive and change addresses", async () => {
+    const both: Search = { account: 0, branch: 0, start: 0, count: 1, includeChange: true };
+    const id = "bitcoin-native-segwit";
+    const receive = await derived(id, "address", both);
+    expect(await answer(id, receive, both)).toBe(
+      "Found at index 0 of the receive addresses: m/84'/0'/0'/0/0.",
+    );
+    expect(await answer(id, await derived(id, "address", { ...both, branch: 1 }), both)).toBe(
+      "Found at index 0 of the change addresses: m/84'/0'/0'/1/0.",
+    );
+    expect(await answer(id, receive, { ...both, account: 1 })).toBe(
+      notFound("0…0", "receive and change"),
+    );
+    expect(await answer(id, receive, { ...both, includeChange: false, account: 1 })).toBe(
+      notFound("0…0", "receive"),
+    );
+  });
+
+  it("names Dash's CoinJoin external and internal addresses", async () => {
+    const coinJoin: Search = { account: 0, branch: 0, start: 0, count: 1, featureTab: "coinjoin" };
+    const worker = "dash-core-coinjoin";
+    expect(await answer("dash-core", await derived(worker, "address", coinJoin), coinJoin)).toBe(
+      "Found at index 0 of the CoinJoin external addresses: m/9'/5'/4'/0'/0/0.",
+    );
+    const internal = await derived(worker, "address", { ...coinJoin, branch: 1 });
+    expect(await answer("dash-core", internal, coinJoin)).toBe(
+      "Found at index 0 of the CoinJoin internal addresses: m/9'/5'/4'/0'/1/0.",
+    );
+    expect(await answer("dash-core", internal, { ...coinJoin, account: 1 })).toBe(
+      notFound("0…0", "CoinJoin external and CoinJoin internal"),
+    );
+  });
 });

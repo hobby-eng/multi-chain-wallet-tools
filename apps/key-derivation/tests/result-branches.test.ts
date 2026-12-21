@@ -1,4 +1,4 @@
-import { DerivationBranches } from "@ckd/coins/derivation-branches.js";
+import { branchName, DerivationBranches } from "@ckd/coins/derivation-branches.js";
 import { describe, expect, it } from "vitest";
 import { getCoinAdapter } from "@ckd/coins/registry.js";
 import type { DerivationResult } from "@ckd/core/types.js";
@@ -40,6 +40,33 @@ describe("receive/change result planning", () => {
     expect(new DerivationBranches(getCoinAdapter("dash-platform"), 7, false).plans).toEqual([
       { kind: "receive", branch: 7 },
     ]);
+  });
+
+  it("names each branch's addresses by the type's own words, apart from its result tab", () => {
+    const named = (id: string, branch: number, change = false, coinJoin = false) => {
+      const adapter = getCoinAdapter(id);
+      return new DerivationBranches(adapter, branch, change, coinJoin).plans.map((plan) => [
+        plan.kind,
+        branchName(adapter, plan),
+      ]);
+    };
+    expect(named("bitcoin-taproot", 0, true)).toEqual([
+      ["receive", "receive"],
+      ["change", "change"],
+    ]);
+    expect(named("bitcoin-taproot", 0)).toEqual([["receive", "receive"]]);
+    expect(named("dash-core", 0, false, true)).toEqual([
+      ["receive", "receive"],
+      ["coinjoin-external", "CoinJoin external"],
+      ["coinjoin-internal", "CoinJoin internal"],
+    ]);
+    // Cardano's chosen role keeps the receive tab and takes its own name.
+    expect(named("cardano", 0)).toEqual([["receive", "receive"]]);
+    expect(named("cardano", 1)).toEqual([["receive", "change"]]);
+    expect(named("cardano-ledger", 2)).toEqual([["receive", "stake"]]);
+    // Types without a receive role: Ethereum's address branch, a masternode's keys.
+    expect(named("ethereum", 1)).toEqual([["receive", "selected"]]);
+    expect(named("dash-masternode", 0)).toEqual([["receive", "selected"]]);
   });
 
   it("creates independent selection and paging state for overlapping row indices", () => {
