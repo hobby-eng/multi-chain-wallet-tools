@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { HDKey } from "@scure/bip32";
+import { ResultMode } from "@ckd/ui/result-mode.js";
 import { CompleteIdPage } from "../../../test/support/complete-id-page.js";
 import { edit } from "../../key-derivation/tests/fake-recovery-page.js";
 import { installMultisigWalletFeature } from "../src/multisig-wallet-feature.js";
@@ -137,5 +139,117 @@ describe("the wallet reads its range and threshold as exact whole numbers (AUD-0
     page.require("build-wallet").click();
     expect(page.require("wallet-error").hidden).toBe(true);
     expect(page.require("wallet-results").hidden).toBe(false);
+  });
+});
+
+// The ranged wallet of the AUD-041 import run (docs/audits/harnesses/0.2.0/AUD-041/matrix.test.mjs):
+// 2-of-3 BIP67 P2WSH on regtest over the accounts m/48'/1'/7'/2' of the synthetic seeds 0x01…01 to
+// 0x03…03. Bitcoin Core 32.1 imported its descriptors and recognised these index-7 addresses.
+const AUDIT_ACCOUNTS = [1, 2, 3].map(
+  (fill) =>
+    HDKey.fromMasterSeed(new Uint8Array(32).fill(fill), {
+      private: 0x04358394,
+      public: 0x043587cf,
+    }).derive("m/48'/1'/7'/2'").publicExtendedKey,
+);
+const RECEIVE_7 = "bcrt1qnumpjpe8m5qpf2qyrqrvuz6e72jjw43xhv9gml4vwuj9au2dtr6qnc5x88";
+const CHANGE_7 = "bcrt1qnj9p83my23my3ugg5wun2qgvryv3w7truvp0ytu8k9tvqy5l0mdq66d8e0";
+
+describe("the wallet offers only the branches it built (AUD-041-UI009)", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** The audit's wallet at indexes 7 and 8 of the checked branches, in the given mode. */
+  function branchWallet(receive: boolean, change: boolean, mode: "basic" | "advanced") {
+    const { page, copied } = walletPage();
+    const values = {
+      "wallet-network": "regtest",
+      "wallet-wrapper": "p2wsh",
+      "wallet-start-index": "7",
+      "wallet-end-index": "8",
+      "wallet-keys": AUDIT_ACCOUNTS.join("\n"),
+    };
+    for (const [id, value] of Object.entries(values)) page.require(id).value = value;
+    page.require("wallet-receive-branch").checked = receive;
+    page.require("wallet-change-branch").checked = change;
+    ResultMode.of(document).set(mode);
+    page.require("build-wallet").click();
+    expect(page.require("wallet-results").hidden, page.require("wallet-error").textContent).toBe(
+      false,
+    );
+    const rows = (): number =>
+      page
+        .require("wallet-address-rows")
+        .querySelectorAll(mode === "basic" ? 'input[type="checkbox"]' : ".wallet-advanced-card")
+        .length;
+    /** The text Copy all displayed fields puts on the clipboard, or null while it is disabled. */
+    const copyDisplayed = async (): Promise<string | null> => {
+      const button = page.require("wallet-copy-all-displayed");
+      if (button.disabled) return null;
+      const before = copied.length;
+      button.click();
+      await vi.waitFor(() => expect(copied.length).toBe(before + 1));
+      return copied.at(-1) ?? null;
+    };
+    return { page, rows, copyDisplayed };
+  }
+
+  for (const mode of ["basic", "advanced"] as const) {
+    it(`shows a change-only wallet's change rows without branch tabs, in ${mode} mode`, async () => {
+      const { page, rows, copyDisplayed } = branchWallet(false, true, mode);
+      expect(page.require("wallet-branch-tabs").hidden).toBe(true);
+      expect(page.require("wallet-address-rows").getAttribute("aria-labelledby")).toBe(
+        "wallet-change-tab",
+      );
+      expect(rows()).toBe(2);
+      const text = await copyDisplayed();
+      expect(text).toContain(CHANGE_7);
+      expect(text).not.toContain(RECEIVE_7);
+      if (mode === "basic")
+        expect(text?.split("\n").slice(0, 2)).toEqual(["change /1/7", CHANGE_7]);
+    });
+
+    it(`shows a receive-only wallet's receive rows without branch tabs, in ${mode} mode`, async () => {
+      const { page, rows, copyDisplayed } = branchWallet(true, false, mode);
+      expect(page.require("wallet-branch-tabs").hidden).toBe(true);
+      expect(page.require("wallet-address-rows").getAttribute("aria-labelledby")).toBe(
+        "wallet-receive-tab",
+      );
+      expect(rows()).toBe(2);
+      const text = await copyDisplayed();
+      expect(text).toContain(RECEIVE_7);
+      expect(text).not.toContain(CHANGE_7);
+    });
+
+    it(`switches between the two branches of a full wallet, in ${mode} mode`, async () => {
+      const { page, rows, copyDisplayed } = branchWallet(true, true, mode);
+      expect(page.require("wallet-branch-tabs").hidden).toBe(false);
+      expect(rows()).toBe(2);
+      expect(await copyDisplayed()).toContain(RECEIVE_7);
+      page.require("wallet-change-tab").click();
+      expect(page.require("wallet-address-rows").getAttribute("aria-labelledby")).toBe(
+        "wallet-change-tab",
+      );
+      expect(rows()).toBe(2);
+      expect(await copyDisplayed()).toContain(CHANGE_7);
+    });
+  }
+
+  it("derives Copy all displayed fields from the rows in view", async () => {
+    // The audit's steps: Receive, then Change, on a change-only wallet. The page hides the tab;
+    // a click that still reaches it shows no rows, and nothing to copy.
+    const { page, rows, copyDisplayed } = branchWallet(false, true, "basic");
+    page.require("wallet-receive-tab").click();
+    expect(rows()).toBe(0);
+    expect(await copyDisplayed()).toBeNull();
+    page.require("wallet-change-tab").click();
+    expect(rows()).toBe(2);
+    expect(await copyDisplayed()).toContain(CHANGE_7);
+  });
+
+  it("closes Copy all displayed fields while no wallet is shown", () => {
+    const { page } = branchWallet(false, true, "basic");
+    edit(page.require("wallet-end-index"), "9");
+    expect(page.require("wallet-results").hidden).toBe(true);
+    expect(page.require("wallet-copy-all-displayed").disabled).toBe(true);
   });
 });

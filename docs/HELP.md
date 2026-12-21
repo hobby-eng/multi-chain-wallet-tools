@@ -3195,7 +3195,7 @@ One cosigner per line; the page detects the input type. If every line is a compr
 
 #### Multisig wallet outputs
 
-A table of addresses with their use, path and address. **Simple** shows those columns; **Advanced** adds the public keys, scriptPubKey and redeem script of each row. The **Receive addresses** and **Change addresses** tabs switch branches, and **Select all**, **Select none** and **Invert selection** select rows.
+A table of addresses with their use, path and address. **Simple** shows those columns; **Advanced** adds the public keys, scriptPubKey and redeem script of each row. When both branches are built, the **Receive addresses** and **Change addresses** tabs switch between them; a wallet of one branch shows its rows without tabs. **Select all**, **Select none** and **Invert selection** select rows.
 
 <a id="inspector-wallet-export"></a>
 

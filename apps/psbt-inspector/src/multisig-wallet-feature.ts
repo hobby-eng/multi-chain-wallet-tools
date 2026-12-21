@@ -227,9 +227,9 @@ export function installMultisigWalletFeature(): void {
   function updateWalletBulkControls(): void {
     const total = currentWallet === null ? 0 : walletRowRecords(currentWallet).length;
     walletSelectedCount.textContent = `${selectedWalletRows.size.toLocaleString()} selected`;
-    // The copies of the selection need a selected row; the selection transforms and the copy of
-    // the displayed rows need only a wallet, so Invert still works on an empty selection
-    // (AUD-034-UI004).
+    // The copies of the selection need a selected row; the selection transforms need only a
+    // wallet, so Invert still works on an empty selection (AUD-034-UI004). The copy of the
+    // displayed rows needs rows in view (AUD-041-UI009).
     const noSelection = currentWallet === null || selectedWalletRows.size === 0;
     for (const button of [
       walletCopyAddresses,
@@ -238,13 +238,9 @@ export function installMultisigWalletFeature(): void {
       walletDownloadSelected,
     ])
       button.disabled = noSelection;
-    for (const button of [
-      walletCopyAllDisplayed,
-      walletSelectAll,
-      walletSelectNone,
-      walletSelectInvert,
-    ])
+    for (const button of [walletSelectAll, walletSelectNone, walletSelectInvert])
       button.disabled = currentWallet === null;
+    walletCopyAllDisplayed.disabled = visibleWalletRows().length === 0;
     if (currentWallet !== null && selectedWalletRows.size === total)
       walletSelectedCount.textContent = `${total.toLocaleString()} selected`;
   }
@@ -342,7 +338,10 @@ export function installMultisigWalletFeature(): void {
     if (importJsonRow !== null) importJsonRow.hidden = wallet.importJson === "";
     walletDerivationDetails.textContent = wallet.derivationDetails;
     walletAdvancedOutput.hidden = resultMode.mode !== "advanced";
-    walletBranchTabs.hidden = !("rows" in wallet) || !wallet.rows.some((row) => row.branch === 1);
+    // The tabs choose between two branches, so a wallet of one branch shows its rows without them:
+    // a change-only wallet offered an empty Receive tab (AUD-041-UI009).
+    walletBranchTabs.hidden =
+      !("rows" in wallet) || new Set(wallet.rows.map((row) => row.branch)).size < 2;
     // The two branches are tabs of one panel, the address rows, which names the tab it shows
     // (AUD-035-UI001).
     markTab(walletReceiveTab, activeWalletBranch === 0);
