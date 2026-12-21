@@ -4,10 +4,10 @@ import * as bitcoin from "../src/self-test-bitcoin.js";
 import * as dash from "../src/self-test-dash.js";
 import { expectSame } from "../src/self-test-checks.js";
 
+const { startup, full } = selectedSelfTests();
+
 describe("the Inspector's known-answer checks", () => {
-  it("pass for every feature and both coins, at start and in the full self-test", async () => {
-    const { startup, full } = selectedSelfTests();
-    for (const check of [...startup, ...full]) await check.run();
+  it("name the PSBT decoders at start and the BIP-322 and BIP38 vectors in the full self-test", () => {
     expect(startup.map((check) => check.name)).toContain("Bitcoin PSBT decoding (BIP174)");
     expect(startup.map((check) => check.name)).toContain("Dash PSBT decoding");
     expect(full.map((check) => check.name)).toEqual([
@@ -18,7 +18,17 @@ describe("the Inspector's known-answer checks", () => {
       "Dogecoin BIP38 decryption and encryption",
       "Litecoin BIP38 decryption and encryption",
     ]);
-  }, 60_000);
+  });
+
+  // One test for each check, in the self-test's order: each BIP38 vector runs scrypt for about a
+  // second on a quiet machine, and all of them under one test's timeout failed on a busy one
+  // (AUD-038-BLD002). Each now has the default timeout to itself.
+  it.each([...startup, ...full].map((check) => [check.name, check] as const))(
+    "%s passes its known answer",
+    async (_name, check) => {
+      await check.run();
+    },
+  );
 
   it("include the descriptor check of a Dash-only build", () => {
     expect(() => dash.dashDescriptorDecoder.run()).not.toThrow();

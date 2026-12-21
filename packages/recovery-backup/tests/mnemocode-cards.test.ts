@@ -209,7 +209,9 @@ describe("the QR choice of a card export", () => {
     expect(mnemocode().readQrPng(alone)).toBe(contact);
     expect(mnemocode().readHiddenQrPng(alone)).toBe(payload);
     exporter.forgetDetails();
-  });
+    // Six renders of the sheet's PDF, about a second each on a quiet machine: the default 20 s
+    // failed on a busy one (AUD-038-BLD002), so the case has the bound of the other card renders.
+  }, 120_000);
 
   it("lists the seven QR choices of MnemoCode's menu, each on one line", () => {
     expect(CARD_QR_CHOICES.map((choice) => choice.id)).toEqual([

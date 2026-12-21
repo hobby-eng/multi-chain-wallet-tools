@@ -16,10 +16,10 @@ const WRONG_LIST_PASSPHRASE = "another passphrase";
 const HEADER_BYTES = 64 * 1024;
 const MAX_ENCRYPTED_BYTES = 155_292_688;
 
-let mnemocode: MnemoCodeBinding;
-beforeAll(async () => {
-  mnemocode = await loadMnemoCode();
-});
+// Loaded while the file is read, before any test: a load in beforeAll was held to the hook's 10 s
+// of wall time, which a busy or paused host passed while the load itself takes milliseconds
+// (AUD-038-BLD002). The file's tests start when the load has finished, however long it took.
+const mnemocode: MnemoCodeBinding = await loadMnemoCode();
 
 function plainList(passphrase?: string, phrases = PHRASES): Uint8Array {
   return mnclList(
