@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { taprootNumsKey } from "@scure/btc-signer";
+import { bytesToHex } from "@ckd/core/crypto.js";
 import { materializeDescriptorKey } from "@ckd/core/descriptor-key.js";
 import { buildPolicy } from "../src/policy.js";
 
@@ -74,5 +76,28 @@ describe("staged recovery refuses descriptor keys repeated on either branch (AUD
   it("leaves P2SH alone, whose export is the raw() scriptPubKey without the keys", () => {
     const { descriptor } = staged([`${X}/<0;1>/*`, `${X}/1/*`, `${Y}/<0;1>/*`], "p2sh");
     expect(descriptor).toMatch(/^raw\(a914[0-9a-f]{40}87\)#/u);
+  });
+});
+
+describe("the Taproot NUMS key of the policy builder", () => {
+  it("is BIP341's H, the key Scure BTC Signer gives the custom Tapscript (deliberate copy)", () => {
+    // BIP341's example NUMS point H, lift_x of the SHA-256 of the uncompressed generator.
+    const bip341 = "50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0";
+    expect(bytesToHex(taprootNumsKey())).toBe(bip341);
+    const keys = [`${X}/<0;1>/*`, `${X}/<2;3>/*`, `${Y}/<0;1>/*`] as const;
+    expect(staged(keys, "p2tr").descriptor.startsWith(`tr(${bip341},`)).toBe(true);
+    const custom = buildPolicy({
+      chain: "bitcoin",
+      network: "mainnet",
+      bitcoinWrapper: "p2tr",
+      mode: "custom-miniscript",
+      customContext: "tapscript",
+      customMiniscript: `pk(${materializeDescriptorKey(X, "mainnet", 0, 0).slice(2)})`,
+      required: 1,
+      publicKeys: [],
+      lockKind: "none",
+      lockValue: 0,
+    });
+    expect(custom.descriptor.startsWith(`tr(${bip341},`)).toBe(true);
   });
 });

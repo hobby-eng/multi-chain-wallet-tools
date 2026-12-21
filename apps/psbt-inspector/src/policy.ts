@@ -148,6 +148,12 @@ function checksummedDescriptor(payload: string): string {
   return `${payload}#${descriptorChecksum(payload)}`;
 }
 
+/**
+ * BIP341's unspendable internal key H, the SHA-256 of the uncompressed generator point. Deliberate
+ * copy of Scure BTC Signer's taprootNumsKey(), which custom-miniscript.ts takes: this module is in
+ * every build, Dash's included, whose passport names no Scure BTC Signer, so it does not import
+ * that library. A test keeps both keys equal (policy-staged-keys.test.ts).
+ */
 function taprootNumsKey(): Uint8Array {
   return sha256(secp256k1.Point.BASE.toBytes(false));
 }
