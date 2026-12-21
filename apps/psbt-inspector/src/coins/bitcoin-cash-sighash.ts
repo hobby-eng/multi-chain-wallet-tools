@@ -8,6 +8,9 @@ const SIGHASH_FORKID = 0x40;
 const SIGHASH_UTXOS = 0x20;
 const SIGHASH_ANYONECANPAY = 0x80;
 const MAX_SIGHASH_BYTE = 0xff;
+/** What every valid Bitcoin Cash sighash commits, whichever type a signer chooses. */
+const FORKID_AMOUNT =
+  "Committed · every valid Bitcoin Cash sighash carries SIGHASH_FORKID, which commits the input amount";
 
 /** Every commitment of a signature hash that Bitcoin Cash refuses. */
 function refused(label: string): SighashCommitments {
@@ -27,7 +30,9 @@ function refused(label: string): SighashCommitments {
 export const BITCOIN_CASH_SIGHASH: SighashRule = {
   protocol: "Bitcoin Cash · SIGHASH_FORKID / BIP143 digest",
   analyze(value, bip143) {
-    if (value === null || value > MAX_SIGHASH_BYTE) return bip143(value);
+    // A type not yet known leaves BIP143's other answers open, but not the amount (AUD-041-FUN002).
+    if (value === null) return { ...bip143(null), currentInputAmount: FORKID_AMOUNT };
+    if (value > MAX_SIGHASH_BYTE) return bip143(value);
     const hex = `0x${value.toString(16).padStart(2, "0")}`;
     if ((value & SIGHASH_FORKID) === 0) return refused(`Sighash ${hex} without SIGHASH_FORKID`);
     const utxos = (value & SIGHASH_UTXOS) !== 0;

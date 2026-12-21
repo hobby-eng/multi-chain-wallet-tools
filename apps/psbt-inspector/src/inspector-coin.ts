@@ -96,8 +96,9 @@ export interface SighashRule {
   /** The signature protocol, as the signing analysis names it. */
   readonly protocol: string;
   /**
-   * The commitments of the sighash `value`; `bip143` gives BIP143's commitments of a base type,
-   * so that a rule built on BIP143's digest adds only its own flags.
+   * The commitments of the sighash `value`, null where no type is known; `bip143` gives those of a
+   * base type under BIP143's digest in the input's own state (a finalized input's types are not
+   * read), so that a rule built on that digest adds only its own flags and answers.
    */
   analyze(
     value: number | null,

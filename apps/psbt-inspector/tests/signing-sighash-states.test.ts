@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { parsePsbt, type ParsedPsbt, type PsbtChain, type PsbtPair } from "../src/psbt.js";
 import { analyzeInputSigning, commitmentRows } from "../src/signing-commitments.js";
+import { DOGECOIN_PSBT } from "../src/self-test-vectors-dogecoin.js";
 import { readRpcPsbtCorpus } from "./rpc-psbt-corpus.js";
 
 const fixture = (file: string) =>
@@ -18,6 +19,8 @@ const IN_FINAL_SCRIPTS =
   "Unknown · set by the signatures in the final scripts, which this page does not read";
 const UNSELECTED = "Unknown until a sighash type is selected";
 const LEGACY_AMOUNT = "Not committed by legacy sighash";
+const FORKID_AMOUNT =
+  "Committed · every valid Bitcoin Cash sighash carries SIGHASH_FORKID, which commits the input amount";
 const SIGHASH_ALL_ROWS = [
   ["Current input", "Committed"],
   ["Other inputs", "Committed"],
@@ -118,10 +121,17 @@ describe("the Sighash row follows the input's signing state (AUD-041-UI003)", ()
   });
 
   it("reads Bitcoin Cash Node's and Dash Core's finalizer results the same way", () => {
-    // Bitcoin Cash signs every input with SIGHASH_FORKID's BIP143 digest.
+    // Bitcoin Cash signs every input with SIGHASH_FORKID's BIP143 digest, which commits the amount.
+    const finalizedCash = {
+      sighash: FINALIZED,
+      rows: [
+        ["Commitments", IN_FINAL_SCRIPTS],
+        ["Current input amount", FORKID_AMOUNT],
+      ],
+    };
     expect(read(CASH_NODE.finalizer[0]!.result, "bitcoin-cash")).toEqual([
-      { sighash: FINALIZED, rows: [["Commitments", IN_FINAL_SCRIPTS]] },
-      { sighash: FINALIZED, rows: [["Commitments", IN_FINAL_SCRIPTS]] },
+      finalizedCash,
+      finalizedCash,
     ]);
     for (const input of read(CASH_NODE.finalizer[0]!.finalize, "bitcoin-cash"))
       expect(input.sighash).toBe("SIGHASH_ALL | FORKID");
@@ -135,5 +145,41 @@ describe("the Sighash row follows the input's signing state (AUD-041-UI003)", ()
       ],
     });
     expect(signed?.sighash).toBe("SIGHASH_ALL");
+  });
+});
+
+describe("the input amount row follows the chain's sighash rules before a type is known", () => {
+  const unselected = (amount: string) => ({
+    sighash: SIGNER_DECIDES,
+    rows: [
+      ["Commitments", UNSELECTED],
+      ["Current input amount", amount],
+    ],
+  });
+
+  it("says that every Bitcoin Cash sighash commits the input amount (AUD-041-FUN002)", () => {
+    // valid[3]: two unsigned inputs without a requested type; valid[1]: one finalized, one not.
+    expect(read(CASH_NODE.valid[3]!, "bitcoin-cash")).toEqual([
+      unselected(FORKID_AMOUNT),
+      unselected(FORKID_AMOUNT),
+    ]);
+    expect(read(CASH_NODE.valid[1]!, "bitcoin-cash")).toEqual([
+      {
+        sighash: FINALIZED,
+        rows: [
+          ["Commitments", IN_FINAL_SCRIPTS],
+          ["Current input amount", FORKID_AMOUNT],
+        ],
+      },
+      unselected(FORKID_AMOUNT),
+    ]);
+  });
+
+  it("keeps the legacy answer on Dash and Dogecoin, whose sighash commits no amount", () => {
+    expect(read(DASH_CORE.valid[1]!, "dash")).toEqual([
+      unselected(LEGACY_AMOUNT),
+      unselected(LEGACY_AMOUNT),
+    ]);
+    expect(read(DOGECOIN_PSBT.psbt, "dogecoin")).toEqual([unselected(LEGACY_AMOUNT)]);
   });
 });

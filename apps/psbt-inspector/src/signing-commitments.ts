@@ -404,19 +404,20 @@ export function analyzeInputSigning(rawParsed: ParsedPsbt, index: number): Input
       ? defined(signatureValues[0])
       : null;
   const correspondingOutput = index < parsed.outputValues.length;
-  const analyze = (value: number | null): SighashCommitments =>
-    rule === undefined
-      ? commonCommitments(
+  // Without a type, a finalized input's signatures, and their types, are in its final scripts.
+  const commitments = (value: number | null): SighashCommitments =>
+    value === null && finalized(map)
+      ? finalizedCommitments(context.candidates)
+      : commonCommitments(
           context.candidates.map((protocol) =>
             analyzeSighash(value, protocol, correspondingOutput),
           ),
-        )
-      : rule.analyze(value, (base) => analyzeSighash(base, "segwit-v0", correspondingOutput));
-  // The type the input requests, else the one its partial signatures use. Without either, a
-  // finalized input's signatures, and their types, are in its final scripts.
-  const chosen = explicit ?? inferred;
-  let sighash =
-    chosen === null && finalized(map) ? finalizedCommitments(context.candidates) : analyze(chosen);
+        );
+  // A coin's own rule answers over those commitments, such as Bitcoin Cash's amount.
+  const analyze = (value: number | null): SighashCommitments =>
+    rule === undefined ? commitments(value) : rule.analyze(value, commitments);
+  // The type the input requests, else the one its partial signatures use.
+  let sighash = analyze(explicit ?? inferred);
   if (signatureValues.length > 1 && inferred === null) {
     sighash = {
       ...sighash,
