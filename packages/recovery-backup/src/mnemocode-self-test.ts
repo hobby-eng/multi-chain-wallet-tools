@@ -70,6 +70,11 @@ const PARTS: Readonly<
   },
 };
 
+/**
+ * The MnemoCode part of the full self-test: MnemoCode's own known answers for the parts of this
+ * build, then the build's checks. Add the parts and checks first; run() throws at the first check
+ * that fails.
+ */
 export class MnemoCodeSelfTestRun {
   readonly #parts = new Set<Part>([
     "phrase",

@@ -46,6 +46,7 @@ const cardsName = (pageSize: string | undefined): string =>
 
 /** The resolution of MnemoCode's card images. */
 const IMAGE_DPI = 300;
+/** The file formats of a card export, with their labels: PDF, or PNG and JPEG images at 300 dpi. */
 export const MNEMOCODE_CARD_FILE_FORMATS = Object.freeze([
   { id: "pdf", label: "PDF document" },
   { id: "png", label: `PNG image · ${IMAGE_DPI} dpi · transparent corners` },
@@ -142,13 +143,18 @@ export const PROFILE_FIELDS = Object.freeze([
   "website",
   "location",
 ] as const);
+/**
+ * The person's details a card prints, by MnemoCode's field names; a missing field prints nothing.
+ */
 export type MnemoCodeCardProfile = Partial<Record<(typeof PROFILE_FIELDS)[number], string>>;
 
 /** The texts of a design, as MnemoCode names them; "-" hides a line. */
 export type MnemoCodeCardCopyKey =
   "studioName" | "slogan" | "subtitle" | "footer" | "referenceLabel";
+/** The texts of a card design that replace MnemoCode's own; `-` hides a line. */
 export type MnemoCodeCardCopy = Partial<Record<MnemoCodeCardCopyKey, string>>;
 
+/** Whether a card export is one sheet (`collection`) or separate cards (`individual`). */
 export type MnemoCodeCardOutput = "collection" | "individual";
 /** The representations that print as cards. */
 export type MnemoCodeCardFormat = "unicode" | "colors" | "colors-unicode";
@@ -240,6 +246,7 @@ function qrPngOf(
   return choice.hidden ? exporter.hiddenQrPng(payload()) : mnemocode().qrPng(payload());
 }
 
+/** A card export ready to save: one PDF or image, or a ZIP of several, with what it holds. */
 export interface MnemoCodeCardFile {
   readonly fileName: string;
   readonly mimeType: string;

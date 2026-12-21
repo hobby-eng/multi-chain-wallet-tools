@@ -5,6 +5,10 @@
 const MENU_SELECTOR = ".recovery-source-menu";
 const OPEN_MENU_SELECTOR = `${MENU_SELECTOR}[open]`;
 
+/**
+ * Closes the tools' `<details>` menus when the pointer goes down or the focus moves outside them,
+ * or on an Escape that no other handler took. Install it once on the page's document.
+ */
 export class DropdownMenus {
   install(document: Document): void {
     document.addEventListener("pointerdown", (event) =>

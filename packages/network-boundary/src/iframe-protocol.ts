@@ -1,14 +1,20 @@
 export const RECOVERY_VAULT_CHANNEL = "ckd-recovery-vault-channel-v1";
+/** The message type of the vault's request that the shell save an export. */
 export const RECOVERY_EXPORT_REQUEST = "ckd-recovery-export-request-v1";
+/** The message type of the shell's answer to an export request. */
 export const RECOVERY_EXPORT_RESULT = "ckd-recovery-export-result-v1";
+/** The message type of the vault's report of its content height, by which the shell sizes it. */
 export const RECOVERY_VAULT_HEIGHT = "ckd-recovery-vault-height-v1";
+/** The message type of the vault's request that the shell copy a public value. */
 export const RECOVERY_COPY_REQUEST = "ckd-recovery-copy-request-v1";
+/** The message type of the shell's answer to a copy request. */
 export const RECOVERY_COPY_RESULT = "ckd-recovery-copy-result-v1";
 /** The longest public value a Copy button of the vault asks the shell to copy, in UTF-16 units. */
 export const MAX_RECOVERY_COPY_CHARS = 65_536;
 
 /** The file formats of a recovery export: the one list the vault and the shell admit. */
 export const RECOVERY_EXPORT_FORMATS = Object.freeze(["csv", "json", "xlsx"] as const);
+/** One file format of a recovery export. */
 export type RecoveryExportBrokerFormat = (typeof RECOVERY_EXPORT_FORMATS)[number];
 
 /** Whether `value` is one of RECOVERY_EXPORT_FORMATS. */
@@ -34,6 +40,10 @@ export const RECOVERY_EXPORT_TIMEOUT_MS = 15_000;
 export const RECOVERY_EXPORT_ANSWER_GRACE_MS = 2_000;
 /** What the person reads when an export missed its deadline. */
 export const RECOVERY_EXPORT_LATE_ERROR = `The export did not complete within ${RECOVERY_EXPORT_TIMEOUT_MS / 1000} seconds, so no file was saved. Export again.`;
+/**
+ * The vault's request that the shell save `text` as a file of `format`; `id` pairs it with its
+ * result.
+ */
 export interface RecoveryExportBrokerRequest {
   type: typeof RECOVERY_EXPORT_REQUEST;
   id: string;
@@ -45,6 +55,7 @@ export interface RecoveryExportBrokerRequest {
    */
   deadline: number;
 }
+/** The shell's answer to the export request `id`: the saved file's name, or the error shown. */
 export interface RecoveryExportBrokerResult {
   type: typeof RECOVERY_EXPORT_RESULT;
   id: string;
@@ -61,11 +72,13 @@ export interface RecoveryCopyRequest {
   id: string;
   text: string;
 }
+/** The shell's answer to the copy request `id`: whether the clipboard took the text. */
 export interface RecoveryCopyResult {
   type: typeof RECOVERY_COPY_RESULT;
   id: string;
   ok: boolean;
 }
+/** The vault's content height in CSS pixels, which the shell admits up to its own limit. */
 export interface RecoveryVaultHeight {
   type: typeof RECOVERY_VAULT_HEIGHT;
   height: number;

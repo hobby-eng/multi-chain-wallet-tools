@@ -4,6 +4,11 @@ import { EvoSDK, type PlatformAddressInfo } from "@dashevo/evo-sdk";
 import type { ViewerNetwork } from "./types.js";
 import { validatePlatformAddress } from "./address-forms.js";
 
+/**
+ * A Platform address's state from a proof-verified Evo SDK read: its balance in credits and its
+ * nonce, both zero when the address does not exist, with the proof's heights and its time in Unix
+ * milliseconds.
+ */
 export interface PlatformAddressSnapshot {
   kind: "platform";
   address: string;
@@ -17,6 +22,11 @@ export interface PlatformAddressSnapshot {
   responseTimeMs: bigint;
 }
 
+/**
+ * Reads the balance and nonce of Platform addresses on `network` through the Evo SDK, with proofs.
+ * connect() comes first: query throws before it, and on an address that is not a Platform address
+ * of the network.
+ */
 export class DashPlatformAddressSource {
   readonly #network: ViewerNetwork;
   #sdk: EvoSDK | undefined;

@@ -7,6 +7,7 @@ export interface OwnedAddressRow {
   readonly path: string;
 }
 
+/** A coin variant with its derivation code, as the derivation worker runs it. */
 export interface RuntimeCoinAdapter extends CoinAdapter {
   derive(input: CoinDerivationInput): DerivationResult | Promise<DerivationResult>;
   /**

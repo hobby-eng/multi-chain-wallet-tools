@@ -1,6 +1,10 @@
 import { getBitcoinNetwork } from "@ckd/core/networks.js";
 import { DerivationPathProfile } from "../../derivation-path.js";
 
+/**
+ * A Bitcoin address type and its BIP: legacy P2PKH (BIP44), nested SegWit (BIP49), native SegWit
+ * (BIP84) or Taproot (BIP86).
+ */
 export type BitcoinMode = "legacy" | "nested-segwit" | "native-segwit" | "taproot";
 type DescriptorScript = "pkh" | "sh-wpkh" | "wpkh" | "tr";
 

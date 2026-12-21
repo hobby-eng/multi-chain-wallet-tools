@@ -9,6 +9,10 @@ const OPEN_HELP_SELECTOR = HELP_CLASSES.map((selector) => `${selector}[open]`).j
 /** The room a popover keeps from the window's sides: the page's own side margin. */
 const WINDOW_MARGIN = 16;
 
+/**
+ * Opens the tools' help popovers while the pointer rests on them and pins one open on a click,
+ * keeping it inside the window. Install it once on the page's document.
+ */
 export class HelpPopovers {
   readonly #pinned = new WeakSet<HTMLDetailsElement>();
   /** Closed by a click while the pointer is still on it; it must not reopen until the pointer leaves. */

@@ -550,6 +550,11 @@ export function findEvoWriteCalls(paths, cwd = process.cwd()) {
   }
 }
 
+/**
+ * Refuses the sources at `paths` when one imports an unreviewed value of the Evo SDK or calls an
+ * SDK operation that signs, broadcasts or handles key material; the error names `boundaryName` and
+ * the place of the first finding.
+ */
 export function assertEvoSdkReadOnly(paths, boundaryName, cwd = process.cwd()) {
   const finding = findEvoWriteCalls(paths, cwd)[0];
   if (finding !== undefined) {

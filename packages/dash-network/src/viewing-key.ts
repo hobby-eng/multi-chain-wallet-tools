@@ -1,11 +1,20 @@
 type ViewingKeyKind = "full" | "incoming" | "outgoing";
 
+/**
+ * A viewing key as normalizeViewingKey reads it: lowercase hex of its kind's length, its kind, and
+ * the network of the bundle it came in, if any. Its bytes are not yet checked as Orchard values
+ * (assertCanonicalViewingKey).
+ */
 export interface NormalizedViewingKey {
   hex: string;
   kind: ViewingKeyKind;
   bundleNetwork?: "mainnet" | "testnet";
 }
 
+/**
+ * How typed viewing-key text is read: `automatic` tells the kind by its length or takes the full
+ * key of a bundle; `outgoing` takes a 32-byte outgoing viewing key only.
+ */
 export type ViewingKeyInputMode = "automatic" | "outgoing";
 
 const FULL_VIEWING_KEY_HEX_LENGTH = 192;

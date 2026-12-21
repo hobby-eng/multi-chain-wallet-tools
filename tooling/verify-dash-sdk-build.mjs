@@ -12,6 +12,10 @@ function readJson(path) {
   return JSON.parse(readFileSync(path, "utf8"));
 }
 
+/**
+ * Refuses a build of `applicationName` unless package.json and node_modules hold the pinned Dash
+ * Evo SDK and WASM SDK version and the lockfile holds their audited integrities.
+ */
 export function verifyDashSdkBuild(root, applicationName) {
   const projectManifest = readJson(resolve(root, "package.json"));
   const installedEvoManifest = readJson(

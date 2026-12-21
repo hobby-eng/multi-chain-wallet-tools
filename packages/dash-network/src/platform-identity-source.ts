@@ -27,6 +27,11 @@ interface IdentityContractBoundsSnapshot {
   documentTypeName: string | null;
 }
 
+/**
+ * One public key of a Platform Identity: its purpose, security level and type, each by name and
+ * number, its data and hash in hex, and `matchesLookup` when it is the key the lookup searched for.
+ * `disabledAtMs` is in Unix milliseconds.
+ */
 export interface IdentityPublicKeySnapshot {
   keyId: number;
   purpose: string;
@@ -44,6 +49,10 @@ export interface IdentityPublicKeySnapshot {
   matchesLookup: boolean;
 }
 
+/**
+ * A Platform Identity: its identifier in Base58 and hex, its balance in credits, revision, nonce
+ * when it was read, DPNS names and public keys.
+ */
 export interface PlatformIdentitySnapshot {
   identifier: string;
   identifierHex: string;
@@ -54,6 +63,10 @@ export interface PlatformIdentitySnapshot {
   publicKeys: IdentityPublicKeySnapshot[];
 }
 
+/**
+ * One Identity lookup: what was typed, what it resolved to, the identities found (none, one, or
+ * several for a public key hash that is not unique) and the metadata of every proof read.
+ */
 export interface PlatformIdentityLookupSnapshot {
   kind: "identity";
   network: ViewerNetwork;
@@ -188,6 +201,12 @@ function recordProof(proofs: IdentityProofMetadata[], metadata: MetadataLike): v
   proofs.push(copyMetadata(metadata));
 }
 
+/**
+ * Finds Platform Identities on `network` by identifier, DPNS name, public key hash or registration
+ * transaction, through proof-verified Evo SDK reads; Platform Explorer, read through `fetcher`,
+ * resolves a registration transaction. connect() comes first: query throws before it, and when the
+ * proofs do not confirm a resolved DPNS name.
+ */
 export class DashPlatformIdentitySource {
   readonly #network: ViewerNetwork;
   readonly #createSdk: (network: ViewerNetwork) => EvoSDK;

@@ -23,6 +23,7 @@ export function downloadBlob(blob: Blob, fileName: string): void {
   }
 }
 
+/** Saves `text` as the file `fileName`, encoded as UTF-8 with the MIME type `mimeType`. */
 export function downloadText(text: string, fileName: string, mimeType: string): void {
   downloadBlob(new Blob([text], { type: `${mimeType};charset=utf-8` }), fileName);
 }

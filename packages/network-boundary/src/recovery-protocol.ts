@@ -16,6 +16,10 @@ import type {
 import type { PublicRecoveryRequestInput } from "./public-recovery-protocol.js";
 import type { NetworkBoundaryPortMessage, NetworkBoundaryResponse } from "./transport-protocol.js";
 
+/**
+ * The network operations that the Scanner's vault asks of the Network Worker, one method per
+ * operation. A failed operation rejects with the worker's message; `signal` cancels a request.
+ */
 export interface RecoveryNetworkApi {
   ping(signal?: AbortSignal): Promise<string>;
   coreStatus(network: RecoveryNetwork, signal?: AbortSignal): Promise<unknown>;
@@ -105,6 +109,10 @@ export type RecoveryNetworkRequestInput =
   | PublicRecoveryRequestInput;
 
 type WithRequestId<T> = T extends RecoveryNetworkRequestInput ? T & { id: string } : never;
+/**
+ * One request over the network channel: an operation, its payload and the `id` that pairs it with
+ * its response.
+ */
 export type RecoveryNetworkRequest = WithRequestId<RecoveryNetworkRequestInput>;
 export type RecoveryNetworkResponse = NetworkBoundaryResponse;
 export type RecoveryNetworkPortMessage = NetworkBoundaryPortMessage<RecoveryNetworkRequest>;

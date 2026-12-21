@@ -8,6 +8,7 @@ import type { MnemoCodeBinding } from "./mnemocode-engine.js";
 import { COIN_WORDS, OFFERED_COIN_IDS } from "./mnemocode-offered-coins.js";
 import { defined } from "@ckd/core/defined.js";
 
+/** The Bitcoin networks whose addresses a wallet check compares. */
 export type BitcoinNetworkName = "mainnet" | "testnet";
 
 /** The place of a key: the account, the branch and the index of its path. */
@@ -75,6 +76,7 @@ export function defaultAddressCount(first: number): number {
 /** The longest BIP39 passphrase a candidate list stores, in UTF-8 bytes (docs/CANDIDATES.md). */
 export const MAX_LIST_PASSPHRASE_BYTES = 256;
 
+/** A coin the wallet question offers: MnemoCode's id, its name, and the address forms it reads. */
 export interface OfferedCoin {
   readonly id: string;
   readonly name: string;

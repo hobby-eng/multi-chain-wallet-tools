@@ -54,6 +54,11 @@ export function vendoredMnemoCodeVersion() {
   return version;
 }
 
+/**
+ * The Deriver's coins and features for `profile` from the command line `args` (--coins,
+ * --exclude-coins, --features, --exclude). Throws on an unknown option, coin or feature, and on a
+ * selection the profile does not allow.
+ */
 export function parseKeyDerivationFeatures(profile, args = process.argv.slice(2)) {
   admitBuildArguments(args, { values: TOOL_BUILD_OPTIONS });
   const policy = new ToolBuildPolicy("key-derivation", profile);
@@ -84,6 +89,11 @@ export function parseKeyDerivationFeatures(profile, args = process.argv.slice(2)
   });
 }
 
+/**
+ * The page a custom Deriver build writes: the `--output` path when given, else a bounded name of
+ * its selection under dist/custom-builds; undefined for a standard build. Throws on an output that
+ * is not a safe .html path.
+ */
 export function customKeyDerivationArtifact(root, profile, features, requestedOutput) {
   if (!features.custom && requestedOutput === undefined) return undefined;
   if (requestedOutput !== undefined) return requestedArtifact(root, requestedOutput);
@@ -194,6 +204,10 @@ function notesOfBuild(features) {
   return notes;
 }
 
+/**
+ * The Deriver's page template for the coins and features of `features`, with MnemoCode's vendored
+ * version written in.
+ */
 export function applyKeyDerivationFeatureTemplate(template, features) {
   let rendered = template.replaceAll(MNEMOCODE_VERSION_MARKER, vendoredMnemoCodeVersion());
   for (const [note, kept] of notesOfBuild(features)) rendered = rendered.replace(note, kept);
@@ -365,10 +379,15 @@ export function derivationFeatureModules(features) {
     );
 }
 
+/**
+ * The esbuild defines that the Deriver's code reads for `features`: whether it has a recovery
+ * feature.
+ */
 export function featureDefines(features) {
   return { __CKD_HAS_RECOVERY__: features.hasRecovery ? "true" : "false" };
 }
 
+/** The file name by which a build's log names the custom page at `path`. */
 export function describeCustomArtifact(path) {
   return basename(path);
 }

@@ -123,6 +123,10 @@ export type Stop =
     })
   | (Shown & { readonly kind: "question"; readonly question: string });
 
+/**
+ * The end of a restore from shares: the phrases restored with their notes and warnings, or a stop
+ * with the trouble to show or the question to ask first.
+ */
 export type RestoreOutcome =
   | Stop
   | (Shown &
@@ -134,6 +138,10 @@ export type RestoreOutcome =
         readonly warnings: readonly string[];
       });
 
+/**
+ * The end of a repair of shares: the repaired shares and what was put right, or a stop with the
+ * trouble to show or the question to ask first.
+ */
 export type RepairOutcome =
   | Stop
   | (Shown & {

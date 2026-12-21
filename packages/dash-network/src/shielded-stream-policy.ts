@@ -1,6 +1,12 @@
 import type { ShieldedPage } from "./types.js";
+/** Orchard actions in one DAPI page; every page request starts at a multiple of it. */
 export const SHIELDED_PAGE_SIZE = 2048;
+/**
+ * Empty pages in a row at one position that end a scan as complete, so that one transient empty
+ * answer cannot.
+ */
 export const SHIELDED_EMPTY_CONFIRMATIONS = 2;
+/** The most pages, empty ones included, that one scan reads before it stops incomplete. */
 export const SHIELDED_MAX_PAGES_PER_SCAN = 4096;
 const SHIELDED_MAX_RECONCILIATIONS = 16;
 
@@ -16,6 +22,10 @@ interface ShieldedStreamStep extends ShieldedStreamCursor {
   decision: "continue" | "complete" | "limit";
 }
 
+/**
+ * How a scan of the shielded pool ended: complete, or stopped at the page limit or because the
+ * pool's tip kept changing, with the pages read and the aligned position it reached.
+ */
 export interface ShieldedStreamOutcome {
   complete: boolean;
   pageCount: number;

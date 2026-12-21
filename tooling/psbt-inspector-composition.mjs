@@ -180,6 +180,10 @@ export function selectedSelfTestSource(root, options) {
   return { imports, startup, full };
 }
 
+/**
+ * The esbuild plugin that gives the Inspector's selected modules the coins and features of
+ * `options`, after `basePlugin`'s own setup where one is given.
+ */
 export function createPsbtCompositionPlugin(root, options, basePlugin) {
   const aliases = selectedAliases(root, options);
   const installers = [];
@@ -271,6 +275,10 @@ export function createPsbtCompositionPlugin(root, options, basePlugin) {
   };
 }
 
+/**
+ * The Inspector's page template for the coins and features of `options`: the other coins' options
+ * and the marked blocks of unselected features taken out.
+ */
 export function applyPsbtCompositionTemplate(template, options) {
   let rendered = template;
   for (const coin of PSBT_INSPECTOR_COIN_IDS) {
@@ -317,6 +325,10 @@ export function applyPsbtCompositionTemplate(template, options) {
   return rendered;
 }
 
+/**
+ * Refuses an Inspector bundle graph (`inputs`, its module paths) that holds a module of a feature
+ * `options` leaves out, or lacks one it selects.
+ */
 export function assertPsbtComposition(options, inputs) {
   const normalized = inputs.map((input) => input.replaceAll("\\\\", "/"));
   const markers = {

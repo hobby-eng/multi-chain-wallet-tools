@@ -33,6 +33,11 @@ export function recoverGordianSeedEnvelope(record: string, password = ""): Uint8
   initializeEnvelopeWasm();
   return recover_seed_envelope(record, password);
 }
+/**
+ * The X25519 recipient key pair of a 64-byte BIP39 seed, the private and public key in UR form, by
+ * Blockchain Commons' derivation, so the BIP39 passphrase is part of it. Throws on a seed of
+ * another length.
+ */
 export function deriveGordianRecipientKeys(bip39Seed: Uint8Array): GordianRecipientKeys {
   initializeEnvelopeWasm();
   return JSON.parse(derive_seed_recipient_keys(bip39Seed)) as GordianRecipientKeys;
@@ -45,6 +50,12 @@ interface GordianProtection {
   readonly sskrGroupThreshold?: number | undefined;
   readonly sskrGroups?: readonly SskrGroupSpec[];
 }
+/**
+ * The records of a Seed Envelope of `entropy`, one per array entry: encrypted with a new key that
+ * the password, each recipient public key and each SSKR share set of `options` can open, with the
+ * BIP39 passphrase inside when given. Throws on SSKR groups that validateSskrGroups refuses and on
+ * a refusal of the Envelope WebAssembly.
+ */
 export function createProtectedGordianSeedEnvelope(
   entropy: Uint8Array,
   name: string,
@@ -113,6 +124,11 @@ interface RecoveredGordianSeedBundle {
   readonly bip39Passphrase?: string | undefined;
 }
 
+/**
+ * The entropy and any BIP39 passphrase inside protected Seed Envelope records. Tries the recipient
+ * key, then the password, then the records alone, and throws the first refusal when none opens
+ * them. The caller wipes the entropy.
+ */
 export function recoverProtectedGordianSeedEnvelopeBundle(
   records: readonly string[],
   password = "",

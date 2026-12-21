@@ -62,6 +62,10 @@ const ELEMENT_IDS = Object.freeze({
   result: "full-self-test-result",
 });
 
+/**
+ * The button and report of a tool's full self-test. The button works only once the startup checks
+ * have passed and no other heavy job runs; a failed run is passed to the onFailure listeners.
+ */
 export class FullSelfTestControl {
   readonly #button: HTMLButtonElement;
   readonly #report: FullSelfTestReport;

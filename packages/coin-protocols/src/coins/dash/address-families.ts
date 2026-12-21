@@ -16,4 +16,8 @@ export class DashAddressFamilies {
   }
 }
 
+/**
+ * Which Dash variants share Core's P2PKH addresses and compact message signing, and which have
+ * payment addresses at all.
+ */
 export const DASH_ADDRESS_FAMILIES = new DashAddressFamilies();

@@ -7,6 +7,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "esbuild";
 
+/** The repository's root folder, as an absolute path. */
 export const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 
 /**

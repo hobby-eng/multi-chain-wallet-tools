@@ -19,4 +19,8 @@ function bitcoinAdapter(profile: BitcoinPurposeProfile): CoinAdapter {
   };
 }
 
+/**
+ * The Deriver's Bitcoin variants, one for each address type: legacy, nested SegWit, native SegWit
+ * and Taproot.
+ */
 export const BITCOIN_COIN_ADAPTERS: readonly CoinAdapter[] = BITCOIN_PROFILES.map(bitcoinAdapter);

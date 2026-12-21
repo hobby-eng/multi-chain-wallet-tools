@@ -69,6 +69,11 @@ function nativeValue(field: object): PropertyDescriptor | undefined {
   return undefined;
 }
 
+/**
+ * The page's hold on a concealed secret field: the field shows one dot per character, and its
+ * `value` gives the page's code the secret. Edits, pastes and input methods change the secret under
+ * the dots; undo and redo are refused while it is concealed.
+ */
 export class OwnedConcealedText {
   /** The owner of each adopted or constructed field. */
   static readonly #owners = new WeakMap<object, OwnedConcealedText>();

@@ -6,6 +6,10 @@
 /** What the line under a chooser says before a file is chosen, as the browser's own control does. */
 const NO_FILE_CHOSEN = "No file chosen";
 
+/**
+ * A file chooser drawn as a button of the page's own style, which holds the file input and keeps it
+ * reachable by keyboard.
+ */
 export class FileChoice {
   readonly #input: HTMLInputElement;
   readonly #button: HTMLLabelElement;

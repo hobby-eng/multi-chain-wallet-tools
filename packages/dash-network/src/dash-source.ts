@@ -11,6 +11,12 @@ type DashEvoOperationRunner = <T>(
   task: () => Promise<T>,
 ) => Promise<T>;
 
+/**
+ * Reads pages of encrypted Orchard notes with their proof metadata from Dash Platform on `network`,
+ * through the Evo SDK. connect() comes first: fetchPage throws before it, and on a negative start
+ * or a count outside 1 to 8,192. A given `runner` runs each SDK call under its operation name and
+ * public arguments.
+ */
 export class DashEvoShieldedSource implements ShieldedPageSource {
   readonly #network: ViewerNetwork;
   readonly #run: DashEvoOperationRunner;

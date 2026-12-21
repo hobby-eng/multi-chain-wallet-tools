@@ -13,6 +13,10 @@ import { CoreAddressHistory } from "./core-address-history.js";
 import { validateCoreAddress } from "./address-forms.js";
 export type { CoreAddressTransaction } from "./core-transaction.js";
 
+/**
+ * A Dash Core address's balance and history from DashScan: amounts in duffs, and its newest
+ * transactions up to `historyLimit`, read at the index's height.
+ */
 export interface CoreAddressSnapshot {
   kind: "core";
   provider: string;
@@ -153,6 +157,11 @@ const DASHSCAN_CORE_PROVIDER: CoreAddressProvider = {
   query: queryDashScan,
 };
 
+/**
+ * Reads the balance and history of the Dash Core address `addressInput` on `network` from DashScan,
+ * at most `historyLimit` (1 to 1,000) transactions. Throws on an invalid address or limit, an index
+ * that is behind or answers inconsistently, and on cancellation through `signal`.
+ */
 export async function queryCoreAddress(
   addressInput: string,
   network: ViewerNetwork,

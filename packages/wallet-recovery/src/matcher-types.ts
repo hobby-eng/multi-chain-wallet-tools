@@ -62,6 +62,10 @@ export interface TargetBranches {
   readonly change: readonly number[];
 }
 
+/**
+ * Reads the Wallet Matcher's typed target as the targets of the coin variants that could own it on
+ * `network`; with `forceAllProfiles`, of every variant of its coin.
+ */
 export type WalletMatcherTargetDetector = (
   input: string,
   network: NetworkName,

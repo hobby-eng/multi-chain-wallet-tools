@@ -70,6 +70,11 @@ export interface ParsedBitcoinDescriptor {
   branch: 0 | 1;
 }
 
+/**
+ * The parts of a Bitcoin account descriptor with a key origin, one branch and a wildcard, as the
+ * Scanner takes them; null for any other text. Throws when the BIP380 checksum does not match or
+ * the branch is not 0 or 1.
+ */
 export function parseBitcoinWatchDescriptor(value: string): ParsedBitcoinDescriptor | null {
   for (const { mode, pattern } of DESCRIPTOR_PATTERNS) {
     const match = pattern.exec(value);
@@ -94,7 +99,11 @@ export function parseBitcoinWatchDescriptor(value: string): ParsedBitcoinDescrip
   return null;
 }
 
-/** @help standard-slip132 */
+/**
+ * The extended key, network and address type of a SLIP-132 public key (ypub, zpub, upub, vpub and
+ * the like); null for another prefix. Throws when the key is malformed or fails its checksum.
+ * @help standard-slip132
+ */
 export function parseBitcoinSlip132(value: string): {
   node: HDKey;
   network: "mainnet" | "testnet";

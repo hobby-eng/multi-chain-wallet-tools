@@ -51,6 +51,7 @@ export function spreadsheetTextLine(value: string): string {
   return neutralizeSpreadsheetFormula(value.replace(LINE_BREAKS, " "));
 }
 
+/** A value of one CSV cell; null writes an empty cell. */
 export type CsvValue = string | number | bigint | boolean | null;
 
 interface CsvEncodingOptions {

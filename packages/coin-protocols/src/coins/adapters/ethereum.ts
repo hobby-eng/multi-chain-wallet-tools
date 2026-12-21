@@ -6,6 +6,7 @@ import {
 } from "../registry-base.js";
 import { ETHEREUM_PATHS } from "../ethereum/profiles.js";
 
+/** The Deriver's Ethereum variants. */
 export const ETHEREUM_COIN_ADAPTERS: readonly CoinAdapter[] = [
   {
     id: "ethereum",

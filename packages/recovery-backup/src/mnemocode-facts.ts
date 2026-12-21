@@ -10,6 +10,10 @@ export const MNEMOCODE_VERSION: string = manifest.version;
 
 /** The modes by the names that records and MnemoCode use, in its order. */
 export const MASKING_MODES = Object.freeze(["direct", "seedshift", "seedshift-legacy"] as const);
+/**
+ * A MnemoCode mode: `direct` encodes the phrase as it is, the two Seedshift modes mask it with
+ * dates.
+ */
 export type MaskingMode = (typeof MASKING_MODES)[number];
 
 /** The forms of codes, in MnemoCode's order. */
@@ -20,6 +24,7 @@ export const ENCODED_FORMATS = Object.freeze([
   "colors-unicode",
   "colors",
 ] as const);
+/** A form in which MnemoCode writes codes. */
 export type EncodedFormat = (typeof ENCODED_FORMATS)[number];
 
 /** The forms of Shamir shares, in MnemoCode's order, with their names. */
@@ -31,6 +36,7 @@ export const SHARE_FORMAT_NAMES = Object.freeze({
   colors: "RGB hexadecimal codes (ordered)",
   "colors-unicode": "Colors as Unicode codes",
 } as const);
+/** A form in which MnemoCode writes Shamir shares. */
 export type ShareFormat = keyof typeof SHARE_FORMAT_NAMES;
 export const SHARE_FORMATS = Object.freeze(Object.keys(SHARE_FORMAT_NAMES) as ShareFormat[]);
 
@@ -44,14 +50,17 @@ export const RESTORED_FORM: Readonly<Record<ShareFormat, EncodedFormat>> = Objec
   "colors-unicode": "colors-unicode",
 });
 
+/** Whether `value` names one of MASKING_MODES. */
 export function isMaskingMode(value: unknown): value is MaskingMode {
   return (MASKING_MODES as readonly unknown[]).includes(value);
 }
 
+/** Whether `value` names one of ENCODED_FORMATS. */
 export function isEncodedFormat(value: unknown): value is EncodedFormat {
   return (ENCODED_FORMATS as readonly unknown[]).includes(value);
 }
 
+/** Whether `value` names one of SHARE_FORMATS. */
 export function isShareFormat(value: unknown): value is ShareFormat {
   return typeof value === "string" && Object.hasOwn(SHARE_FORMAT_NAMES, value);
 }

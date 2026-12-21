@@ -3,6 +3,10 @@ import type { RecoveryNetwork, RecoveryNetworkRequest } from "./protocol.js";
 const REQUEST_ID = /^[A-Za-z0-9._:-]{1,128}$/u;
 
 type NetworkPayloadValidator = (value: unknown) => void;
+/**
+ * The payload check of each operation a Network Worker admits, by operation name; a check throws on
+ * a payload it refuses.
+ */
 export type NetworkOperationValidators = Readonly<Record<string, NetworkPayloadValidator>>;
 
 function record(value: unknown, label: string): Record<string, unknown> {
@@ -24,6 +28,10 @@ function exactKeys(
   }
 }
 
+/**
+ * `value` as a payload object with exactly the `expected` keys. Throws when it is not a plain
+ * object or has a key more or less.
+ */
 export function exactNetworkPayload(
   value: unknown,
   expected: readonly string[],
@@ -33,6 +41,7 @@ export function exactNetworkPayload(
   return parsed;
 }
 
+/** Refuses a network other than mainnet and testnet. */
 export function assertRecoveryNetwork(value: unknown): asserts value is RecoveryNetwork {
   if (value !== "mainnet" && value !== "testnet")
     throw new Error("Network must be mainnet or testnet.");
@@ -48,6 +57,10 @@ export function assertOneOf<T extends string>(
     throw new Error(`${label} is not included in this build.`);
 }
 
+/**
+ * Refuses a value that is not a string of 1 to `maximum` characters without white space; the
+ * message names it by `label`.
+ */
 export function assertPublicToken(
   value: unknown,
   label: string,
@@ -63,6 +76,10 @@ export function assertPublicToken(
   }
 }
 
+/**
+ * Refuses an address batch that is not an array of 1 to `maximum` public tokens
+ * (assertPublicToken).
+ */
 export function assertPublicTokenBatch(value: unknown, maximum: number): asserts value is string[] {
   if (!Array.isArray(value) || value.length < 1 || value.length > maximum) {
     throw new Error(`Address batch must contain between 1 and ${maximum} entries.`);
@@ -70,6 +87,10 @@ export function assertPublicTokenBatch(value: unknown, maximum: number): asserts
   for (const entry of value) assertPublicToken(entry, "Address");
 }
 
+/**
+ * Refuses a value that is not exactly `bytes` bytes of hex, in either case; the message names it by
+ * `label`.
+ */
 export function assertHex(value: unknown, bytes: number, label: string): asserts value is string {
   if (typeof value !== "string" || !new RegExp(`^[0-9a-f]{${bytes * 2}}$`, "iu").test(value)) {
     throw new Error(`${label} is invalid.`);

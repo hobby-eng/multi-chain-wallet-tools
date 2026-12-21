@@ -32,6 +32,10 @@ export const RE_ENCODING_WORDS = Object.freeze({
     "The old backup still restores the same wallet: destroy it if the new one replaces it.",
 });
 
+/**
+ * An existing backup to encode again: its text, mode, form (or `auto` to read it), dates as typed,
+ * and the layout and last word where the person gave them.
+ */
 export interface ReEncodingInput {
   readonly input: string;
   readonly mode: MnemoCodeMode;

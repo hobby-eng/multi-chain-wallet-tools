@@ -1,4 +1,9 @@
+/** The networks on which the Viewer and the Scanner read Dash. */
 export type ViewerNetwork = "mainnet" | "testnet";
+/**
+ * The kind of an Orchard viewing key: `full` sees received and sent notes and spends, `incoming`
+ * received notes only, `outgoing` sent notes only.
+ */
 export type ViewerKeyKind = "full" | "incoming" | "outgoing";
 
 export interface ShieldedEncryptedNote {
@@ -8,6 +13,10 @@ export interface ShieldedEncryptedNote {
   encryptedNote: Uint8Array;
 }
 
+/**
+ * One proof-verified page of the shielded pool: its encrypted notes in pool order and the proof's
+ * heights, time in Unix milliseconds and protocol version.
+ */
 export interface ShieldedPage {
   notes: ShieldedEncryptedNote[];
   proofHeight: bigint;
@@ -16,6 +25,10 @@ export interface ShieldedPage {
   protocolVersion: number;
 }
 
+/**
+ * Where pages of the shielded pool come from. connect() runs before fetchPage, which reads `count`
+ * notes from the pool position `startPosition`.
+ */
 export interface ShieldedPageSource {
   connect(): Promise<void>;
   fetchPage(startPosition: bigint, count: number): Promise<ShieldedPage>;
@@ -40,6 +53,10 @@ export interface ScannedMatch {
 
 type ActivityDirection = "received" | "sent" | "self";
 
+/**
+ * A recovered note and what it is for the key: received, sent, or self for change. `spent` is set
+ * only with a full viewing key; values are in credits.
+ */
 export interface ShieldedActivity {
   position: bigint;
   cmx: string;
@@ -51,6 +68,11 @@ export interface ShieldedActivity {
   spentAtPosition?: bigint;
 }
 
+/**
+ * The activity a ledger holds: its records in pool order, and the totals in credits that the key's
+ * kind can know; a total it cannot know is null. `complete` when the scan reached the end of the
+ * pool.
+ */
 export interface ActivitySnapshot {
   records: ShieldedActivity[];
   scannedNotes: bigint;

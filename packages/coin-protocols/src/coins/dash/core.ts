@@ -13,7 +13,11 @@ const DASH_CORE: DashP2pkhChain = {
   notices: [],
 };
 
-/** @help coin-dash-core */
+/**
+ * Dash Core BIP44 P2PKH keys and addresses for a batch of one account and branch, with the errors
+ * and key wiping of deriveBitcoin.
+ * @help coin-dash-core
+ */
 export function deriveDashCore(options: Bip32BatchOptions): DerivationResult {
   return deriveDashP2pkhChain(DASH_CORE, options);
 }

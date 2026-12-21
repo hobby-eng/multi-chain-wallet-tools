@@ -1,6 +1,11 @@
 import type { NetworkName } from "@ckd/core/types.js";
 
 export type RecoveryNetwork = NetworkName;
+/**
+ * An address's activity summary in one asset: totals in the asset's atomic unit as decimal text,
+ * dates, and counts. A field the provider did not give is null, and `status` says whether the
+ * summary is complete, partial, unavailable or unsupported, so unknown never reads as zero.
+ */
 export interface RecoveryHistory {
   asset: string;
   atomicUnit: string;
@@ -21,16 +26,25 @@ export interface RecoveryHistory {
   transactionCount: number | null;
   pendingTransactionCount: number | null;
 }
+/**
+ * A UTXO address's balance in atomic units (satoshis, duffs) as decimal text, pending transactions
+ * included, and its transaction count.
+ */
 export interface UtxoAddressView {
   address: string;
   balance: string;
   transactionCount: number;
 }
+/**
+ * An EVM account's native balance in the chain's smallest unit (wei) and its nonce, both as decimal
+ * text.
+ */
 export interface EvmAccountView {
   address: string;
   balance: string;
   nonce: string;
 }
+/** The EVM accounts of one batch, in the order asked, read at `blockNumber` (decimal text). */
 export interface EvmAccountBatchView {
   /** The EIP-155 chain id that the endpoint reported, in decimal; the provider checked it. */
   chainId: string;
@@ -61,6 +75,7 @@ export interface NumberedAccountView {
   id: string;
   balance: string;
 }
+/** The current state of a batch of addresses of one account coin. */
 export interface AccountStatesView {
   /** The account coin's id, such as "solana". */
   coin: string;
@@ -88,6 +103,7 @@ export interface TokenBalanceView {
    */
   accounts?: NumberedAccountView[];
 }
+/** The balances of one token on one network for a batch of addresses. */
 export interface TokenBalancesView {
   /** The token's id, such as "usdc". */
   token: string;
@@ -105,7 +121,9 @@ export interface TokenBalancesView {
   /** One entry per requested address, in the request's order. */
   entries: TokenBalanceView[];
 }
+/** The most UTXO addresses one balance request asks for. */
 export const RECOVERY_UTXO_ADDRESS_BATCH = 100;
+/** The most EVM accounts one balance request asks for. */
 export const RECOVERY_EVM_ACCOUNT_BATCH = 100;
 /** The most stake addresses one cardano.stake-accounts request asks for. */
 export const RECOVERY_CARDANO_STAKE_BATCH = 10;

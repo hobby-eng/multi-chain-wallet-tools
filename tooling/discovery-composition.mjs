@@ -551,6 +551,10 @@ function featureRuntimeSource(root, options) {
 const replaceBalancedElement = (source, openingPattern, replacement = "") =>
   replaceHtmlElement(source, openingPattern, replacement, "Discovery template");
 
+/**
+ * The Scanner's page template for the coins and features of `options`; a build without seed
+ * discovery keeps the watch-only scan alone. Throws when a seed control is left in such a build.
+ */
 export function applyDiscoveryFeatureTemplate(template, options) {
   let keyed = removeUnselectedKeyFields(template, options, replaceBalancedElement);
   keyed = applyDiscoveryBuildText(keyed, options);
@@ -584,6 +588,10 @@ export function applyDiscoveryFeatureTemplate(template, options) {
   return rendered;
 }
 
+/**
+ * The esbuild plugin that gives the Scanner's `ckd:selected-…` modules the registry, network
+ * service, self-test and features of `options`, and drops custom paths when they are not selected.
+ */
 export function createDiscoveryCompositionPlugin(root, options) {
   const sources = new Map([
     ["ckd:selected-discovery-registry", discoveryRegistrySource(root, options)],

@@ -198,6 +198,12 @@ function parseResult(
   });
 }
 
+/**
+ * The notes of one pool page that `normalizedKey` decrypts, each at its pool position counted from
+ * `startPosition`: received and sent notes for a full viewing key, received ones for an incoming
+ * key, sent ones for an outgoing key. Throws when the start is outside uint64 or the Orchard
+ * WebAssembly answers with a malformed result. Wipes its copies of the key and notes.
+ */
 export function scanEncryptedPage(
   normalizedKey: NormalizedViewingKey,
   startPosition: bigint,
@@ -256,6 +262,10 @@ export function scanEncryptedPage(
   }
 }
 
+/**
+ * Refuses, through the Orchard WebAssembly, a viewing key whose bytes are not a canonical Orchard
+ * key of its kind. normalizeViewingKey checks only the length and hex form, so this runs after it.
+ */
 export function assertCanonicalViewingKey(normalizedKey: NormalizedViewingKey): void {
   initWasm();
   const viewingKey = hexToBytes(normalizedKey.hex);

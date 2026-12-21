@@ -4,6 +4,10 @@ import { readBoundedJson } from "@ckd/network-boundary/bounded-json.js";
 /** Applies to first-party HTTP JSON adapters, not the SDK's proof transport. */
 const MAX_PROVIDER_JSON_BYTES = 8 * MEBIBYTE;
 
+/**
+ * The JSON body of a first-party provider's response, read under `maximumBytes` (8 MiB unless
+ * given) by readBoundedJson, with its errors.
+ */
 export function readProviderJson(
   response: Response,
   signal?: AbortSignal,
@@ -34,6 +38,10 @@ export function validateAddressHistoryPage(
     seen.add(hash.toLowerCase());
   }
 }
+/**
+ * Refuses the network name that Platform Explorer reports unless it is `network`'s: `evo1` or
+ * `mainnet` on mainnet, `testnet` or `dash-testnet-<n>` on testnet.
+ */
 export function assertPlatformExplorerNetwork(
   value: unknown,
   network: "mainnet" | "testnet",

@@ -12,6 +12,10 @@ export function mnemocodeWasmProfile(edition, page) {
   return page === "discovery-scanner" ? "multi-chain/discovery-scanner" : `${edition}/${page}`;
 }
 
+/**
+ * The esbuild plugin that resolves `@ckd/mnemocode-wasm/<file>` to the MnemoCode files of `page` in
+ * `edition`, so each page embeds only its own.
+ */
 export function mnemocodeWasmPlugin(root, edition, page) {
   const folder = resolve(
     root,

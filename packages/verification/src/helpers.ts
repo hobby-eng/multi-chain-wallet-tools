@@ -18,6 +18,10 @@ export const ABANDON_ABOUT_MASTER = {
   xpub: "xpub661MyMwAqRbcFkPHucMnrGNzDwb6teAX1RbKQmqtEF8kK3Z7LZ59qafCjB9eCRLiTVG3uxBxgKvRgbubRhqSKXnGGb1aoaqLrpMBDrVxga8",
 } as const;
 
+/**
+ * The value of the field `key` in a self-test's result: its summaries or its first row. Throws when
+ * the result has no such field.
+ */
 export function resultValue(result: DerivationResult, key: string): string {
   const fields: ResultField[] = [
     ...result.basicSummary,
@@ -30,10 +34,18 @@ export function resultValue(result: DerivationResult, key: string): string {
   return match.value;
 }
 
+/**
+ * Throws `Cryptographic self-test failed: <check>.` when `actual` is not `expected`; the message
+ * never holds either value.
+ */
 export function expectEqual(check: string, actual: string, expected: string): void {
   if (actual !== expected) throw new Error(`Cryptographic self-test failed: ${check}.`);
 }
 
+/**
+ * A clock in milliseconds for a self-test's duration: performance.now(), or Date.now() where there
+ * is none.
+ */
 export function now(): number {
   return typeof performance === "undefined" ? Date.now() : performance.now();
 }

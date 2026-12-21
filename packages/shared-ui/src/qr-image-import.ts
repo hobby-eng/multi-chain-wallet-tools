@@ -12,6 +12,10 @@ const MAX_IMAGE_BYTES = 20 * MEBIBYTE;
 const MAX_DECODE_DIMENSION = 4096;
 const PNG_ADMISSION = new BrowserPngAdmission();
 
+/**
+ * What a QR code in an imported image holds: its text, whether that text is exact UTF-8, and the
+ * raw bytes of a single byte segment.
+ */
 export interface DecodedQrImage {
   /** The text of the QR code; U+FFFD stands for the bytes of a segment that are not UTF-8. */
   readonly text: string;

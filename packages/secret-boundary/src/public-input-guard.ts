@@ -349,6 +349,7 @@ export function assertPublicLookupInput(value: string): void {
  * costs at most the screen of this much (CORE-50).
  */
 export const SCREENED_TEXT_MAX_LINES = 200;
+/** The most characters of a text that a connected tool screens for private material. */
 export const SCREENED_TEXT_MAX_CHARACTERS = 65_536;
 
 /** Whether `text` holds more characters or non-empty lines than a screened text may. */

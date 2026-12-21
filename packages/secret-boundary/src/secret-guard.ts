@@ -71,6 +71,11 @@ function collectStrings(value: unknown, output: string[], seen = new Set<object>
     collectStrings(item, output, seen);
 }
 
+/**
+ * Blocks a request that would carry a registered secret off the page. Register the secrets first,
+ * as text or bytes; assertPublic then throws when any string in a value holds one, including its
+ * hex, Base64 and URI-encoded forms. clear() drops them.
+ */
 export class SecretEgressGuard {
   readonly #candidates: SecretCandidate[] = [];
 
@@ -140,6 +145,7 @@ export class SecretEgressGuard {
   }
 }
 
+/** Zeroes each secret byte array given; undefined entries are skipped. */
 export function disposeSecretBytes(...values: Array<Uint8Array | undefined>): void {
   wipe(...values.filter((value): value is Uint8Array => value !== undefined));
 }

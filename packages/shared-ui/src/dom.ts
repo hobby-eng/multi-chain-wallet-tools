@@ -1,4 +1,8 @@
 import { textLines } from "@ckd/core/text-lines.js";
+/**
+ * The first element of `document` that matches `selector`. Throws, naming `context` and the
+ * selector, when the page's markup has none.
+ */
 export function requireQueryElement<T extends Element>(
   document: Document,
   selector: string,
@@ -9,6 +13,10 @@ export function requireQueryElement<T extends Element>(
   return element;
 }
 
+/**
+ * The element of `document` with the id `id`, as the caller's type. Throws, naming `context` and
+ * the id, when the page's markup has none.
+ */
 export function requireIdElement<T extends HTMLElement>(
   document: Document,
   id: string,
@@ -34,6 +42,10 @@ export function installNumberedInput(textarea: HTMLTextAreaElement, gutter: HTML
   update();
 }
 
+/**
+ * Numbers the lines of several text areas side by side and scrolls them together, so that a line of
+ * one stays beside the same line of the others.
+ */
 export function installSynchronizedNumberedInputs(
   inputs: ReadonlyArray<{ textarea: HTMLTextAreaElement; gutter: HTMLElement }>,
 ): void {

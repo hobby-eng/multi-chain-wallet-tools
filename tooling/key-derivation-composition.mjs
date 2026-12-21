@@ -244,6 +244,10 @@ function selectedMnemoCodeCoinsSource(features) {
   ].join("\n");
 }
 
+/**
+ * The esbuild plugin that gives the Deriver's `ckd:selected-…` modules, and the coin registry and
+ * matcher imports they stand for, the coins and features of `features`.
+ */
 export function createKeyDerivationCompositionPlugin(root, features) {
   const fullCoins = DERIVER_COINS.every((coin) => features.hasCoin(coin));
   const modules = new Map([

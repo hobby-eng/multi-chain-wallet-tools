@@ -40,6 +40,11 @@ export function commaOptionValues(args, name) {
     .filter(Boolean);
 }
 
+/**
+ * The coins and features of a Viewer, Scanner or Inspector build for `profile` from the command
+ * line `args`. Throws on an unknown option, coin or feature, and on a selection the profile does
+ * not allow.
+ */
 export function parseToolFeatureOptions(toolId, profile, args = process.argv.slice(2)) {
   admitBuildArguments(args, { values: TOOL_BUILD_OPTIONS });
   const policy = new ToolBuildPolicy(toolId, profile);
@@ -127,6 +132,11 @@ export const REFUSE_EVERY_FETCH_DEFINE = Object.freeze({
   __FETCH_ALLOWLIST__: JSON.stringify({ origins: [], literalHostPorts: [] }),
 });
 
+/**
+ * `template` with its `connect-src https:` narrowed to the provider origins of the selected coins;
+ * a build with Dash keeps it, since Dash Platform finds its nodes at run time. Throws when the
+ * template lacks that marker.
+ */
 export function applySelectedNetworkCsp(template, options) {
   // Dash Platform discovers its evonodes at run time, so Dash builds retain the HTTPS scheme
   // boundary, narrowed in code by the fetch allowlist of fetchAllowlistDefine. Fixed-provider Bitcoin, EVM network and
@@ -206,6 +216,10 @@ export function customToolArtifact(root, profile, toolId, tool, options, request
   return defaultCustomArtifact(root, profile, tool.artifactName.replace(/\.html$/u, ""), options);
 }
 
+/**
+ * The path that `--output` names in `args`, or undefined without it. Throws when the option has no
+ * value.
+ */
 export function parseRequestedOutput(args = process.argv.slice(2)) {
   const inline = args.find((argument) => argument.startsWith("--output="));
   const index = args.indexOf("--output");
@@ -219,6 +233,7 @@ export function parseRequestedOutput(args = process.argv.slice(2)) {
   return output;
 }
 
+/** The file name by which a build's log names the page at `path`. */
 export function artifactDisplayName(path) {
   return basename(path);
 }

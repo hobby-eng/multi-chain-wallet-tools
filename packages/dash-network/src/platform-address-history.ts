@@ -15,6 +15,10 @@ import type { ViewerNetwork } from "./types.js";
 
 const EXPLORER_PAGE_SIZE = 100;
 
+/**
+ * One state transition in a Platform address's history as Platform Explorer lists it. `incoming`
+ * when it paid the address; `gasUsed` is in credits and `timestampMs` in Unix milliseconds.
+ */
 export interface PlatformAddressTransition {
   hash: string;
   incoming: boolean;
@@ -28,6 +32,10 @@ export interface PlatformAddressTransition {
   gasUsed: bigint | null;
 }
 
+/**
+ * A Platform address's history from Platform Explorer: its transition counts, totals and balance in
+ * credits, and its newest transitions up to `historyLimit`, read at the explorer's indexed height.
+ */
 export interface PlatformAddressHistorySnapshot {
   provider: string;
   address: string;
@@ -214,6 +222,12 @@ const PLATFORM_EXPLORER_PROVIDER: PlatformHistoryProvider = {
   query: queryPlatformExplorer,
 };
 
+/**
+ * Reads the history of the Platform address `addressInput` on `network` from Platform Explorer,
+ * newest first, at most `historyLimit` (1 to 1,000) transitions. Throws on an invalid address or
+ * limit, an explorer that is not synced or whose pages disagree with its totals, and on
+ * cancellation through `signal`.
+ */
 export async function queryPlatformAddressHistory(
   addressInput: string,
   network: ViewerNetwork,

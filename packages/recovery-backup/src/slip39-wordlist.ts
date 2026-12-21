@@ -1,4 +1,4 @@
-// SLIP-0039 wordlist from SatoshiLabs, MIT licensed. Order is consensus-critical.
+/** SLIP-0039's 1,024 words (SatoshiLabs, MIT), in order: a word's index is its 10-bit value. */
 export const SLIP39_WORDLIST = `
 academic
 acid

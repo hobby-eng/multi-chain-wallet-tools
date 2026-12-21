@@ -1,5 +1,9 @@
 import type { DerivationResult, NetworkName } from "@ckd/core/types.js";
 
+/**
+ * What a coin variant derives from: the seed, network, account, branch and `count` indexes from
+ * `start`, and public text where the protocol takes some.
+ */
 export interface CoinDerivationInput {
   seed: Uint8Array;
   network: NetworkName;
@@ -168,19 +172,33 @@ export interface CoinAdapter {
   token?: TokenEntry;
 }
 
+/** A coin as the Coin menu lists it: its id, label and variants. */
 export interface CoinFamily {
   id: string;
   label: string;
   adapters: readonly CoinAdapter[];
 }
 
+/**
+ * The coin variants of one build and the lookups over them. A lookup of an unknown id throws a
+ * CoinRegistryError.
+ */
 export interface CoinRegistry {
+  /** Every variant of the build. */
   readonly COIN_ADAPTERS: readonly CoinAdapter[];
+  /** The build's coins in the Coin menu's order, each with its variants. */
   readonly COIN_FAMILIES: readonly CoinFamily[];
   // Function properties: the registries are destructured into module exports.
+  /** The id of the family that `adapter` belongs to. */
   readonly getAdapterFamilyId: (adapter: CoinAdapter) => string;
+  /** The variant `id`; throws a CoinRegistryError when the build has none of that id. */
   readonly getCoinAdapter: (id: string) => CoinAdapter;
+  /** The family `id`; throws a CoinRegistryError when the build has none of that id. */
   readonly getCoinFamily: (id: string) => CoinFamily;
+  /**
+   * The default variant of family `id`, or its first; throws a CoinRegistryError for an unknown or
+   * empty family or one with two defaults.
+   */
   readonly getDefaultCoinAdapter: (id: string) => CoinAdapter;
 }
 

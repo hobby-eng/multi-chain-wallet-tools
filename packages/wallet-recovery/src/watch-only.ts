@@ -36,6 +36,9 @@ export class WatchOnlyNeedsFamilyError extends Error {
 
 const WATCH_ONLY_PREFIX_COINS = DASH_WATCH_ONLY_PREFIX_COINS;
 
+/**
+ * Refuses a watch-only address minimum that is not an integer from 1 to the size of a BIP32 branch.
+ */
 export function assertWatchOnlyMinimum(count: number): void {
   assertAddressCount(count, "The watch-only address minimum");
 }
@@ -162,6 +165,7 @@ export function refuseOtherPrefix(
   );
 }
 
+/** The entries of watch-only input: a JSON bundle as one entry, otherwise each non-empty line. */
 export function parseWatchOnlyLines(raw: string): string[] {
   if (raw.trim().startsWith("{")) {
     try {
@@ -201,6 +205,12 @@ export function assertWatchOnlyBatchInput(raw: string): void {
   if (prefixed) assertPublicBatchLookupInput(effective);
 }
 
+/**
+ * The coin variants and networks that could scan the public key, descriptor or viewing key in
+ * `raw`, among `adapters`, after assertWatchOnlyBatchInput. Several results mean the input is
+ * ambiguous and the person chooses. Throws on private material, a malformed or root extended key, a
+ * prefix of another coin, and input that no variant reads.
+ */
 export function resolveWatchOnlyTargets(
   raw: string,
   adapters: readonly WatchOnlyAdapterLike[],

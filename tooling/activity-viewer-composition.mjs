@@ -350,6 +350,11 @@ function removeUnselectedKeyFields(template, options) {
   );
 }
 
+/**
+ * The Viewer's page template for the coins of `options`: the options, rows and texts of the other
+ * coins taken out, and without Dash, the Orchard parts and their CSP grants too. Throws when
+ * Dash-only text is left in a build without Dash.
+ */
 export function applyActivityCoinTemplate(template, options) {
   let rendered = template;
   for (const coin of TOOL_MANIFESTS["activity-viewer"].coins) {
@@ -443,6 +448,10 @@ export function applyActivityCoinTemplate(template, options) {
   return rendered;
 }
 
+/**
+ * Refuses a Viewer bundle graph (`inputs`, its module paths) that holds a module of a coin
+ * `options` leaves out, or lacks one of a coin it selects.
+ */
 export function assertActivityViewerComposition(options, inputs) {
   const normalized = inputs.map((input) => input.replaceAll("\\", "/"));
   const markers = {

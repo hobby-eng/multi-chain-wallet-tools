@@ -8,10 +8,12 @@ import { EncodedForm, Masking, type EncodedFormat, type MaskingMode } from "./mn
 
 /** The repair words a backup may carry, as MnemoCode's Redundancy: `repair.count` refuses others. */
 export const REPAIR_WORD_COUNTS = Object.freeze([3, 6] as const);
+/** How many repair words a backup carries after its codes. */
 export type RepairWordCount = (typeof REPAIR_WORD_COUNTS)[number];
 /** The repair words after the codes, or none. */
 export type RepairWords = RepairWordCount | undefined;
 
+/** Whether `value` is one of REPAIR_WORD_COUNTS. */
 export function isRepairWordCount(value: unknown): value is RepairWordCount {
   return (REPAIR_WORD_COUNTS as readonly unknown[]).includes(value);
 }

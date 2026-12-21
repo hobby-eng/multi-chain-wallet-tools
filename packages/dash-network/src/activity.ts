@@ -33,6 +33,13 @@ function activityFromMatch(match: ScannedMatch, keyKind: ViewerKeyKind): Shielde
   throw new Error("A scan match must contain incoming or outgoing viewing data.");
 }
 
+/**
+ * Collects, page by page, the Orchard notes that one viewing key recovers from the shielded pool,
+ * and marks a received note spent when a later action reveals its nullifier. Pages go in pool
+ * order, since a spend is seen only after its note. applyPage throws when the scanner's matches
+ * fall outside the page, repeat a position or contradict the key's kind; a page applied again adds
+ * nothing. Amounts are in credits.
+ */
 export class ShieldedActivityLedger {
   readonly #records = new Map<string, ShieldedActivity>();
   readonly #incomingByNullifier = new Map<string, ShieldedActivity>();

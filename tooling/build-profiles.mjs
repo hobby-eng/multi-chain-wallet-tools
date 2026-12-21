@@ -48,6 +48,10 @@ export function profileOfCommand(args = process.argv.slice(2)) {
   return parseBuildProfile(args);
 }
 
+/**
+ * How `profile` builds the tool `toolId`: its entry, artifact names and build script. Throws for an
+ * unknown tool or one the profile does not build.
+ */
 export function getToolBuild(profile, toolId) {
   const definitions = TOOL_DEFINITIONS[toolId];
   if (definitions === undefined) throw new Error(`Unknown standalone tool: ${toolId}.`);
@@ -230,6 +234,11 @@ function isDashMnemoCodeFile(path) {
   return dashMnemoCodeFiles.has(path);
 }
 
+/**
+ * Refuses a bundle graph (`inputs`, its module paths) of the Dash Community Edition that holds a
+ * module of another coin or of a package that edition leaves out; `label` names the bundle in the
+ * error.
+ */
 export function assertDashOnlyGraph(inputs, label) {
   const normalized = inputs.map((input) => input.replaceAll("\\", "/").replace(/^\.\//u, ""));
   const unexpected = normalized.filter((input) => {

@@ -71,6 +71,10 @@ function fieldsOf(root: Element): Element[] {
   return [root, ...root.querySelectorAll("textarea, input")];
 }
 
+/**
+ * Makes every concealed text field of a page an owned field that holds dots only
+ * (OwnedConcealedText). Install it once, when the page starts.
+ */
 export const ConcealedFields = {
   /** Owns every concealed text field of `document`, now and later. */
   install(document: Document): void {

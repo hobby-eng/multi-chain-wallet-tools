@@ -38,7 +38,9 @@ export {
   MNEMOCODE_SHARE_READER,
   type MnemoCodePhraseWords,
 } from "./mnemocode-reading.js";
+/** The form of a MnemoCode backup's codes. */
 export type MnemoCodeFormat = EncodedFormat;
+/** The mode of a MnemoCode backup: direct, or masked with dates by Seedshift. */
 export type MnemoCodeMode = MaskingMode;
 /** Dates as typed, a line of them that MnemoCode reads; none for a mode without Seedshift. */
 export type MnemoCodeDates = string | undefined;
@@ -57,6 +59,10 @@ export interface MnemoCodeSwatch {
   readonly label: string;
 }
 
+/**
+ * A phrase encoded by MnemoCode: the codes in their form, the record that names mode and form, the
+ * phrase's fingerprint and what a person must keep to decode it again.
+ */
 export interface MnemoCodeEncodeResult {
   readonly mode: MnemoCodeMode;
   readonly format: MnemoCodeFormat;
@@ -84,6 +90,10 @@ export interface MnemoCodeEncodeResult {
   readonly repair?: { readonly count: RepairWordCount; readonly codes: string };
 }
 
+/**
+ * The phrase that codes decode to, with whether its checksum holds; where it does not, or the last
+ * word is unknown, the candidates a person picks from.
+ */
 export interface MnemoCodeDecodeResult {
   readonly mode: MnemoCodeMode;
   readonly format: MnemoCodeFormat;

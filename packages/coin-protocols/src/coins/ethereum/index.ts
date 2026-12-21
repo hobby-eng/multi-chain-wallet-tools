@@ -26,6 +26,10 @@ export function ethereumAddressFromPublicKey(uncompressedPublicKey: Uint8Array):
   return { raw, checksummed: toEip55(raw) };
 }
 
+/**
+ * Ethereum keys and EIP-55 addresses for a batch of one account and branch. The extended keys use
+ * mainnet's versions on every network; errors and key wiping as in deriveBitcoin.
+ */
 export function deriveEthereum(options: Bip32BatchOptions): DerivationResult {
   // Ethereum keys use the mainnet serialization on every chain.
   const layout = { versions: BIP32_MAINNET_VERSIONS, paths: ETHEREUM_PATHS };

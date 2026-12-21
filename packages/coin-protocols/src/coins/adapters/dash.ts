@@ -19,6 +19,10 @@ import { BIP44_ADDRESS_BRANCHES, TRANSPARENT_ROLES, type CoinAdapter } from "../
 
 const MULTISIG_PRIVATE_FIELDS = ["privateKey", "privateKeyHex", "childXprv"];
 
+/**
+ * The Deriver's Dash variants: Core, its multisig and legacy mobile paths, Platform payment keys,
+ * Identity, DashPay, masternode and shielded keys.
+ */
 export const DASH_COIN_ADAPTERS: readonly CoinAdapter[] = [
   {
     id: "dash-core",

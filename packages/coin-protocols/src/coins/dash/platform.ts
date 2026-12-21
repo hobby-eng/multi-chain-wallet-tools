@@ -19,6 +19,8 @@ import { DASH_PLATFORM_PATHS } from "./profiles.js";
 import { Bip32Key } from "@ckd/core/bip32-key.js";
 
 /**
+ * The DIP18 Platform P2PKH address of a 20-byte public key hash: Bech32m of the type byte and hash
+ * under `hrp` (`dash` or `tdash`). Throws on a hash of another length.
  * @help format-dash-platform-address
  * @help standard-bip350
  * @help standard-dip18

@@ -3,7 +3,11 @@ import type { ResultField } from "@ckd/core/types.js";
 import { downloadBlob } from "@ckd/export/download.js";
 import { QrActionLifecycle } from "./qr-action-lifecycle.js";
 
-/** @help standard-bip21 */
+/**
+ * The payment QR text of a result field: the address, behind its URI scheme (`bitcoin:` and the
+ * like) where the coin has one. Undefined for a field that is not a public payment address.
+ * @help standard-bip21
+ */
 export function paymentQrPayload(field: ResultField): string | undefined {
   if (field.role !== "paymentAddress" || field.secret || field.value.length === 0) return undefined;
   return field.paymentUriScheme === undefined
@@ -394,6 +398,10 @@ export function createQrAction(
   return root;
 }
 
+/**
+ * A QR button for a payment `payload`, with a popover that shows the code and saves it as PNG.
+ * Throws on a payload longer than 512 characters.
+ */
 export function createPaymentQrAction(
   document: Document,
   payload: string,

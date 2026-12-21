@@ -28,6 +28,11 @@ function descriptorForAccount(
   return addDescriptorChecksum(BitcoinPurposeProfile.forMode(mode).descriptorForKey(key));
 }
 
+/**
+ * The Bitcoin keys and addresses of `mode` for a batch of one account and branch, with the
+ * account's output descriptor. Throws on an account, branch or index range that BIP32 or
+ * assertBatch refuses; every private key it derived is wiped before it returns.
+ */
 export function deriveBitcoin(mode: BitcoinMode, options: Bip32BatchOptions): DerivationResult {
   const network = getBitcoinNetwork(options.network);
   const config = BitcoinPurposeProfile.forMode(mode);

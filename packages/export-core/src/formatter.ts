@@ -82,6 +82,10 @@ function displayedFieldEntries(row: DerivedRow, mode: DisplayMode): DisplayedFie
   return entries;
 }
 
+/**
+ * The fields of `row` that `mode` shows, its groups' fields included. Throws an ExportChoiceError
+ * on an unknown mode.
+ */
 export function displayedFields(row: DerivedRow, mode: DisplayMode): ResultField[] {
   ExportChoice.mode(mode);
   return displayedFieldEntries(row, mode).map(({ field }) => field);
@@ -135,6 +139,11 @@ function* selectedFieldLists(
   for (const { fields } of selectedRowItems(adapter, result, selected, mode, action)) yield fields;
 }
 
+/**
+ * How many values an export of the `selected` rows by `action` would hold, from how many rows, and
+ * whether any is secret, before the text is made. Throws an ExportChoiceError on an unknown mode or
+ * action.
+ */
 export function inspectSelectedRows(
   adapter: CoinAdapter,
   result: DerivationResult,
@@ -213,6 +222,11 @@ export function* iterateSelectedRows(
   }
 }
 
+/**
+ * The text of an export of the `selected` rows by `action` in `format`, with whether it holds a
+ * secret; empty text when no value is selected. Throws an ExportChoiceError on an unknown mode,
+ * action or format.
+ */
 export function formatSelectedRows(
   adapter: CoinAdapter,
   result: DerivationResult,

@@ -6,6 +6,10 @@ import { LocalSearchAdmission } from "./local-search-admission.js";
 import type { DerivationResult, NetworkName, ResultField } from "@ckd/core/types.js";
 import type { WalletMatcherTargetDetector } from "./matcher-types.js";
 
+/**
+ * Where a searched address was found: the row's index, its derivation path and the address as
+ * derived.
+ */
 export interface AddressSearchMatch {
   index: number;
   path: string;
@@ -185,10 +189,12 @@ export async function findDerivedAddress(
   return match;
 }
 
+/** One address to search for, with the `id` that pairs it with its result. */
 export interface AddressSearchRequest extends ResultTarget {
   readonly id: string;
 }
 
+/** The row that the request `id` found. */
 export interface AddressSearchResult extends AddressSearchMatch {
   readonly id: string;
 }

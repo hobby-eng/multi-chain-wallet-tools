@@ -14,6 +14,10 @@ import {
 } from "../watch-only.js";
 import { MULTI_CHAIN_WATCH_ONLY_PREFIX_COINS } from "./multi-chain-profile.js";
 
+/**
+ * Reads Bitcoin watch-only material: a descriptor, an xpub or SLIP-132 key, or a public key, with
+ * or without its prefix. Throws when the text is not one of them.
+ */
 export const detectBitcoinWatchOnly = watchOnlyDetector({
   prefixed(matched, trimmed, mode) {
     if (matched.prefix === "bitcoin-xpub") {

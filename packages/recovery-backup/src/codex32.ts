@@ -147,7 +147,13 @@ function callCodex32<T>(action: string, operation: () => T): T {
   }
 }
 
-/** @help standard-bip93 */
+/**
+ * Splits `masterSeed` into `count` BIP93 shares under `identifierInput`, any `threshold` of which
+ * restore it, drawing the other shares' randomness from the browser's CSPRNG; threshold 0 gives the
+ * unshared secret as one record. Throws when the seed length, identifier, threshold or count is
+ * outside what the Codex32 WebAssembly takes, and a Codex32 error when encoding fails.
+ * @help standard-bip93
+ */
 export function createCodex32Shares(
   masterSeed: Uint8Array,
   identifierInput: string,
@@ -210,6 +216,11 @@ export function createCodex32Shares(
   }
 }
 
+/**
+ * The master seed that one unshared Codex32 secret, or enough shares of one set, restore; blank
+ * entries are skipped. Throws on no input and on records that fail their checksum or do not
+ * combine. The caller wipes the seed.
+ */
 export function recoverCodex32Shares(values: readonly string[]): Uint8Array {
   const shares = values.map((value) => value.trim()).filter(Boolean);
   if (shares.length === 0) throw new Error("Enter at least one Codex32 secret or share.");

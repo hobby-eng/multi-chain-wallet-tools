@@ -89,6 +89,10 @@ export interface ListOutcome {
 /** What a host says when a list was asked for but none was written, in MnemoCode's words. */
 export const NO_CANDIDATE_TO_SAVE = "No candidate to save, so no list was written.";
 
+/**
+ * What a candidate search found: the candidates to show, how many it found and how many matched the
+ * wallet, MnemoCode's warning if any, and the candidate list when one was asked for.
+ */
 export interface SearchOutcome extends ListOutcome {
   readonly shown: readonly ShownCandidate[];
   readonly count: number;
@@ -258,6 +262,11 @@ function markedPlaces(codes: string): string {
   return places.length === 1 ? `Code ${places[0]}` : `Codes ${places.join(", ")}`;
 }
 
+/**
+ * MnemoCode's candidate searches: codes marked with `?`, forgotten words and dates with forgotten
+ * digits. Each runs in MnemoCode's WebAssembly and reports progress through `onProgress`;
+ * MnemoCode's refusal of a request throws.
+ */
 export class MnemoCodeSearches {
   readonly #binding: MnemoCodeBinding;
 

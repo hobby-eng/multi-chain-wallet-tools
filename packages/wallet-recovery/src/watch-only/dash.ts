@@ -91,6 +91,11 @@ function sniffExtendedKeyDepth(value: string): number {
   }
 }
 
+/**
+ * Reads Dash watch-only material: a descriptor, an account xpub of a Dash path, a public key, an
+ * Identity or an Orchard viewing key, with or without its prefix. Throws when the text is not one
+ * of them.
+ */
 export const detectDashWatchOnly = watchOnlyDetector({
   prefixed(matched, trimmed, mode) {
     if (matched.prefix === "dash-descriptor") return detectDashDescriptor(matched.value, true);

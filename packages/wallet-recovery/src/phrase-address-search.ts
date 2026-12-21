@@ -36,6 +36,11 @@ export type PhraseSearchOutcome =
   | { readonly kind: "no match" }
   | { readonly kind: "matches"; readonly path: string; readonly variant: string };
 
+/**
+ * Searches the wallet of a phrase for one address of one coin, across that coin's variants, in the
+ * browser. The constructor refuses an address no variant derives; search() ends stopped, without a
+ * match, or with the path and variant that derive the address.
+ */
 export class PhraseAddressSearch {
   readonly #services: MatcherServices;
   readonly #address: string;

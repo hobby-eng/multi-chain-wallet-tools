@@ -202,6 +202,10 @@ export const BITCOIN_P2TR_MUSIG2_MULTISIG: MultisigScheme = {
   wif,
 };
 
+/**
+ * The Bitcoin multisig wallets the Deriver makes: P2WSH, P2SH-P2WSH and P2SH sorted multisig, and
+ * Taproot with multi_a or a MuSig2 key.
+ */
 export const BITCOIN_MULTISIG_SCHEMES: readonly MultisigScheme[] = [
   BITCOIN_P2WSH_MULTISIG,
   BITCOIN_P2SH_P2WSH_MULTISIG,

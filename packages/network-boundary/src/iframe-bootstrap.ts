@@ -1,5 +1,9 @@
 import { RECOVERY_VAULT_CHANNEL } from "./protocol.js";
 
+/**
+ * A workspace frame being loaded by bootstrapIsolatedBoundary. stop() detaches it and closes both
+ * ports when they were not yet delivered.
+ */
 export interface IsolatedBoundaryBootstrap {
   stop(): void;
 }

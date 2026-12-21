@@ -13,4 +13,8 @@ interface BuildInfo {
 
 declare const __BUILD_INFO__: BuildInfo;
 
+/**
+ * The facts of this build that the build script writes in: version, release date, fingerprint,
+ * checksum file, edition and repository, and the coins and features of a selective build.
+ */
 export const BUILD_INFO: BuildInfo = __BUILD_INFO__;

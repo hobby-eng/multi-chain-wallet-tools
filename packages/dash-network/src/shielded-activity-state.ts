@@ -1,5 +1,9 @@
 import type { ActivitySnapshot, ShieldedActivity, ViewerKeyKind } from "./types.js";
 
+/**
+ * Whether a recovered note is spent or still spendable. `unknown` without a full viewing key,
+ * before a scan completes, and for a note the key only sent.
+ */
 export type ShieldedNoteSpendStatus = "unknown" | "spent" | "spendable";
 
 /** Keeps provisional nullifier coverage separate from established spend state. */

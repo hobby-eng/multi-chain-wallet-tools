@@ -32,6 +32,10 @@ function assertSeedQrMnemonic(value: string): string {
   return assertValidMnemonic(value);
 }
 
+/**
+ * The Standard SeedQR payload of a BIP39 phrase: each word's index as four decimal digits. Throws
+ * as assertValidMnemonic does.
+ */
 export function encodeStandardSeedQr(value: string): string {
   return assertSeedQrMnemonic(value)
     .split(" ")
@@ -43,6 +47,10 @@ export function encodeStandardSeedQr(value: string): string {
     .join("");
 }
 
+/**
+ * The BIP39 phrase of a Standard SeedQR payload. Throws when it is not four digits for each word of
+ * a BIP39 length, names an index past the list, or fails the BIP39 checksum.
+ */
 export function decodeStandardSeedQr(value: string): string {
   const payload = value.trim();
   if (!isStandardSeedQr(payload)) {
@@ -61,11 +69,18 @@ export function decodeStandardSeedQr(value: string): string {
   return assertSeedQrMnemonic(words.join(" "));
 }
 
+/**
+ * The CompactSeedQR payload of a BIP39 phrase: its entropy, which the caller wipes. Throws as
+ * assertValidMnemonic does.
+ */
 export function encodeCompactSeedQr(value: string): Uint8Array {
   const mnemonic = assertSeedQrMnemonic(value);
   return englishMnemonicToEntropy(mnemonic);
 }
 
+/**
+ * The BIP39 phrase of a CompactSeedQR payload. Throws when it is not 16, 20, 24, 28 or 32 bytes.
+ */
 export function decodeCompactSeedQr(value: Uint8Array): string {
   if (!isCompactSeedQr(value)) {
     throw new Error(`CompactSeedQR must contain exactly ${orList(BIP39_ENTROPY_BYTES)} bytes.`);

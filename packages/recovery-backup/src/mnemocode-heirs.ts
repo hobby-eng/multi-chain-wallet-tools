@@ -61,6 +61,10 @@ export type HeirSheetSize = "a5" | "a6";
 
 const HEIR_SHEET_FILE = "mnemocode-heirs.pdf";
 
+/**
+ * Makes MnemoCode's heir sheet: the steps by which an heir gets the phrase back from a backup, on
+ * two pages of a PDF.
+ */
 export class MnemoCodeHeirSheets {
   readonly #route: HeirRoute;
 

@@ -37,6 +37,7 @@ export function decodeDashShieldedMemo(bytes: Uint8Array): string {
   return `Raw memo kind ${kind}`;
 }
 
+/** An amount in Platform credits (10^-11 DASH) as DASH text. Throws on a negative amount. */
 export function formatPlatformCredits(value: bigint): string {
   if (value < 0n) throw new Error("Platform credit value cannot be negative.");
   return formatDashCredits(value);

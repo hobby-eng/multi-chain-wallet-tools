@@ -40,6 +40,7 @@ const ERRORS = new ErrorCatalog("mnemocode.word-table-export", {
   format: () => "Select a word-table export format.",
 });
 
+/** Lookups in MnemoCode's word table for manual recovery. */
 export const WordTable = Object.freeze({
   /** The row of `text`, read as `lookup` says; refused in MnemoCode's words. */
   lookup(lookup: WordTableLookup, text: string): MappingRow {

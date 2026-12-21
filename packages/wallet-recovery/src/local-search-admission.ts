@@ -21,6 +21,10 @@ export class LocalSearchAdmissionError extends Error {
   }
 }
 
+/**
+ * The limits of a local address search, checked before any key is derived. Each check throws a
+ * LocalSearchAdmissionError with a stable code.
+ */
 export class LocalSearchAdmission {
   /** Invalid numbers are refused; accepted requests retain the existing local job cap. */
   static concurrency(value = DEFAULT_LOCAL_SEARCH_CONCURRENCY): number {
@@ -41,6 +45,10 @@ export class LocalSearchAdmission {
     return Math.min(accepted, MAX_LOCAL_SEARCH_CONCURRENCY);
   }
 
+  /**
+   * Refuses a search of `count` indexes from `start` unless `start` is a non-negative integer,
+   * `count` is from 1 to the search's most, and the last index is at most `startMax`.
+   */
   static range(start: number, count: number, startMax = MAX_BIP32_INDEX): void {
     if (!Number.isSafeInteger(startMax) || startMax < 0)
       throw new LocalSearchAdmissionError(

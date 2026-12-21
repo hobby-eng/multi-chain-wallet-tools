@@ -12,6 +12,7 @@ export type { SskrGroupSpec } from "./sskr-groups.js";
 
 /** The forms the panel writes shares in, as MnemoCode names them: Compact UR and Bytewords. */
 export const SSKR_SHARE_FORMATS = Object.freeze(["ur", "words"] as const);
+/** A form in which the SSKR panel writes shares. */
 export type SskrShareFormat = (typeof SSKR_SHARE_FORMATS)[number];
 
 /** The phrase that shares restore, and what MnemoCode says of the shares. */

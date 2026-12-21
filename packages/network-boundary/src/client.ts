@@ -265,6 +265,11 @@ function attachNetworkBoundaryPort(port: MessagePort): void {
 /** How long the vault waits for the shell's network channel after it starts listening. */
 const CHANNEL_TIMEOUT_MS = 15_000;
 
+/**
+ * Makes the vault frame wait for the shell's network channel and shell link, once; a second call,
+ * or a call outside a window, does nothing. recoveryNetworkApi() rejects when no channel arrives
+ * within 15 seconds or the network side reports a failure.
+ */
 export function installNetworkBoundaryListener(): void {
   if (typeof window === "undefined" || installed) return;
   // Once the wait is over the vault takes no channel: no caller could reach a client made then.
@@ -305,6 +310,11 @@ export function installNetworkBoundaryListener(): void {
   });
 }
 
+/**
+ * The vault's client of the network operations, once installNetworkBoundaryListener has its
+ * channel. A failed operation rejects with the worker's message; one cancelled through its signal
+ * rejects with an AbortError.
+ */
 export function recoveryNetworkApi(): Promise<RecoveryNetworkApi> {
   return clientPromise;
 }
