@@ -114,7 +114,7 @@ function fixture() {
     },
   ) as unknown as KeyDerivationView;
   const seed = new Uint8Array(64).fill(7);
-  type Match = { id: string; index: number; path: string; address: string }[];
+  type Match = { id: string; index: number; path: string; address: string; role?: string }[];
   let resolve!: (value: Match) => void;
   let reject!: (cause: Error) => void;
   const pending = new Promise<Match>((yes, no) => {
@@ -296,6 +296,21 @@ describe("known-address search lifecycle", () => {
     expect(f.worker.terminate).toHaveBeenCalledOnce();
     expect(f.seed.every((byte) => byte === 0)).toBe(true);
   });
+  it.each([
+    [
+      { role: "Owner key", path: "m/9'/5'/3'/2'/3" },
+      "Found at index 3 of the receive addresses: Owner key at m/9'/5'/3'/2'/3.",
+    ],
+    [{ path: "m/44'/0'/0'/0/3" }, "Found at index 3 of the receive addresses: m/44'/0'/0'/0/3."],
+  ])("names the found key's role and full path: %j", async (key, shown) => {
+    const f = fixture();
+    await settlePromises();
+    f.fields.searchAddressButton!.click();
+    f.resolve([{ id: "named", index: 3, address: "found-address", ...key }]);
+    await settlePromises();
+    expect(f.method("showSearchResult")).toHaveBeenLastCalledWith(shown, true);
+  });
+
   it("shows a failed search as an error, never as a confirmed absence", async () => {
     const f = fixture();
     await settlePromises();

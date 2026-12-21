@@ -98,6 +98,14 @@ function expectedAddress(fields: AddressSearchViewElements): string {
   return address;
 }
 
+/**
+ * The key that holds a found address: its full path, after its role where the address is one of
+ * the keys of an index, such as "Owner key at m/9'/5'/3'/2'/0".
+ */
+function foundKey({ path, role }: AddressSearchResult): string {
+  return role === undefined ? path : `${role} at ${path}`;
+}
+
 /** A whole number from a field; an empty field is no number, which the admission refuses. */
 function integerField(input: HTMLInputElement): number {
   return input.value.trim() === "" ? Number.NaN : Number(input.value);
@@ -199,7 +207,7 @@ export class AddressSearch implements AddressSearchRunner, Disposable {
       view.showSearchResult(
         found === null
           ? `Not found in ${range} of the ${branches} addresses. Check the derivation type, account and passphrase, or widen the range.`
-          : `Found at index ${found.match.index.toLocaleString()} of the ${BRANCH_NAMES[found.kind]} addresses: ${found.match.path}.`,
+          : `Found at index ${found.match.index.toLocaleString()} of the ${BRANCH_NAMES[found.kind]} addresses: ${foundKey(found.match)}.`,
         found !== null,
       );
     } catch (cause) {

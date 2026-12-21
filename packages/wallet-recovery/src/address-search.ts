@@ -2,18 +2,28 @@ import type { CoinDerivationInput } from "@ckd/coins/registry.js";
 import type { RuntimeCoinAdapter } from "@ckd/coins/runtime-registry.js";
 import { clearDerivationResult } from "@ckd/core/secrets.js";
 import { MAX_BATCH_SIZE } from "@ckd/core/bip32-limits.js";
+import { defined } from "@ckd/core/defined.js";
 import { LocalSearchAdmission } from "./local-search-admission.js";
-import type { DerivationResult, NetworkName, ResultField } from "@ckd/core/types.js";
+import type {
+  DerivationResult,
+  DerivedRow,
+  NetworkName,
+  ResultField,
+  ResultFieldGroup,
+} from "@ckd/core/types.js";
 import type { WalletMatcherTargetDetector } from "./matcher-types.js";
 
 /**
- * Where a searched address was found: the row's index, its derivation path and the address as
- * derived.
+ * Where a searched address was found: the row's index, the derivation path of the key that holds
+ * it, the address as derived, and for a key of one of the row's groups that group's role.
  */
 export interface AddressSearchMatch {
   index: number;
+  /** The path of the matched key (RowKey.path), never only the prefix its row's keys share. */
   path: string;
   address: string;
+  /** The title of the row's group that holds the match, such as a masternode's "Owner key". */
+  role?: string;
 }
 
 /** Refuses a search range that the adapter cannot derive. */
@@ -74,6 +84,45 @@ export function rowFields(row: DerivationResult["rows"][number]): ResultField[] 
     ...row.basic,
     ...row.advanced,
     ...(row.groups ?? []).flatMap((group) => [...group.basic, ...group.advanced]),
+  ];
+}
+
+/**
+ * One key of a derived row: the row's own fields, or one of its groups, which hold the several keys
+ * of one index of some types (a masternode's owner, voting, operator and Platform node keys, the
+ * funding keys of one funding index, an identity's keys).
+ */
+export interface RowKey {
+  /** The group's title, such as "Owner key"; undefined for the row's own fields. */
+  readonly role?: string;
+  /** Where the key is derived: the group's own path, or the row's. */
+  readonly path: string;
+  /** The fields that Basic mode shows. */
+  readonly basic: readonly ResultField[];
+  /** Every field, the Basic ones first. */
+  readonly fields: readonly ResultField[];
+}
+
+/**
+ * The derivation path of a row's group, which the group names in its field `<group key>Path`, as
+ * every searched type with groups does (the Dash masternode, identity and identity funding keys);
+ * the row's own path is only the prefix that its groups share.
+ */
+function groupPath(group: ResultFieldGroup): string {
+  const key = `${group.key}Path`;
+  return defined([...group.basic, ...group.advanced].find((field) => field.key === key)).value;
+}
+
+/** The keys of `row`: its own fields, then each of its groups in order. */
+export function rowKeys(row: DerivedRow): RowKey[] {
+  return [
+    { path: row.path, basic: row.basic, fields: [...row.basic, ...row.advanced] },
+    ...(row.groups ?? []).map((group) => ({
+      role: group.title,
+      path: groupPath(group),
+      basic: group.basic,
+      fields: [...group.basic, ...group.advanced],
+    })),
   ];
 }
 
@@ -147,6 +196,22 @@ export function matchedTargetField(
       ? sameAddress(adapter, value, address)
       : value.toLowerCase() === address.toLowerCase();
   });
+}
+
+/**
+ * The first of `keys` (rowKeys) with a field that holds `target`, by matchedTargetField, and that
+ * field; undefined when no key holds it.
+ */
+export function matchedRowKey(
+  adapter: Pick<RuntimeCoinAdapter, "addressesEqual" | "fieldRoles">,
+  keys: readonly RowKey[],
+  target: ResultTarget,
+): { readonly key: RowKey; readonly field: ResultField } | undefined {
+  for (const key of keys) {
+    const field = matchedTargetField(adapter, key.fields, target);
+    if (field !== undefined) return { key, field };
+  }
+  return undefined;
 }
 
 /**
@@ -252,13 +317,19 @@ export async function findDerivedAddresses(
   if (remaining.size === 0) return matches;
   await visitDerivedRows(adapter, baseInput, start, count, signal, (rows) => {
     for (const row of rows) {
-      const fields = rowFields(row);
+      const keys = rowKeys(row);
       for (const [id, request] of remaining) {
-        const matched = matchedTargetField(adapter, fields, request);
-        if (matched !== undefined) {
-          matches.push({ id, index: row.index, path: row.path, address: matched.value });
-          remaining.delete(id);
-        }
+        const matched = matchedRowKey(adapter, keys, request);
+        if (matched === undefined) continue;
+        const { key, field } = matched;
+        matches.push({
+          id,
+          index: row.index,
+          path: key.path,
+          address: field.value,
+          ...(key.role === undefined ? {} : { role: key.role }),
+        });
+        remaining.delete(id);
       }
     }
     return remaining.size === 0;

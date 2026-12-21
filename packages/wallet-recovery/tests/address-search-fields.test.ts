@@ -36,7 +36,15 @@ const identityAdapter = {
                 secret: false,
               },
             ],
-            advanced: [],
+            // Every group names its own path, as identity.ts writes it.
+            advanced: [
+              {
+                key: "key0Path",
+                label: "DIP13 derivation path",
+                value: `m/9/${start}/0`,
+                secret: false,
+              },
+            ],
           },
         ],
       },
@@ -53,6 +61,8 @@ describe("wallet matcher public-field targets", () => {
       7,
       1,
     );
-    expect(matches).toEqual([{ id: "identity-1", index: 7, path: "m/9/7", address: identityHash }]);
+    expect(matches).toEqual([
+      { id: "identity-1", index: 7, path: "m/9/7/0", address: identityHash, role: "MASTER key" },
+    ]);
   });
 });
