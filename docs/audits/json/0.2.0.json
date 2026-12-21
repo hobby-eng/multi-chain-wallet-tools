@@ -23068,1016 +23068,1177 @@
     {
       "id": "AUD-040-FUN001",
       "severity": "high",
-      "status": "open",
+      "status": "fixed",
       "title": "SeedQR restores a different wallet from the same digits in a mixed-mode QR",
       "foundIn": {
         "auditId": "AUD-040",
         "commit": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "d399f54b372e45505968d08836dd201d15a42aa2"
+      ],
       "verificationCommit": null,
-      "evidence": "page-chromium.log and cross-firefox.log, both editions plus regressions.log and seedqr.py"
+      "evidence": "A QR's whole text is read first; bytes are Compact only as the whole payload; mixed segments are refused. AUD-040 wallet.mjs: numeric, compact and mixed images restore the zero phrase in Chromium and Firefox, both editions"
     },
     {
       "id": "AUD-040-UI001",
       "severity": "high",
-      "status": "open",
+      "status": "fixed",
       "title": "Dash labels revealed operator and Platform private keys as public keys",
       "foundIn": {
         "auditId": "AUD-040",
         "commit": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "6c862fe1182165343b4b36cdc6d510d138a5d650"
+      ],
       "verificationCommit": null,
-      "evidence": "page-chromium.log and cross-firefox.log, both editions"
+      "evidence": "Columns stand for one label and disclosure class; a masternode row has three key tables. wallet.mjs headings match every role in both engines and editions"
     },
     {
       "id": "AUD-040-API001",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "Saving a BIP85 child cosigner key downloads the main wallet key",
       "foundIn": {
         "auditId": "AUD-040",
         "commit": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "5c5dc11679e0855f2f2638d44908cca39a3cbeef"
+      ],
       "verificationCommit": null,
-      "evidence": "page-chromium.log and cross-firefox.log, both editions"
+      "evidence": "Save carries the result that drew it; page actions answer only #results. wallet.mjs childSave downloads the child key, not the parent, in both engines and editions"
     },
     {
       "id": "AUD-040-FUN002",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "BIP85 shares row selection between receive and change branches",
       "foundIn": {
         "auditId": "AUD-040",
         "commit": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "ff87c4d3028d64e6c43652c335fa2c7fe1a067bd"
+      ],
       "verificationCommit": null,
-      "evidence": "branches.log, Dash Community Chromium at 390 × 844"
+      "evidence": "The child wallet uses DerivationResults per branch, CoinJoin included. branches.mjs: receive and change keep their own selection"
     },
     {
       "id": "AUD-040-FUN003",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "The multisig form offers 1,000 results but the worker rejects 51",
       "foundIn": {
         "auditId": "AUD-040",
         "commit": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "1f92aab66425d8468e2a3f6b638e28763f0aadfb"
+      ],
       "verificationCommit": null,
-      "evidence": "page-chromium.log and cross-firefox.log, both editions"
+      "evidence": "Batches of 50 with progress and Cancel; the 51st and 1,000th addresses match an independent derivation. wallet.mjs builds 50, 51 and 1,000 in both engines"
     },
     {
       "id": "AUD-040-FUN004",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "A Dash masternode address match reports only the shared path prefix",
       "foundIn": {
         "auditId": "AUD-040",
         "commit": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "8e7fac6eabb9f36f4a1966b9d0372657f8903f5e"
+      ],
       "verificationCommit": null,
-      "evidence": "page-chromium.log and cross-firefox.log, both editions"
+      "evidence": "The search reports the matched key's path and role (Owner key at m/9'/5'/3'/2'/0) in both engines and editions"
     },
     {
       "id": "AUD-040-UI002",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "Wallet Matcher gives seven different Dash funding keys the same label",
       "foundIn": {
         "auditId": "AUD-040",
         "commit": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "f34173c69c7df8c82f50d0b2733c955bd20ab712"
+      ],
       "verificationCommit": null,
-      "evidence": "matched.log, Multi-Chain Chromium"
+      "evidence": "Simple mode shows the matched key alone; fields and TSV columns carry the role. matched.mjs: one label, one key"
     },
     {
       "id": "AUD-040-FUN005",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "Unlocking two unrelated protected envelopes silently selects the first",
       "foundIn": {
         "auditId": "AUD-040",
         "commit": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "6a05a78bef9601d8bd31d2735812a406f76ba8e6",
+        "e4f2a0178644dd2ade41436354eb4595a48b30e1"
+      ],
       "verificationCommit": null,
-      "evidence": "cross-firefox.log, both editions"
+      "evidence": "Records of two envelopes are refused in either order (wallet.mjs envelope 0,1 and 1,0); the Codex32 variant refuses a surplus share of another set (BIP93 vectors)"
     },
     {
       "id": "AUD-040-UI003",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "A hidden invalid BIP85 index blocks the main Derive button",
       "foundIn": {
         "auditId": "AUD-040",
         "commit": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "2058608318b07b37d1fc6c2d5bd240e26c407015",
+        "5457850c79f07288282812a1a3c6e5f644c9e981"
+      ],
       "verificationCommit": null,
-      "evidence": "branches.log, Dash Community Chromium"
+      "evidence": "Child seeds fields have their own form; hidden Silent Payments and branch fields are disabled. branches.mjs: the main Derive submits with an invalid hidden index"
     },
     {
       "id": "AUD-040-UI004",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "The MuSig2 summary puts the branch on each cosigner",
       "foundIn": {
         "auditId": "AUD-040",
         "commit": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "756eba3550efc2f9d3b924b83b4da9cebeeb4aaf"
+      ],
       "verificationCommit": null,
-      "evidence": "matched.log, Multi-Chain Chromium and BIP390"
+      "evidence": "The path line reads musig(the cosigners' account keys)/0/i (matched.mjs)"
     },
     {
       "id": "AUD-040-FUN006",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "Known-address search rounds an explicitly fractional count",
       "foundIn": {
         "auditId": "AUD-040",
         "commit": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "5257f19c4013681c6c742fcd08ebc7cf663df5fb",
+        "f1baedb768050da7e0f7e149ffb02616034a7276"
+      ],
       "verificationCommit": null,
-      "evidence": "page-chromium.log and cross-firefox.log, both editions plus regressions.log, related to AUD-038-FUN002"
+      "evidence": "Both search boundaries and the MnemoCode evidence fields use IntegerInput.wholeNumber; wallet.mjs refuses 1.0000000000000000001"
     },
     {
       "id": "AUD-040-API002",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "The Dash WASM initialization type advertises an obsolete raw interface",
       "foundIn": {
         "auditId": "AUD-040",
         "commit": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "0b431ef474c8860e98a7e6d1d0120f77b8c827ad"
+      ],
       "verificationCommit": null,
-      "evidence": "abi.log and dash-wasm.log"
+      "evidence": "Canonical rebuild; tooling/wasm-declarations.test.mjs matches every module's declarations to its binary exports. AUD-040 abi.mjs miscounts Prettier's trailing commas and wasm-bindgen's runtime globals"
     },
     {
       "id": "AUD-040-API003",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "The launcher sends a response body on HEAD errors",
       "foundIn": {
         "auditId": "AUD-040",
         "commit": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "20bfb05f89881dece0592bf4f778fb91ac23244d"
+      ],
       "verificationCommit": null,
-      "evidence": "head.log, native.rs and RFC 9110 section 9.3.2"
+      "evidence": "HEAD gets GET's head without a body for 200, 403, 404 and 400 (launcher tests)"
     },
     {
       "id": "AUD-040-DOC001",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "The Deriver README promises multiline passphrase preservation",
       "foundIn": {
         "auditId": "AUD-040",
         "commit": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "0459d19d1ab3e8eab85269375f3c5fcf0456cb42"
+      ],
       "verificationCommit": null,
-      "evidence": "unit.log and HTML password input rules"
+      "evidence": "README states the one-line field and the handoff refusal"
     },
     {
       "id": "AUD-040-DOC002",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "The TON README attributes the displayed W5 address to Telegram’s own wallet",
       "foundIn": {
         "auditId": "AUD-040",
         "commit": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "0459d19d1ab3e8eab85269375f3c5fcf0456cb42"
+      ],
       "verificationCommit": null,
-      "evidence": "Static comparison of the public capability claims"
+      "evidence": "README names WalletTg as Telegram's contract, which the tab does not derive"
     },
     {
       "id": "AUD-040-DOC003",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "SLIP-39 help describes the default quorum as a universal guarantee",
       "foundIn": {
         "auditId": "AUD-040",
         "commit": "c42c3f41f7d6303c5c238c45aec04dd44b21707d"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "02df1880a5f1c3c710bd977b1f6bc4ebd1457a32"
+      ],
       "verificationCommit": null,
-      "evidence": "Static comparison of accepted thresholds and group processing"
+      "evidence": "Help states the k-of-n rule with 1-of-1, 2-of-2 and multigroup sets, and incomplete surplus groups"
     },
     {
       "id": "AUD-041-FUN001",
       "severity": "high",
-      "status": "open",
+      "status": "fixed",
       "title": "A multipath multisig reports distinct keys on a branch with the same child twice",
       "foundIn": {
         "auditId": "AUD-041",
         "commit": "4cfaef8785c0a54e2487c741a9085d230517ae21"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "13d77b9924151729772179d741073a067adb708e",
+        "9703d31332419678219e88653480796c6cd40cb0"
+      ],
       "verificationCommit": null,
-      "evidence": "fields-chromium.log and fields-firefox.log"
+      "evidence": "Uniqueness and the Miniscript analysis read the keys each branch derives; a Repeated public key row; staged recovery refuses a key repeated on branch 1. fields.mjs passes in Chromium and Firefox"
     },
     {
       "id": "AUD-041-API001",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "Litecoin Core refuses the advertised P2WSH wallet imports with 16–20 keys",
       "foundIn": {
         "auditId": "AUD-041",
         "commit": "4cfaef8785c0a54e2487c741a9085d230517ae21"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "4fff330423ea071f08602b61529f9de8ce15539c"
+      ],
       "verificationCommit": null,
-      "evidence": "imports-litecoin.log, boundary-litecoin.log, mature-litecoin.log"
+      "evidence": "Litecoin's legacy watch-only import is withheld above 15 keys with the reason; boundary rows offer JSON at 15 keys and none at 16 to 20"
     },
     {
       "id": "AUD-041-FUN002",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "Bitcoin Cash input verification describes a nested SegWit spend",
       "foundIn": {
         "auditId": "AUD-041",
         "commit": "4cfaef8785c0a54e2487c741a9085d230517ae21"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "bc97e39fdca305a03f906b1545648c7d04023009",
+        "1c8c4576dd9149c0c3e7e2acc79cd26a0aa1aff1"
+      ],
       "verificationCommit": null,
-      "evidence": "fields-chromium.log and fields-firefox.log"
+      "evidence": "Coins without SegWit describe a witness-program-shaped redeemScript as ordinary Script; BCH Node valid[3] and valid[4] and Core valid[3] tested; fields.mjs selected chain wording passes"
     },
     {
       "id": "AUD-041-FUN003",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "Custom Tapscript refuses a valid pkh leaf",
       "foundIn": {
         "auditId": "AUD-041",
         "commit": "4cfaef8785c0a54e2487c741a9085d230517ae21"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "f8a7b4186e057e5c1986041a97124802c9dfef1b"
+      ],
       "verificationCommit": null,
-      "evidence": "fields-chromium.log, fields-firefox.log, boundary-bitcoin.log"
+      "evidence": "pk and pkh leaves give Bitcoin Core 32.1's addresses; existing invalid-leaf refusals unchanged"
     },
     {
       "id": "AUD-041-BLD001",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "A descriptor-only build offers Dogecoin without a usable decoding operation",
       "foundIn": {
         "auditId": "AUD-041",
         "commit": "4cfaef8785c0a54e2487c741a9085d230517ae21"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "820bcc09f3278558f560b3679c1b57c871798d09"
+      ],
       "verificationCommit": null,
-      "evidence": "selective.log and fields logs in both browsers"
+      "evidence": "The decoder offers only coins its decoders serve; a build naming a coin no feature serves is refused with the reason"
     },
     {
       "id": "AUD-041-UI001",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "The spending summary loses the grouping of AND and OR",
       "foundIn": {
         "auditId": "AUD-041",
         "commit": "4cfaef8785c0a54e2487c741a9085d230517ae21"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "1e17975ba015e58e13e415045bdcc3da347dbbd2"
+      ],
       "verificationCommit": null,
-      "evidence": "fields-chromium.log and fields-firefox.log"
+      "evidence": "Nested clauses are parenthesized in text and cards; both policies and their reversed alternatives tested"
     },
     {
       "id": "AUD-041-UI002",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "A changed wildcard index leaves the previous decoded result visible until blur",
       "foundIn": {
         "auditId": "AUD-041",
         "commit": "4cfaef8785c0a54e2487c741a9085d230517ae21"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "e0ba3c321656c8aa9f4e3e1517c67d83ff940856"
+      ],
       "verificationCommit": null,
-      "evidence": "fields-chromium.log and fields-firefox.log"
+      "evidence": "Network, role, branch and index retire the result on input; typing, clearing, pasting and spinners tested"
     },
     {
       "id": "AUD-041-UI003",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "Finalized inputs still say the signer will choose a sighash",
       "foundIn": {
         "auditId": "AUD-041",
         "commit": "4cfaef8785c0a54e2487c741a9085d230517ae21"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "5277c079f1e02883ce7d72035c5313e454acca14"
+      ],
       "verificationCommit": null,
-      "evidence": "fields-chromium.log and fields-firefox.log"
+      "evidence": "Finalized inputs say no separate sighash field; unsigned, partly signed, mixed and finalized vectors tested"
     },
     {
       "id": "AUD-041-UI004",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "A relative lock appears as after in the policy expression",
       "foundIn": {
         "auditId": "AUD-041",
         "commit": "4cfaef8785c0a54e2487c741a9085d230517ae21"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "6104c0ecb4274413b57ff3d4d0e171282a827e2f"
+      ],
       "verificationCommit": null,
-      "evidence": "fields logs and policies-bitcoin.json, mature-bitcoin.log"
+      "evidence": "after(block height …), after(Unix time …), older(… blocks) and older(… seconds); 511, 512 and 513 s boundaries tested"
     },
     {
       "id": "AUD-041-UI005",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "Decaying Taproot says multi_a for a thresh policy",
       "foundIn": {
         "auditId": "AUD-041",
         "commit": "4cfaef8785c0a54e2487c741a9085d230517ae21"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "a604f4919c718f3931066f7bfaa3abe328ddeae8"
+      ],
       "verificationCommit": null,
-      "evidence": "fields-chromium.log and fields-firefox.log"
+      "evidence": "Key-order wording follows the compiled family: multi(), multi_a() or thresh()"
     },
     {
       "id": "AUD-041-UI006",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "The MuSig2 aggregate derivation label leaves both branches in a resolved path",
       "foundIn": {
         "auditId": "AUD-041",
         "commit": "4cfaef8785c0a54e2487c741a9085d230517ae21"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "2b2148904fa5d8e1adbae050a3ca05b6a7341704"
+      ],
       "verificationCommit": null,
-      "evidence": "fields-chromium.log and fields-firefox.log"
+      "evidence": "Derivation rows name /1/7; a separate template row keeps /<0;1>/*"
     },
     {
       "id": "AUD-041-UI007",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "rawtr omits output details shown for the same raw witness script",
       "foundIn": {
         "auditId": "AUD-041",
         "commit": "4cfaef8785c0a54e2487c741a9085d230517ae21"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "bfed825893ee8b3d9227d0db1f0b41d10a5fefce"
+      ],
       "verificationCommit": null,
-      "evidence": "fields-chromium.log and fields-firefox.log"
+      "evidence": "tr() and rawtr() show the classifier rows of raw(5120K)"
     },
     {
       "id": "AUD-041-UI008",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "Malformed Script loses the specific decoding error",
       "foundIn": {
         "auditId": "AUD-041",
         "commit": "4cfaef8785c0a54e2487c741a9085d230517ae21"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "78f7cffecdb2dee969998ff097225756052af82e"
+      ],
       "verificationCommit": null,
-      "evidence": "fields-chromium.log and fields-firefox.log"
+      "evidence": "Truncated pushes of every width, empty, non-hex and odd-length input give the parser's reason"
     },
     {
       "id": "AUD-041-UI009",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "Change-only wallets allow an empty Receive panel and an enabled copy action",
       "foundIn": {
         "auditId": "AUD-041",
         "commit": "4cfaef8785c0a54e2487c741a9085d230517ae21"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "3f003e6c372c1273f913397dffa48a6dbf7e2cfc"
+      ],
       "verificationCommit": null,
-      "evidence": "display-chromium.log, fields logs and the selection code"
+      "evidence": "Change-only wallets show no branch tabs; Copy follows the rows in view"
     },
     {
       "id": "AUD-041-FUN004",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "Wallet range parsing rounds fractional text to a valid index",
       "foundIn": {
         "auditId": "AUD-041",
         "commit": "4cfaef8785c0a54e2487c741a9085d230517ae21"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "fe168e95bf71e24faef7f8b7caba35080cef799f"
+      ],
       "verificationCommit": null,
-      "evidence": "fields-chromium.log and fields-firefox.log"
+      "evidence": "Range, threshold and lock fields use IntegerInput.wholeNumber; blanks are refused; numeric.mjs refuses 1.0000000000000000001 and a blank"
     },
     {
       "id": "AUD-041-UI010",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "MuSig2 offers Copy for an empty script field",
       "foundIn": {
         "auditId": "AUD-041",
         "commit": "4cfaef8785c0a54e2487c741a9085d230517ae21"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "850131316f9cd5838838c5b2be54d7f91e3aa8be"
+      ],
       "verificationCommit": null,
-      "evidence": "fields-chromium.log and fields-firefox.log"
+      "evidence": "MuSig2 hides the script row and disables its Copy; an empty copy is refused; fields.mjs empty script copy passes"
     },
     {
       "id": "AUD-041-DOC001",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "BIP370 help promises individual explanations for modifiable bits",
       "foundIn": {
         "auditId": "AUD-041",
         "commit": "4cfaef8785c0a54e2487c741a9085d230517ae21"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "62d83db9ce516c920ab771e2ffad235fcf187b70"
+      ],
       "verificationCommit": null,
-      "evidence": "fields-chromium.log and fields-firefox.log"
+      "evidence": "Inputs modifiable, outputs modifiable and Has SIGHASH_SINGLE read flag by flag; BIP370 vectors tested"
     },
     {
       "id": "AUD-041-DOC002",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "Help describes timing and size rows absent on non-witness profiles",
       "foundIn": {
         "auditId": "AUD-041",
         "commit": "4cfaef8785c0a54e2487c741a9085d230517ae21"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "0405438c70e5fa829f52403620d35889b22fbf66"
+      ],
       "verificationCommit": null,
-      "evidence": "fields-chromium.log and fields-firefox.log"
+      "evidence": "Help states byte and vB rates and the rows each network shows"
     },
     {
       "id": "AUD-041-DOC003",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "The overview restricts lock and recovery presets to Bitcoin",
       "foundIn": {
         "auditId": "AUD-041",
         "commit": "4cfaef8785c0a54e2487c741a9085d230517ae21"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "630c2a86af031a55bc93eb171a6095e9b0489405"
+      ],
       "verificationCommit": null,
-      "evidence": "matrix.log and mature-dash.log"
+      "evidence": "Both READMEs name the wrappers per network"
     },
     {
       "id": "AUD-041-DOC004",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "Dash policy import guidance generalizes descriptor support and omits rescan settings",
       "foundIn": {
         "auditId": "AUD-041",
         "commit": "4cfaef8785c0a54e2487c741a9085d230517ae21"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "f1847a58236808fe46f818af039dc213cc3e37cb"
+      ],
       "verificationCommit": null,
-      "evidence": "Static comparison, multisig-wallets.test.ts 17–52 and policy-presets.test.ts 384–405 in unit.log"
+      "evidence": "Help separates the full descriptor, importmulti and address-only imports and their rescans"
     },
     {
       "id": "AUD-041-DOC005",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "The Taproot example puts one leaf inside branch braces",
       "foundIn": {
         "auditId": "AUD-041",
         "commit": "4cfaef8785c0a54e2487c741a9085d230517ae21"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "b0a2af5b21941924cb66d329eeca81c01daeb9a8"
+      ],
       "verificationCommit": null,
-      "evidence": "Static syntax comparison and descriptor-policy.test.ts in unit.log"
+      "evidence": "The single-leaf example has no branch braces"
     },
     {
       "id": "AUD-042-FUN001",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "Scanner drops a known Orchard balance when history adds an outgoing record",
       "foundIn": {
         "auditId": "AUD-042",
         "commit": "a2c35ee9bee5862a91665155071f1cf825b7aba2"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "8b563e15ff95f752431a3ede310f24803c2f9dba"
+      ],
       "verificationCommit": null,
-      "evidence": "adapters-final.log and shielded-presentation.test.ts"
+      "evidence": "A complete full-key outgoing-only note reads 0 DASH · outgoing from this account; the 1 DASH balance holds with history on and off; unknown controls stay unknown"
     },
     {
       "id": "AUD-042-FUN002",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "Pending Dash rows can hide confirmed transactions behind a complete label",
       "foundIn": {
         "auditId": "AUD-042",
         "commit": "a2c35ee9bee5862a91665155071f1cf825b7aba2"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "bb286a254a36c1e73465dbd7daadd66d34994df5"
+      ],
       "verificationCommit": null,
-      "evidence": "viewer-chromium.log and viewer-firefox.log for pending-only, history-probes.log for 150 and 200, and the completeness comparison in the renderer"
+      "evidence": "150 confirmed plus one pending shows one omission at 150 and all at 200; pending-only reads 1 of 1"
     },
     {
       "id": "AUD-042-FUN003",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "One-sided Orchard views describe possible change as external transfers",
       "foundIn": {
         "auditId": "AUD-042",
         "commit": "a2c35ee9bee5862a91665155071f1cf825b7aba2"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "ddfe44bd17496d5f2dcf9911b33d144fe04da299"
+      ],
       "verificationCommit": null,
-      "evidence": "readers-replay.log, Static trace and packages/dash-shielded-wasm/rust/src/scan.rs 593–637"
+      "evidence": "IVK and OVK show visible totals with external and self/change unknown in both tools and exports; full-key accounting unchanged"
     },
     {
       "id": "AUD-042-FUN004",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "A failed parent can contribute internal value to EVM history",
       "foundIn": {
         "auditId": "AUD-042",
         "commit": "a2c35ee9bee5862a91665155071f1cf825b7aba2"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "3629245eac1fccecfcb935aa84683fe8326b5800"
+      ],
       "verificationCommit": null,
-      "evidence": "adapters-final.log and apps/discovery-scanner/tests/history.test.ts 223–249"
+      "evidence": "A failed parent gives 0 transferred and fee 3 for ETH and ETC; unknown parent status gives partial history with its reason"
     },
     {
       "id": "AUD-042-FUN005",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "Cardano accepts an empty history beside nonzero transfer totals",
       "foundIn": {
         "auditId": "AUD-042",
         "commit": "a2c35ee9bee5862a91665155071f1cf825b7aba2"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "ea8dfee69187a64a00a8b5535f3c27e0c5257210"
+      ],
       "verificationCommit": null,
-      "evidence": "readers-replay.log, Static branch trace against packages/public-data-providers/tests/fixtures/blockfrost/address-total.json"
+      "evidence": "Zero count beside nonzero totals or an asset-only balance is refused; unused and unseen addresses stay empty"
     },
     {
       "id": "AUD-042-FUN006",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "Custom branches do not count toward large-scan confirmation",
       "foundIn": {
         "auditId": "AUD-042",
         "commit": "a2c35ee9bee5862a91665155071f1cf825b7aba2"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "7a4ebe8fbc66bf0f0f999658ef969e5a3bff01a2"
+      ],
       "verificationCommit": null,
-      "evidence": "adapters-final.log, custom-range.test.ts 130–157, scan-estimate.test.ts 160–166"
+      "evidence": "Accounts 7–999 add 20,853 address checks; the warning at 999, 1,000 and 1,001 lookups"
     },
     {
       "id": "AUD-042-FUN007",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "Deleted Hedera accounts can retain an earlier balance",
       "foundIn": {
         "auditId": "AUD-042",
         "commit": "a2c35ee9bee5862a91665155071f1cf825b7aba2"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "323cb55d13f5087f2cbe765691bd50f85f4ac49d"
+      ],
       "verificationCommit": null,
-      "evidence": "readers-replay.log, Static merge trace with account-coin-readers-hedera.test.ts 171–196"
+      "evidence": "Conflicting reads of one account refuse the lookup for HBAR and USDC; identical duplicates count once; a deleted account holds no funds"
     },
     {
       "id": "AUD-042-FUN008",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "Hedera token history silently skips incomplete transfer records",
       "foundIn": {
         "auditId": "AUD-042",
         "commit": "a2c35ee9bee5862a91665155071f1cf825b7aba2"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "d71a1bf480e345cd468c8b4c27b87ea6d38b67ed"
+      ],
       "verificationCommit": null,
-      "evidence": "readers-replay.log, Static path with token-service.test.ts 529–559"
+      "evidence": "Missing result or transfer array is refused; failed and empty-array controls stay complete"
     },
     {
       "id": "AUD-042-FUN009",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "A partial Bitcoin history can report less than the pages already read",
       "foundIn": {
         "auditId": "AUD-042",
         "commit": "a2c35ee9bee5862a91665155071f1cf825b7aba2"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "5b87e7d434406c8b6527424b1ca7018087b4cdab"
+      ],
       "verificationCommit": null,
-      "evidence": "adapters-final.log and history.test.ts 94–108"
+      "evidence": "Partial history fits its lifetime bounds per side; complete history must equal them; fallback to the next endpoint"
     },
     {
       "id": "AUD-042-FUN010",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "Dash Platform labels missing direction as outgoing",
       "foundIn": {
         "auditId": "AUD-042",
         "commit": "a2c35ee9bee5862a91665155071f1cf825b7aba2"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "ed146ea67f6416e2f300d2d11073d4ca014c6ca9"
+      ],
       "verificationCommit": null,
-      "evidence": "history-probes.log and renderer trace with platform-address-history.test.ts 150–156, 171 and 201–205"
+      "evidence": "Absent, null and non-boolean directions are refused"
     },
     {
       "id": "AUD-042-API001",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "Cancelling one Dash component discards other completed sections of that seed",
       "foundIn": {
         "auditId": "AUD-042",
         "commit": "a2c35ee9bee5862a91665155071f1cf825b7aba2"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "733654f077f7f1bdfabcef47183effd7c339b2fa"
+      ],
       "verificationCommit": null,
-      "evidence": "readers-replay.log, Static trace, Scanner README line 43 and exact-public-key.test.ts 159–228"
+      "evidence": "Real cancellation keeps finished sections in both completion orders; failures stay failed"
     },
     {
       "id": "AUD-042-API002",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "Cancel leaves an intermediate Orchard export available in Single",
       "foundIn": {
         "auditId": "AUD-042",
         "commit": "a2c35ee9bee5862a91665155071f1cf825b7aba2"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "7a4f88c498738de92cf590e4c90b2e21904f78ca"
+      ],
       "verificationCommit": null,
-      "evidence": "Static lifecycle trace, controller.test.ts 107–156 and docs/HELP.md 2793"
+      "evidence": "A cancelled or failed Orchard scan offers no export; a rerun offers it once"
     },
     {
       "id": "AUD-042-API003",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "History cancellation can omit balance units from completed rows",
       "foundIn": {
         "auditId": "AUD-042",
         "commit": "a2c35ee9bee5862a91665155071f1cf825b7aba2"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "733654f077f7f1bdfabcef47183effd7c339b2fa"
+      ],
       "verificationCommit": null,
-      "evidence": "Static trace against history.test.ts 485–523"
+      "evidence": "Missing units are filled from the section's amountUnit; JSON, CSV and XLSX carry duffs and credits"
     },
     {
       "id": "AUD-042-API009",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "The visible Dash batch result and the saved Bitcoin report can disagree",
       "foundIn": {
         "auditId": "AUD-042",
         "commit": "a2c35ee9bee5862a91665155071f1cf825b7aba2"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "fc2ccc4d8afccd889c89fb6fa8283890a2617e5d"
+      ],
       "verificationCommit": null,
-      "evidence": "viewer-chromium.log and viewer-firefox.log with intercepted provider data"
+      "evidence": "One reset clears results, selection, export and diagnostics on a coin, network or mode change, a lookup start and Clear all"
     },
     {
       "id": "AUD-042-UI009",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "Changing an external network can retain the previous result",
       "foundIn": {
         "auditId": "AUD-042",
         "commit": "a2c35ee9bee5862a91665155071f1cf825b7aba2"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "fc2ccc4d8afccd889c89fb6fa8283890a2617e5d"
+      ],
       "verificationCommit": null,
-      "evidence": "viewer-firefox.log and viewer-replay-chromium.log, BTC mainnet retained under testnet, and static rendering trace"
+      "evidence": "A network switch both ways leaves no previous ledger, amounts or downloads, Dash included"
     },
     {
       "id": "AUD-042-FUN011",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "Identity movement grouping depends on the letter case of the transaction hash",
       "foundIn": {
         "auditId": "AUD-042",
         "commit": "a2c35ee9bee5862a91665155071f1cf825b7aba2"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "f2e48e28300e052e476e645c2750c7cdadb26ede"
+      ],
       "verificationCommit": null,
-      "evidence": "Static trace with platform-identity-history.test.ts 90 and identity-pagination.test.ts 3–15"
+      "evidence": "Mixed-case legs across pages group into one transaction; a case-variant repeat is refused"
     },
     {
       "id": "AUD-042-API004",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "A mixed batch may start an Identity connection after Cancel",
       "foundIn": {
         "auditId": "AUD-042",
         "commit": "a2c35ee9bee5862a91665155071f1cf825b7aba2"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "29563786006e95d2e1b64260e628acc152cdae86"
+      ],
       "verificationCommit": null,
-      "evidence": "Static flow with controller.test.ts 613–653 and 712–719"
+      "evidence": "Cancel during delayed Platform startup opens no Identity connection"
     },
     {
       "id": "AUD-042-API005",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "Batch spreadsheet query labels shorten Dash transaction identifiers",
       "foundIn": {
         "auditId": "AUD-042",
         "commit": "a2c35ee9bee5862a91665155071f1cf825b7aba2"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "7189ae95b25cc67e0e8558b95099abab1cce655d"
+      ],
       "verificationCommit": null,
-      "evidence": "Static path and docs/EXPORT_SCHEMA.md 3 and 26"
+      "evidence": "CSV, XLSX and JSON carry full validated labels; Orchard keeps numbered captions"
     },
     {
       "id": "AUD-042-API006",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "Bitcoin descriptors lose the encoded network during automatic selection",
       "foundIn": {
         "auditId": "AUD-042",
         "commit": "a2c35ee9bee5862a91665155071f1cf825b7aba2"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "05321b4c4ee35a803289544ad068b35ca251e05d"
+      ],
       "verificationCommit": null,
-      "evidence": "Static path, watch-only.test.ts 66–94 and Scanner README line 60"
+      "evidence": "Each target's encoded network wins, wrapped descriptors included; unencoded inputs follow the selector"
     },
     {
       "id": "AUD-042-UI001",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "Hidden custom path settings can still block a scan",
       "foundIn": {
         "auditId": "AUD-042",
         "commit": "a2c35ee9bee5862a91665155071f1cf825b7aba2"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "7a4ebe8fbc66bf0f0f999658ef969e5a3bff01a2"
+      ],
       "verificationCommit": null,
-      "evidence": "Static comparison with controller-sources.test.ts 403–419"
+      "evidence": "Disabled and inapplicable custom settings are not read; an enabled invalid count fails with its reason"
     },
     {
       "id": "AUD-042-UI002",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "CoinJoin preview shows account zero for other accounts",
       "foundIn": {
         "auditId": "AUD-042",
         "commit": "a2c35ee9bee5862a91665155071f1cf825b7aba2"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "b51607510b1e157a2e0956a1bd68548c62d0fa37"
+      ],
       "verificationCommit": null,
-      "evidence": "Static source and core-recovery-scan.test.ts 238–239"
+      "evidence": "The CoinJoin preview at account 7 matches the exported paths on both networks; no Dash code in non-Dash builds"
     },
     {
       "id": "AUD-042-UI003",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "Non-Dash scans use a Dash Core progress label",
       "foundIn": {
         "auditId": "AUD-042",
         "commit": "a2c35ee9bee5862a91665155071f1cf825b7aba2"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "cf136d7e1a749793d0aef7137db8c84d2510f68b"
+      ],
       "verificationCommit": null,
-      "evidence": "Static progress mapping"
+      "evidence": "Progress rows name each coin's own section"
     },
     {
       "id": "AUD-042-UI004",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "Advanced type resets when the network or input mode changes",
       "foundIn": {
         "auditId": "AUD-042",
         "commit": "a2c35ee9bee5862a91665155071f1cf825b7aba2"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "2927fc2f43b5518d0f7ec50865449e64f9057984"
+      ],
       "verificationCommit": null,
-      "evidence": "Browser mode transitions and static reconfiguration trace"
+      "evidence": "The explicit type survives Single/Batch and network changes"
     },
     {
       "id": "AUD-042-UI005",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "The external address batch ignores its concurrency selector",
       "foundIn": {
         "auditId": "AUD-042",
         "commit": "a2c35ee9bee5862a91665155071f1cf825b7aba2"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "0e9bd22ecc36462290abbe0cf4bace0dd1884624"
+      ],
       "verificationCommit": null,
-      "evidence": "Static flow and multichain-lifecycle.test.ts 304–329"
+      "evidence": "At limits 1 and 5 the outstanding work follows the setting; a failed middle row stays in order as unknown"
     },
     {
       "id": "AUD-042-UI006",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "External provider diagnostics retain unrelated state",
       "foundIn": {
         "auditId": "AUD-042",
         "commit": "a2c35ee9bee5862a91665155071f1cf825b7aba2"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "fc2ccc4d8afccd889c89fb6fa8283890a2617e5d"
+      ],
       "verificationCommit": null,
-      "evidence": "Static diagnostic comparison against view.ts 133–149 and 182–187"
+      "evidence": "Diagnostics restart with each lookup; unmeasured counts read Not measured"
     },
     {
       "id": "AUD-042-UI007",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "Dash confirmation labels conflict when confirmation count is unknown",
       "foundIn": {
         "auditId": "AUD-042",
         "commit": "a2c35ee9bee5862a91665155071f1cf825b7aba2"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "3f02bb4bd7c2c46474edfbfbb858c24617d68abb"
+      ],
       "verificationCommit": null,
-      "evidence": "Static renderer comparison against activity-state-export.test.ts 132–186"
+      "evidence": "One formatter for null and zero counts, heights and locks across ledger, detail and export"
     },
     {
       "id": "AUD-042-FUN012",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "A zero-balance Dash Identity is shown with history disabled",
       "foundIn": {
         "auditId": "AUD-042",
         "commit": "a2c35ee9bee5862a91665155071f1cf825b7aba2"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "36a8821c8785df6f33bb81012a7e7e16a728bdc2"
+      ],
       "verificationCommit": null,
-      "evidence": "Static trace against docs/HELP.md 2595 and watch-only.test.ts 294–324"
+      "evidence": "Zero-balance Identities count for the gap, then follow the visibility option; no history request for hidden rows"
     },
     {
       "id": "AUD-042-FUN013",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "An empty Orchard result loses verified page metadata",
       "foundIn": {
         "auditId": "AUD-042",
         "commit": "a2c35ee9bee5862a91665155071f1cf825b7aba2"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "2a4a4474e9fd97359e32ca75e7ddcda672e597a6"
+      ],
       "verificationCommit": null,
-      "evidence": "Static path and orchard-boundary-fixture.ts 33–39, candidate-scan.test.ts 287–315"
+      "evidence": "Empty first, middle and last pages keep proof height and version without double counting"
     },
     {
       "id": "AUD-042-FUN014",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "A malformed Solana signature row marks an absent account used",
       "foundIn": {
         "auditId": "AUD-042",
         "commit": "a2c35ee9bee5862a91665155071f1cf825b7aba2"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "f4503e68e93b2ddeb8fd0db39fc8d6d60c8cc305"
+      ],
       "verificationCommit": null,
-      "evidence": "Static response path and account-coin-readers.test.ts 76–89"
+      "evidence": "Empty, null and malformed rows leave an absent account unused"
     },
     {
       "id": "AUD-042-FUN015",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "Bitcoin history can carry an obsolete pending count",
       "foundIn": {
         "auditId": "AUD-042",
         "commit": "a2c35ee9bee5862a91665155071f1cf825b7aba2"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "5b87e7d434406c8b6527424b1ca7018087b4cdab"
+      ],
       "verificationCommit": null,
-      "evidence": "Static comparison with history.test.ts 47–61 and 88–92"
+      "evidence": "The final pending count wins in the summary and the saved report"
     },
     {
       "id": "AUD-042-FUN016",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "Cardano can report first activity later than last activity",
       "foundIn": {
         "auditId": "AUD-042",
         "commit": "a2c35ee9bee5862a91665155071f1cf825b7aba2"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "4c771bb0566c375f7abd42b480216c78ce0ea8d3"
+      ],
       "verificationCommit": null,
-      "evidence": "Static trace with Blockfrost address-transactions and tx-received fixtures"
+      "evidence": "List/detail time mismatches and inverted intervals are refused; equal block times pass"
     },
     {
       "id": "AUD-042-API007",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "The reported provider height can hide earlier reads in the same result",
       "foundIn": {
         "auditId": "AUD-042",
         "commit": "a2c35ee9bee5862a91665155071f1cf825b7aba2"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "95fe2843967ced8cbf68f1d4666f7ff36be8d9e1"
+      ],
       "verificationCommit": null,
-      "evidence": "Static height propagation and public account-coin-readers.test.ts and platform-recovery-scan.test.ts"
+      "evidence": "One shared height range for NEAR, XRP and Platform proofs; no synthetic zeros"
     },
     {
       "id": "AUD-042-API008",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "Hedera token dates lose the milliseconds present in the source",
       "foundIn": {
         "auditId": "AUD-042",
         "commit": "a2c35ee9bee5862a91665155071f1cf825b7aba2"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "2b7f1dee708097a0ce67c634c346c8314d99d62f"
+      ],
       "verificationCommit": null,
-      "evidence": "readers-replay.log, Static trace with test/fixtures/tokens/usdc-hedera.json 172"
+      "evidence": "Dates keep milliseconds; .1 and whole seconds are refused; nanosecond strings group transfers"
     },
     {
       "id": "AUD-042-UI008",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "Lookup estimates count inapplicable token and Identity work",
       "foundIn": {
         "auditId": "AUD-042",
         "commit": "a2c35ee9bee5862a91665155071f1cf825b7aba2"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "7a4ebe8fbc66bf0f0f999658ef969e5a3bff01a2"
+      ],
       "verificationCommit": null,
-      "evidence": "Static comparison with identity-funding.test.ts 143–179 and token-holdings.test.ts 218–235"
+      "evidence": "Identity gap 5 against maximum 100 estimates 5; unsupported token hosts add zero"
     },
     {
       "id": "AUD-042-BLD001",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "The exhaustive matrix omits supported token combinations",
       "foundIn": {
         "auditId": "AUD-042",
         "commit": "a2c35ee9bee5862a91665155071f1cf825b7aba2"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "48c70d99ca2aaeed09bb2b57b9c0340dfc047d5b"
+      ],
       "verificationCommit": null,
-      "evidence": "Static matrix and tooling/stablecoins.test.mjs 150–160"
+      "evidence": "All 20 host/token pairs are planned in both tools; plan count recomputed"
     },
     {
       "id": "AUD-042-BLD002",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "A rejected multi-profile request can leave the first HTML behind",
       "foundIn": {
         "auditId": "AUD-042",
         "commit": "a2c35ee9bee5862a91665155071f1cf825b7aba2"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "16e22a1bb8f3f2cd97fa51e2db67a943c73e0f14"
+      ],
       "verificationCommit": null,
-      "evidence": "Static control flow and docs/BUILD_MODULES.md 134"
+      "evidence": "Every requested profile is admitted before the first file is written"
     },
     {
       "id": "AUD-042-BLD003",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "A watch-only Scanner can advertise unusable custom paths",
       "foundIn": {
         "auditId": "AUD-042",
         "commit": "a2c35ee9bee5862a91665155071f1cf825b7aba2"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "48c70d99ca2aaeed09bb2b57b9c0340dfc047d5b"
+      ],
       "verificationCommit": null,
-      "evidence": "Static feature and smoke matrix comparison with tooling/build-matrix-plan.mjs 144–151"
+      "evidence": "Custom paths need seed discovery and a capable coin; incompatible defaults drop, explicit requests are refused"
     },
     {
       "id": "AUD-042-DOC001",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "The Bitcoin-only Viewer description omits balance providers",
       "foundIn": {
         "auditId": "AUD-042",
         "commit": "a2c35ee9bee5862a91665155071f1cf825b7aba2"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "756aa0df434b7b219622ae3e51dd642a0731ddea"
+      ],
       "verificationCommit": null,
-      "evidence": "Static selective composition and recovery-provider-answers.test.ts 35–40"
+      "evidence": "The notice and privacy text name all four providers; a contract test ties them to the CSP and the service"
     },
     {
       "id": "AUD-042-DOC002",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "Identity batch help gives conflicting DPNS suffix rules",
       "foundIn": {
         "auditId": "AUD-042",
         "commit": "a2c35ee9bee5862a91665155071f1cf825b7aba2"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "607e476d1ba0854686fe59d7521eac04cf02bc6f"
+      ],
       "verificationCommit": null,
-      "evidence": "Static help and parser comparison"
+      "evidence": "Single and Batch hints and help state their own DPNS rule"
     },
     {
       "id": "AUD-042-DOC003",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "The Scanner README overstates automatic bare Dash branch-key detection",
       "foundIn": {
         "auditId": "AUD-042",
         "commit": "a2c35ee9bee5862a91665155071f1cf825b7aba2"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "1e0642b654b7c917c0aa7734c32bb4404e08ce99"
+      ],
       "verificationCommit": null,
-      "evidence": "Static detector comparison with watch-only.test.ts 405–423"
+      "evidence": "The README states bare depth-three accounts and prefixed depth-four branches"
     },
     {
       "id": "AUD-042-DOC004",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "The Viewer README misstates the final spreadsheet column",
       "foundIn": {
         "auditId": "AUD-042",
         "commit": "a2c35ee9bee5862a91665155071f1cf825b7aba2"
       },
-      "fixCommits": [],
+      "fixCommits": [
+        "b4a87b6a74fc7814bea0b07ad82e607d739f298c"
+      ],
       "verificationCommit": null,
-      "evidence": "Static export header comparison"
+      "evidence": "The README names the token columns without a final-position claim"
     }
   ]
 }
