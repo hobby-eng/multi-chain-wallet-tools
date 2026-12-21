@@ -1,12 +1,17 @@
 // The coins of a BIP85 child wallet: those of BIP39's seed, the stablecoins' entries included, so
 // that the child wallet offers USDT and USDC with their Network picker as the main panel does.
-import { describe, expect, it } from "vitest";
-import { COIN_FAMILIES } from "@ckd/coins/registry.js";
+import { readFileSync } from "node:fs";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import * as multiChainRegistry from "@ckd/coins/registry.js";
+import * as dashCommunityRegistry from "@ckd/coins/dash-registry.js";
 import { isTokenFamily, tokenNetworks } from "@ckd/coins/registry-base.js";
+import { CompleteIdPage } from "@ckd/test-support/complete-id-page.js";
+import { installBip85ChildWallet } from "../src/ui/bip85-child-wallet-feature.js";
 import { childWalletRegistry } from "../src/ui/child-wallet-registry.js";
+import { createKeyDerivationView } from "../src/ui/view.js";
 
 describe("the child wallet's coins", () => {
-  const child = childWalletRegistry(COIN_FAMILIES);
+  const child = childWalletRegistry(multiChainRegistry.COIN_FAMILIES);
   const family = (id: string) => child.coinFamilies.find((candidate) => candidate.id === id);
 
   it("keep USDT and USDC on every network, each on the variants of BIP39's seed", () => {
@@ -43,4 +48,109 @@ describe("the child wallet's coins", () => {
     expect(family("polygon")?.adapters).toHaveLength(1);
     expect(family("cardano")?.adapters.map(({ id }) => id)).toEqual(["cardano-ledger"]);
   });
+});
+
+// The Dash derivation types each wallet shows as tabs (AUD-043-DOC001): the original wallet with
+// "Show legacy mobile Core addresses" ticked, and a BIP85 child wallet, whose panel has neither that
+// box nor the identity ID fields of DashPay. The help and the README name the tabs it leaves out.
+type EditionRegistry = typeof multiChainRegistry | typeof dashCommunityRegistry;
+
+/** The ids of the Derivation type tabs in `tabs`, in their order. */
+const tabIds = (tabs: HTMLElement): string[] =>
+  [...tabs.querySelectorAll<HTMLButtonElement>("[data-adapter-id]")].flatMap(
+    (button) => button.dataset.adapterId ?? [],
+  );
+
+/** The original wallet's Dash tabs, legacy mobile addresses shown. */
+function originalWalletDashTabs(registry: EditionRegistry): string[] {
+  const view = createKeyDerivationView(new CompleteIdPage().asDocument(), registry);
+  view.controls.includeLegacyMobile.checked = true;
+  view.configureControls(registry.getDefaultCoinAdapter("dash"));
+  return tabIds(view.controls.protocolTabs);
+}
+
+/** The Dash tabs of a child wallet, as the controller installs it, after Dash is chosen. */
+function childWalletDashTabs(registry: EditionRegistry): string[] {
+  const unused = (): never => {
+    throw new Error("Choosing a coin derives nothing.");
+  };
+  const child = installBip85ChildWallet({
+    document: new CompleteIdPage().asDocument(),
+    ...childWalletRegistry(registry.COIN_FAMILIES),
+    getAdapterFamilyId: registry.getAdapterFamilyId,
+    getCoinAdapter: registry.getCoinAdapter,
+    mnemonic: () => null,
+    cryptoReady: () => false,
+    secretsRevealed: () => false,
+    setSecretsRevealed: unused,
+    mnemonicToSeed: unused,
+    createWorker: unused,
+    copyText: unused,
+    copyBulkFrom: unused,
+    downloadRowsFrom: unused,
+    downloadText: unused,
+    showError: unused,
+    showStatus: unused,
+  });
+  child.initialize();
+  const controls = child.controls();
+  if (controls === null) throw new Error("The child wallet has no derivation controls.");
+  controls.coin.value = "dash";
+  controls.coin.dispatchEvent(new Event("change"));
+  return tabIds(controls.protocolTabs);
+}
+
+/** The text of the help section that the anchor line of `anchor` opens, up to the next one. */
+function helpSection(anchor: string): string {
+  const help = readFileSync(new URL("../../../docs/HELP.md", import.meta.url), "utf8");
+  const start = help.indexOf(`<a id="${anchor}"></a>`);
+  if (start < 0) throw new Error(`docs/HELP.md has no section #${anchor}.`);
+  return help.slice(start, help.indexOf('<a id="', start + 1));
+}
+
+/** The README's paragraph on BIP85 child wallets. */
+function readmeChildWallet(): string {
+  const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+  const paragraph = readme
+    .split("\n\n")
+    .find((text) => text.startsWith("Both editions include coin-independent BIP85 child"));
+  if (paragraph === undefined) throw new Error("The README has no paragraph on child wallets.");
+  return paragraph;
+}
+
+describe("Dash's derivation types in a BIP85 child wallet", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each([
+    ["Multi-Chain", multiChainRegistry],
+    ["Dash Community", dashCommunityRegistry],
+  ] as const)(
+    "are eight of the original wallet's ten in the %s Edition, and the documents name the other two",
+    (_edition, registry) => {
+      const original = originalWalletDashTabs(registry);
+      expect(original).toEqual([
+        "dash-core",
+        "dash-multisig-p2sh",
+        "dash-multisig-core-pkh",
+        "dash-legacy-mobile",
+        "dash-platform",
+        "dash-identity",
+        "dash-identity-funding",
+        "dash-dashpay",
+        "dash-masternode",
+        "dash-shielded",
+      ]);
+      const child = childWalletDashTabs(registry);
+      expect(child).toEqual(
+        original.filter((id) => id !== "dash-legacy-mobile" && id !== "dash-dashpay"),
+      );
+      // The tab's own name, the first line of its label: "Legacy mobile", "DashPay".
+      const missing = original
+        .filter((id) => !child.includes(id))
+        .map((id) => registry.getCoinAdapter(id).variantLabel.split("\n")[0]);
+      expect(missing).toEqual(["Legacy mobile", "DashPay"]);
+      for (const text of [helpSection("deriver-bip85-wallet-controls"), readmeChildWallet()])
+        for (const name of missing) expect(text).toContain(name);
+    },
+  );
 });
