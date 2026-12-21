@@ -2116,7 +2116,7 @@ Addresses picks Receive (branch 0) or Change (branch 1) of every cosigner's acco
 
 #### Build multisig wallet and its status
 
-Build multisig wallet works in the derivation worker; cosigner phrases become seeds only for this request and are wiped afterwards. Any edit revokes the shown result, so the addresses on screen always belong to the fields above. The status line shows "Building the multisig wallet…", then the wallet's title and number of addresses, such as "Bitcoin P2WSH multisig · 2 of 3: 20 addresses.", or the reason for a refusal, such as a repeated cosigner or too many keys for P2SH. A failed copy is reported there, a successful one on its button.
+Build multisig wallet works in the derivation worker; cosigner phrases become seeds only for this request and are wiped afterwards. Any edit revokes the shown result, so the addresses on screen always belong to the fields above. The worker builds 50 addresses at a time. While it works, the status line counts the addresses built and shows the time elapsed and the time left, such as "Building the multisig wallet · 150 of 1000 addresses · 3 s elapsed · about 17 s left"; Cancel beside the button stops the build before its next 50 and keeps nothing of it ("Build cancelled."). The status line then shows the wallet's title and number of addresses, such as "Bitcoin P2WSH multisig · 2 of 3: 20 addresses.", or the reason for a refusal, such as a repeated cosigner or too many keys for P2SH. A failed copy is reported there, a successful one on its button.
 
 <a id="deriver-multisig-advanced"></a>
 

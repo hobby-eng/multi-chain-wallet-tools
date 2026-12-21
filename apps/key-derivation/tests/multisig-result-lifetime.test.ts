@@ -7,14 +7,35 @@ import type { MultisigWalletOptions } from "@ckd/coins/multisig-wallet.js";
 import { ResultMode } from "@ckd/ui/result-mode.js";
 import { edit, settlePromises } from "./fake-recovery-page.js";
 
+/** What the page asked of its workers; while `hold` is set, each request waits for release(). */
+const worker = vi.hoisted(() => ({
+  requests: [] as [number, number][],
+  hold: false,
+  waiting: [] as (() => void)[],
+  release(): void {
+    for (const resume of this.waiting.splice(0)) resume();
+  },
+}));
+
 vi.mock("../src/workers/derive-client.js", async (importOriginal) => {
   const original = await importOriginal<typeof import("../src/workers/derive-client.js")>();
   const { deriveMultisigWallet } = await import("../src/workers/multisig-wallet.js");
   class DerivationWorkerClient {
+    #stopped: Error | undefined;
     async deriveMultisigWallet(seeds: readonly Uint8Array[], options: MultisigWalletOptions) {
-      return deriveMultisigWallet(seeds, options);
+      worker.requests.push([options.start, options.count]);
+      // As the real client, every request carries copies of the seeds, which the worker wipes.
+      const copies = seeds.map((seed) => seed.slice());
+      if (worker.hold) await new Promise<void>((resume) => worker.waiting.push(resume));
+      if (this.#stopped !== undefined) {
+        for (const copy of copies) copy.fill(0);
+        throw this.#stopped;
+      }
+      return deriveMultisigWallet(copies, options);
     }
-    terminate(): void {}
+    terminate(cause: Error = new original.DerivationCancelledError("Worker ended.")): void {
+      this.#stopped = cause;
+    }
     cancel(): void {}
   }
   return { ...original, DerivationWorkerClient };
@@ -27,7 +48,16 @@ const LEGAL = "legal winner thank year wave sausage worth useful legal winner th
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  worker.requests.length = 0;
+  worker.hold = false;
+  worker.release();
 });
+
+/** Turns of the event loop, as the build's batches take them, until `done` or a bound. */
+async function turnsUntil(done: () => boolean): Promise<void> {
+  for (let turn = 0; turn < 1000 && !done(); turn += 1)
+    await new Promise((resume) => setTimeout(resume, 0));
+}
 
 function mount() {
   const fixture = new RecoveryFeatureFixture();
@@ -155,4 +185,70 @@ it("empties every private field it retires, also one someone kept a reference to
   expect(kept.some((field) => /^[KL5c]\w{50,}$/u.test(field.textContent ?? ""))).toBe(true);
   edit(page.require("multisig-cosigners"), `${LEGAL}\n${ZERO}`);
   expect(kept.map((field) => field.textContent)).toEqual(kept.map(() => ""));
+});
+
+it.each([
+  [1, [[0, 1]]],
+  [50, [[0, 50]]],
+  [
+    51,
+    [
+      [0, 50],
+      [50, 1],
+    ],
+  ],
+  [1000, Array.from({ length: 20 }, (_, place) => [place * 50, 50])],
+])(
+  "builds %i addresses in worker requests of at most 50 (AUD-040-FUN003)",
+  async (count, asked) => {
+    const { page } = mount();
+    page.require("multisig-count").value = String(count);
+    const run = page.require("run-multisig");
+    run.dispatchEvent(new Event("click"));
+    await turnsUntil(() => !run.disabled);
+    expect(page.require("multisig-status").textContent).toBe(
+      `Bitcoin P2WSH multisig · 2 of 2: ${count} address${count === 1 ? "" : "es"}.`,
+    );
+    expect(worker.requests).toEqual(asked);
+  },
+);
+
+it("refuses 1,001 addresses before any worker request", async () => {
+  const { page } = mount();
+  page.require("multisig-count").value = "1001";
+  page.require("run-multisig").dispatchEvent(new Event("click"));
+  await settlePromises();
+  expect(page.require("multisig-status").textContent).toBe(
+    "Number of addresses must be an integer from 1 to 1000.",
+  );
+  expect(worker.requests).toEqual([]);
+});
+
+it("shows the count and the time while it builds, and Cancel stops it between batches", async () => {
+  const { page, shown } = mount();
+  page.require("multisig-count").value = "1000";
+  worker.hold = true;
+  const run = page.require("run-multisig");
+  run.dispatchEvent(new Event("click"));
+  await settlePromises();
+  const status = page.require("multisig-status");
+  const cancel = page.require("cancel-multisig");
+  expect(status.textContent).toMatch(
+    /^Building the multisig wallet · 0 of 1000 addresses · \d+ s elapsed$/u,
+  );
+  expect(cancel.hidden).toBe(false);
+  worker.release();
+  await turnsUntil(() => worker.requests.length === 2);
+  expect(status.textContent).toMatch(
+    /^Building the multisig wallet · 50 of 1000 addresses · \d+ s elapsed · about \d+ s left$/u,
+  );
+  cancel.click();
+  worker.release();
+  await turnsUntil(() => !run.disabled);
+  expect(worker.requests).toEqual([
+    [0, 50],
+    [50, 50],
+  ]);
+  expect(cancel.hidden).toBe(true);
+  expect(shown()).toEqual({ status: "Build cancelled.", hidden: true, grouped: 0, cards: 0 });
 });

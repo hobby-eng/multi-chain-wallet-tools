@@ -529,6 +529,7 @@ const featureSourceMarkers = {
   ],
   multisig: [
     "/recovery-multisig.ts",
+    "apps/key-derivation/src/ui/multisig-wallet-batches.ts",
     "apps/key-derivation/src/workers/multisig-wallet.ts",
     "apps/key-derivation/src/workers/multisig-wallet-dash.ts",
     "apps/key-derivation/src/workers/multisig-wallet-bitcoin.ts",

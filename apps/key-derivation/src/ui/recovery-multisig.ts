@@ -1,21 +1,26 @@
 // Recover & Back Up: the addresses of a shared m-of-n wallet from its cosigners, each a recovery
 // phrase with its passphrase or an account extended public key. The page turns phrases into seeds
-// and the derivation worker builds the wallet (packages/coin-protocols/src/coins/multisig-wallet.ts);
-// the result is shown with the Deriver's result cards. The build's address types come from the
-// page's options, so this module names no coin.
+// and the derivation worker builds the wallet (packages/coin-protocols/src/coins/multisig-wallet.ts),
+// in batches of the most it builds at once (MultisigWalletBatches); the result is shown with the
+// Deriver's result cards. The build's address types come from the page's options, so this module
+// names no coin.
 import { ResultMode } from "@ckd/ui/result-mode.js";
 import { SecretToggle } from "@ckd/ui/secret-toggle.js";
 import { CopyFeedback } from "@ckd/ui/copy-feedback.js";
+import { BrowserTurn } from "@ckd/ui/browser-turn.js";
 import type { MultisigCosignerInput, MultisigWalletOptions } from "@ckd/coins/multisig-wallet.js";
+import { MAX_BIP32_INDEX } from "@ckd/core/bip32-limits.js";
 import { clearDerivationResult } from "@ckd/core/secrets.js";
 import { textLines } from "@ckd/core/text-lines.js";
 import type { DerivationResult } from "@ckd/core/types.js";
 import { installNumberedInput } from "@ckd/ui/dom.js";
 import { rowFields } from "@ckd/recovery/address-search.js";
 import { DerivationCancelledError } from "../workers/derive-client.js";
+import { MultisigWalletBatches } from "./multisig-wallet-batches.js";
 import type { RecoveryFeature } from "./recovery-feature.js";
 import { InputRevision } from "./recovery-input-revision.js";
 import { RecoveryPanelRun } from "./recovery-panel-run.js";
+import { JobClock, TickingLine } from "./recovery-progress.js";
 import { RecoverySecretLifecycle } from "./recovery-secret-lifecycle.js";
 import {
   installSecretToggle,
@@ -29,14 +34,34 @@ import { RenderedSecrets } from "./secrets.js";
 /** An account extended public key, optionally with its [fingerprint/path] origin. */
 const EXTENDED_KEY = /^(?:\[[0-9a-fA-F]{8}(?:\/[0-9]+['hH]?)*\])?[xt]pub[1-9A-HJ-NP-Za-km-z]+$/u;
 const MAX_COSIGNERS = 20;
+/** The most addresses one build gives: the page's own bound, met in batches of the core's most. */
 const MAX_ADDRESSES = 1000;
-const MAX_INDEX = 0x7fff_ffff;
 const RESULT_WINDOW = 20;
+const BUILDING = "Building the multisig wallet";
+
+/**
+ * The Cancel button of a running build, after Build multisig wallet and hidden while none runs.
+ * The page makes it, so that the panel's markup stays as it is.
+ */
+function cancelButton(build: HTMLButtonElement): HTMLButtonElement {
+  const cancel = build.ownerDocument.createElement("button");
+  cancel.id = "cancel-multisig";
+  cancel.type = "button";
+  cancel.className = "secondary";
+  cancel.textContent = "Cancel";
+  cancel.hidden = true;
+  cancel.dataset.doc = "deriver-multisig-run";
+  build.after(cancel);
+  return cancel;
+}
 
 class MultisigWallet {
   readonly #context: RecoveryFeatureContext;
   readonly #status = required<HTMLElement>("#multisig-status");
   readonly #button = required<HTMLButtonElement>("#run-multisig");
+  readonly #cancel = cancelButton(this.#button);
+  /** The status line of a running build, its elapsed time redrawn every second. */
+  readonly #progress = new TickingLine();
   readonly #output = required<HTMLElement>("#multisig-output");
   readonly #summary = required<HTMLElement>("#multisig-summary");
   readonly #list = required<HTMLElement>("#multisig-results");
@@ -74,6 +99,11 @@ class MultisigWallet {
     this.#inputs.bindPageLifetime();
     this.#run = new RecoveryPanelRun(context, this.#inputs, this.#button, this.#output);
     this.#button.addEventListener("click", () => void this.#build());
+    // Cancel ends the build as an edit does; the build stops before its next batch.
+    this.#cancel.addEventListener("click", () => {
+      this.#inputs.revise();
+      this.#status.textContent = "Build cancelled.";
+    });
     this.#mode.onChange(() => this.#render());
     this.#output.addEventListener("click", (event) => this.#copy(event));
     this.#reveal.addEventListener("click", () => this.#setRevealed(!this.#revealed));
@@ -155,7 +185,7 @@ class MultisigWallet {
         required<HTMLInputElement>("#multisig-start"),
         "Start index",
         0,
-        MAX_INDEX,
+        MAX_BIP32_INDEX,
       );
       const count = integer(
         required<HTMLInputElement>("#multisig-count"),
@@ -163,7 +193,8 @@ class MultisigWallet {
         1,
         MAX_ADDRESSES,
       );
-      if (start + count - 1 > MAX_INDEX) throw new Error("The index range ends after 2^31 - 1.");
+      if (start + count - 1 > MAX_BIP32_INDEX)
+        throw new Error("The index range ends after 2^31 - 1.");
       return {
         seeds,
         options: {
@@ -183,7 +214,7 @@ class MultisigWallet {
             required<HTMLInputElement>("#multisig-account"),
             "Account",
             0,
-            MAX_INDEX,
+            MAX_BIP32_INDEX,
           ),
           branch,
           start,
@@ -203,6 +234,7 @@ class MultisigWallet {
     this.#result = undefined;
     this.#notices.replaceChildren();
     this.#output.hidden = true;
+    this.#cancel.hidden = true;
     this.#revealed = false;
     this.#showReveal();
     this.#status.textContent = "";
@@ -219,12 +251,33 @@ class MultisigWallet {
     const run = this.#run.begin();
     if (run === undefined) return;
     const { current } = run;
-    this.#status.textContent = "Building the multisig wallet…";
+    this.#status.textContent = `${BUILDING}…`;
     let seeds: Uint8Array[] = [];
     try {
       const request = this.#request();
       seeds = request.seeds;
-      const result = await run.worker().deriveMultisigWallet(seeds, request.options);
+      this.#cancel.hidden = false;
+      const clock = new JobClock();
+      const total = request.options.count;
+      let built = 0;
+      // "Building the multisig wallet · 50 of 1000 addresses · 2 s elapsed · about 38 s left"
+      const line = (): string =>
+        clock.line(
+          BUILDING,
+          `${built} of ${total} address${total === 1 ? "" : "es"}`,
+          built,
+          total,
+        );
+      this.#progress.show(this.#status, line);
+      const result = await MultisigWalletBatches.build(run.worker(), seeds, request.options, {
+        current,
+        progress: (count) => {
+          built = count;
+          if (current()) this.#progress.show(this.#status, line);
+        },
+        yieldTurn: () => BrowserTurn.yield(),
+      });
+      if (result === undefined) return;
       if (!current()) {
         clearDerivationResult(result);
         return;
@@ -241,6 +294,8 @@ class MultisigWallet {
     } finally {
       for (const seed of seeds) seed.fill(0);
       this.#run.end(run);
+      // A revoked build's Cancel was hidden by #revoke; a newer build may show it now.
+      if (current()) this.#cancel.hidden = true;
     }
   }
 
