@@ -64,6 +64,20 @@ import { applyReleasePassport } from "./release-passports.mjs";
 export const CHILD_WALLET_ID_PREFIX = "bip85-wallet-";
 
 /**
+ * The Child seeds block's own form, which nothing submits. The block stands inside the page's main
+ * form, but none of its fields feeds the main Derive, so each belongs to this form instead
+ * (bip85Fields) and the main form's validation leaves it out: hidden in a closed block, an invalid
+ * BIP85 index or child range stopped the main Derive without a message (AUD-040-UI003). The
+ * block's own Derive buttons check the fields they read and say what is wrong.
+ */
+const BIP85_FORM_ID = "bip85-form";
+
+/** `markup` with each of its fields in the Child seeds block's own form. */
+function bip85Fields(markup) {
+  return markup.replaceAll(/<(input|select|textarea)\b/gu, `<$1 form="${BIP85_FORM_ID}"`);
+}
+
+/**
  * The child workspace's note on Cardano, shown while Cardano is its coin (data-coin-family-note,
  * bip85-child-wallet-feature.ts) and removed from builds without Cardano
  * (applyKeyDerivationFeatureTemplate): the child wallet derives from BIP39's seed of the child
@@ -278,7 +292,7 @@ function bip85Markup(profile, derivationHelp) {
           </section>
         </div>
       </div></section>`;
-  return `${bip85Toggle}\n        ${bip85Panel}`;
+  return bip85Fields(`${bip85Toggle}\n        ${bip85Panel}`);
 }
 
 /**
@@ -559,6 +573,11 @@ export class ProfileTemplate {
       __DASH_MARK_CREDIT__: DASH_MARK_CREDIT,
       __PASSPORT_NOTES_SUMMARY__: PASSPORT_NOTES_SUMMARY,
       __BIP85_BLOCK__: bip85Block,
+      // Outside the main form, which a form cannot be nested in. Its fields take their autocomplete
+      // from it, as they took the main form's: off.
+      __BIP85_FORM__: profile.capabilities.bip85
+        ? `<form id="${BIP85_FORM_ID}" autocomplete="off" hidden></form>`
+        : "",
       __PSBT_BUILDER_WRAPPER_OPTIONS__: secondaryMarkup.psbtBuilderWrapperOptions,
       __PSBT_WRAPPER_HELP__: secondaryMarkup.psbtWrapperHelp,
       __PSBT_RANGED_KEYS_HELP__: secondaryMarkup.psbtRangedKeysHelp,

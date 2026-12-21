@@ -201,7 +201,7 @@ describe("coin- and feature-named page text in selective builds (R65 L-4, R66 L-
     expect(wif("dash-community", [])).toBe('<option value="wif">WIF private key · Dash</option>');
     const ethereum = page("multi-chain", ["--coins", "ethereum", "--features", "derive,bip85"]);
     expect(ethereum).toContain(
-      '<select id="bip85-application" data-doc="deriver-bip85-application">',
+      '<select form="bip85-form" id="bip85-application" data-doc="deriver-bip85-application">',
     );
     expect(wifOption.exec(ethereum)).toBeNull();
   });

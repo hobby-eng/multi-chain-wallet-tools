@@ -139,8 +139,9 @@ export class Bip85Feature {
       if (this.#options.mnemonicMayBeComplete()) void this.derive();
     });
     if (this.#panel !== null) this.#panel.hidden = !this.open;
-    // The block sits in the page's form. Enter in one of its fields would submit that form, which
-    // derives the main results; it starts this block's derivation instead, as Derive does (R67 M-1).
+    // The block's fields belong to a form of their own that nothing submits (profile-template.mjs),
+    // so the main form's Derive neither takes nor checks them. Enter in one of them starts this
+    // block's derivation, as Derive does (R67 M-1).
     this.#panel?.addEventListener("keydown", (event) => {
       if (event.key !== "Enter" || event.isComposing) return;
       if (!(event.target instanceof HTMLInputElement)) return;
