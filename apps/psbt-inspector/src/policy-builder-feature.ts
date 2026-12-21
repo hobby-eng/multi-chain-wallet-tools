@@ -18,7 +18,7 @@ import { PolicyLock } from "./policy-lock.js";
 import { calculatePhrasePreimage } from "./preimage.js";
 import type { HashlockKind } from "./descriptor-fragments.js";
 import { CONSENSUS_LIMITS } from "./consensus-limits.js";
-import { required, selectedNetwork, syncNetworkChoice } from "./ui-common.js";
+import { required, selectedNetwork, syncNetworkChoice, typedWholeNumber } from "./ui-common.js";
 import { defined } from "@ckd/core/defined.js";
 
 /** One threshold row; a policy with a single branch shows its bare count. */
@@ -64,17 +64,46 @@ function offerCoinChoices(
 /**
  * The multipath branch and wildcard index of staged ranged keys, as the menu and the field give
  * them: a branch other than 0 or 1, or an index that is not a whole number, is refused, never read
- * as 0 (AUD-036-API002).
+ * as 0 (AUD-036-API002). The index is read by the one rule for typed numbers (AUD-041-FUN004).
  */
 function stagedPosition(
   branch: string,
-  index: string,
+  index: HTMLInputElement,
 ): { multipathChoice: 0 | 1; wildcardIndex: number } {
   if (branch !== "0" && branch !== "1")
     throw new Error("The multipath branch is not one the policy builder offers.");
-  const text = index.trim();
-  if (!/^\d+$/u.test(text)) throw new Error("Enter the wildcard index as a whole number.");
-  return { multipathChoice: branch === "1" ? 1 : 0, wildcardIndex: Number(text) };
+  const wildcardIndex = typedWholeNumber(index, "Enter a wildcard index.");
+  if (!Number.isSafeInteger(wildcardIndex) || wildcardIndex < 0)
+    throw new Error("Enter the wildcard index as a whole number.");
+  return { multipathChoice: branch === "1" ? 1 : 0, wildcardIndex };
+}
+
+/** A typed number of the policy form: a threshold or a lock value. */
+type PolicyNumber = "required" | "lock" | "second-lock" | "recovery" | "emergency";
+
+/** The presets with a recovery, backup, decayed or expanded threshold of their own. */
+const LATER_THRESHOLD_MODES: readonly string[] = [
+  "htlc",
+  "delayed-recovery-multisig",
+  "backup-committee",
+  "escalating-recovery",
+  "decaying-multisig",
+  "expanding-multisig",
+];
+
+/**
+ * The typed numbers that the policy of `mode` with a first lock of `lockKind` reads. The form shows
+ * the fields of exactly these, and Build reads only these, refusing one left blank, so that a
+ * number hidden by another preset is never read (AUD-041-FUN004).
+ */
+function policyNumbers(mode: string, lockKind: string): ReadonlySet<PolicyNumber> {
+  if (mode === "custom-miniscript") return new Set();
+  const numbers = new Set<PolicyNumber>(["required"]);
+  if (lockKind !== "none") numbers.add("lock");
+  if (mode === "escalating-recovery" || mode === "staged-recovery") numbers.add("second-lock");
+  if (LATER_THRESHOLD_MODES.includes(mode)) numbers.add("recovery");
+  if (mode === "escalating-recovery") numbers.add("emergency");
+  return numbers;
 }
 
 // oxlint-disable-next-line max-lines-per-function -- one closure holds the page's DOM and state; it is split into modules after 0.2.0
@@ -259,27 +288,15 @@ export function installPolicyBuilderFeature(): void {
     });
     if (customMiniscriptField !== null) customMiniscriptField.hidden = !custom;
     const selectedMode = policyMode.value;
-    const noLock = lockKind.value === "none";
-    lockValueField.hidden = noLock;
+    const numbers = policyNumbers(selectedMode, lockKind.value);
+    lockValueField.hidden = !numbers.has("lock");
     timeUnitField.hidden = lockKind.value !== "relative-time";
     recoveryKeyField.hidden = selectedMode === "locked-multisig";
-    recoveryRequiredField.hidden =
-      selectedMode !== "delayed-recovery-multisig" &&
-      selectedMode !== "backup-committee" &&
-      selectedMode !== "escalating-recovery";
-    recoveryRequiredField.hidden = ![
-      "htlc",
-      "delayed-recovery-multisig",
-      "backup-committee",
-      "escalating-recovery",
-      "decaying-multisig",
-      "expanding-multisig",
-    ].includes(selectedMode);
-    secondLockField.hidden =
-      selectedMode !== "escalating-recovery" && selectedMode !== "staged-recovery";
+    recoveryRequiredField.hidden = !numbers.has("recovery");
+    secondLockField.hidden = !numbers.has("second-lock");
     emergencyKeyField.hidden =
       selectedMode !== "escalating-recovery" && selectedMode !== "staged-recovery";
-    emergencyRequiredControl.hidden = selectedMode === "staged-recovery";
+    emergencyRequiredControl.hidden = !numbers.has("emergency");
     const stagedRecovery = selectedMode === "staged-recovery";
     requiredSignatures.disabled = stagedRecovery || musig2;
     if (stagedRecovery) requiredSignatures.value = "1";
@@ -445,8 +462,21 @@ export function installPolicyBuilderFeature(): void {
           isRangedDescriptorKey,
         );
       const { multipathChoice, wildcardIndex } = stagedRanged
-        ? stagedPosition(stagedMultipathChoice.value, stagedWildcardIndex.value)
+        ? stagedPosition(stagedMultipathChoice.value, stagedWildcardIndex)
         : { multipathChoice: 0 as const, wildcardIndex: 0 };
+      // The numbers the selected policy reads, each exactly, a blank refused in its own words;
+      // the hidden ones stay unread (AUD-041-FUN004).
+      const numbers = policyNumbers(policyMode.value, lockKind.value);
+      const typed = (name: PolicyNumber, input: HTMLInputElement, blank: string): number =>
+        numbers.has(name) ? typedWholeNumber(input, blank) : Number.NaN;
+      const lockSeconds = (
+        name: "lock" | "second-lock",
+        [kind, input, unit]: readonly [HTMLSelectElement, HTMLInputElement, HTMLSelectElement],
+        blank: string,
+      ): number =>
+        numbers.has(name)
+          ? PolicyLock.normalizeInputValue(kind.value, typedWholeNumber(input, blank), unit.value)
+          : Number.NaN;
       const materialize = (value: string): string =>
         materializeDescriptorKey(value, network, multipathChoice, wildcardIndex);
       const keys = stagedRanged ? enteredKeys.map(materialize) : enteredKeys;
@@ -468,17 +498,13 @@ export function installPolicyBuilderFeature(): void {
       const policy = buildPolicy({
         chain,
         network,
-        required: Number(requiredSignatures.value),
+        required: typed("required", requiredSignatures, "Enter how many signatures are required."),
         publicKeys: keys,
         // The menus' values as they are: buildPolicy refuses one it does not offer instead of
         // building another policy (AUD-036-API002).
         keyOrder: builderKeyOrder.value as "supplied" | "bip67",
         lockKind: PolicyLock.kind(lockKind.value),
-        lockValue: PolicyLock.normalizeInputValue(
-          lockKind.value,
-          Number(lockValue.value),
-          timeUnit.value,
-        ),
+        lockValue: lockSeconds("lock", [lockKind, lockValue, timeUnit], "Enter the lock value."),
         // A custom Miniscript's output is the one its context names; the wrapper menu is hidden then.
         bitcoinWrapper:
           policyMode.value === "custom-miniscript"
@@ -489,15 +515,23 @@ export function installPolicyBuilderFeature(): void {
         mode: policyMode.value as PolicyMode,
         recoveryPublicKey: recoveryKeys[0] ?? "",
         recoveryPublicKeys: recoveryKeys,
-        recoveryRequired: Number(recoveryRequired.value),
+        recoveryRequired: typed(
+          "recovery",
+          recoveryRequired,
+          "Enter how many recovery signatures are required.",
+        ),
         secondLockKind: PolicyLock.kind(secondLockKind.value),
-        secondLockValue: PolicyLock.normalizeInputValue(
-          secondLockKind.value,
-          Number(secondLockValue.value),
-          secondTimeUnit.value,
+        secondLockValue: lockSeconds(
+          "second-lock",
+          [secondLockKind, secondLockValue, secondTimeUnit],
+          "Enter the second lock value.",
         ),
         emergencyPublicKeys: emergencyKeys,
-        emergencyRequired: Number(emergencyRequired.value),
+        emergencyRequired: typed(
+          "emergency",
+          emergencyRequired,
+          "Enter how many emergency signatures are required.",
+        ),
         hashKind: htlcHashKind.value as HashlockKind,
         hashDigest: htlcHashDigest.value,
         customMiniscript: customMiniscript?.value ?? "",

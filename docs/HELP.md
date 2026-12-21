@@ -2971,7 +2971,7 @@ A timelock delays a spending path ([BIP65, BIP68 and BIP112](#bip65-bip68-and-bi
 - An **absolute** lock (`after(n)`) opens at a block height (**Spend after block height**, below 500,000,000) or a time (**Spend after Unix time**, 500,000,000 or more, in seconds), the same for every coin at the address. The spending transaction must not use a final sequence number. Unix time is compared with the median time of the last 11 blocks, which lags the clock ([BIP113](https://github.com/bitcoin/bips/blob/master/bip-0113.mediawiki)).
 - A **relative** lock (`older(n)`) counts from each coin's confirmation, so every payment waits the full delay: **Spend N blocks after confirmation** up to 65,535 blocks, or **Relative time after confirmation** in 512-second units, up to 65,535 (about 388 days), rounded up so it is never shorter than asked. Dogecoin has not activated these relative locks (BIP68 and BIP112), so the page refuses them for Dogecoin; Bitcoin, Bitcoin Cash, Dash and Litecoin enforce both kinds.
 
-**Lock value** takes 1 to 2,147,483,647; **Time unit** (seconds, minutes, hours, days or 30-day months) applies to relative time.
+**Lock value** takes a whole number from 1 to 2,147,483,647; **Time unit** (seconds, minutes, hours, days or 30-day months) applies to relative time.
 
 <a id="inspector-public-keys"></a>
 
@@ -3183,7 +3183,7 @@ All cosigners must use the same keys, order, wrapper and derivation family, or a
 
 #### Multisig wallet settings
 
-**Coin** and **Network** work as in the other panels; mainnet needs `xpub`, testnet `tpub`. **Output wrapper** is Legacy P2SH (1 to 15 keys) or, for Bitcoin and Litecoin, Native P2WSH (1 to 20 keys; Litecoin Core imports at most 15). **Key order** is [BIP67 sorted or supplied order](#key-order-inspector). **Required signatures** runs from 1 to the number of keys. **Start index** and **End index for xpub ranges** default to 0 and 19, the first 20 entries, and allow at most 200 addresses per branch at once. **Branches** are **Receive /0** and **Change /1**.
+**Coin** and **Network** work as in the other panels; mainnet needs `xpub`, testnet `tpub`. **Output wrapper** is Legacy P2SH (1 to 15 keys) or, for Bitcoin and Litecoin, Native P2WSH (1 to 20 keys; Litecoin Core imports at most 15). **Key order** is [BIP67 sorted or supplied order](#key-order-inspector). **Required signatures** runs from 1 to the number of keys. **Start index** and **End index for xpub ranges** default to 0 and 19, the first 20 entries, and allow at most 200 addresses per branch at once. Each takes a whole number; a blank field is refused, not read as 0. **Branches** are **Receive /0** and **Change /1**.
 
 <a id="inspector-wallet-keys"></a>
 

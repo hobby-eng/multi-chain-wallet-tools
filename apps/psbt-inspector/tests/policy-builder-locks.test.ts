@@ -5,6 +5,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const PRIMARY = "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798";
 const RECOVERY = "02c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5";
 const EMERGENCY = "02f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9";
+// The master tpub of BIP32 test vector 1's seed, for a staged ranged key on the testnet form.
+const ACCOUNT =
+  "tpubD6NzVbkrYhZ4XgiXtGrdW5XDAPFCL9h7we1vwNCpn8tGbBcgfVYjXyhWo4E1xkh56hjod1RhGjxbaTLV3X4FyWuejifB9jusQ46QzG87VKp";
 
 class BuilderElement {
   readonly listeners = new Map<string, () => void>();
@@ -22,6 +25,8 @@ class BuilderElement {
   textContent = "";
   hidden = false;
   disabled = false;
+  // A number field's state: badInput while its text is no number, which no test types.
+  readonly validity = { badInput: false };
   addEventListener(event: string, handler: () => void): void {
     this.listeners.set(event, handler);
   }
@@ -52,7 +57,8 @@ function element(id: string): BuilderElement {
   return found;
 }
 
-vi.mock("../src/ui-common.js", () => ({
+vi.mock("../src/ui-common.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../src/ui-common.js")>()),
   required: element,
   selectedNetwork: () => "testnet",
   syncNetworkChoice: () => undefined,
@@ -200,7 +206,9 @@ describe("both policy-builder locks use the same time-unit owner (AUD-024-ARC003
         expect(element("builder-error").textContent).toBe(
           value === "33553921"
             ? "Relative time delay is too large."
-            : "Lock value is outside the supported script-number range.",
+            : value === "0.5"
+              ? "Lock value must be a whole number."
+              : "Lock value is outside the supported script-number range.",
         );
       });
     }
@@ -378,5 +386,96 @@ describe("the hashlock preimage phrase", () => {
     expect(phrase.type).toBe("text");
     windowListeners.get("blur")?.();
     expect(phrase.type).toBe("password");
+  });
+});
+
+describe("the builder reads its typed numbers exactly (AUD-041-FUN004)", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** Builds with the form of setup() changed by `values`; the error shown, or "" for a result. */
+  function buildWith(values: Record<string, string>): string {
+    setup();
+    for (const [id, value] of Object.entries(values)) element(id).value = value;
+    element("build-policy").click();
+    expect(element("policy-results").hidden).toBe(!element("builder-error").hidden);
+    return element("builder-error").hidden ? "" : element("builder-error").textContent;
+  }
+  const locked = {
+    "policy-mode": "locked-multisig",
+    "public-keys": `${PRIMARY}\n${RECOVERY}\n${EMERGENCY}`,
+    "required-signatures": "2",
+    "lock-kind": "relative-blocks",
+    "lock-value": "144",
+  };
+  const decaying = { ...locked, "policy-mode": "decaying-multisig", "recovery-required": "1" };
+  const escalating = {
+    ...locked,
+    "policy-mode": "escalating-recovery",
+    "public-keys": PRIMARY,
+    "required-signatures": "1",
+    "recovery-public-key": RECOVERY,
+    "recovery-required": "1",
+    "emergency-public-keys": EMERGENCY,
+    "emergency-required": "1",
+    "second-lock-kind": "relative-blocks",
+    "second-lock-value": "288",
+  };
+
+  it("refuses a number that only rounds to a whole one, or another notation", () => {
+    expect(buildWith({ ...locked, "required-signatures": "2.0000000000000000001" })).toBe(
+      "Required signatures must be a whole number from 1 to 3.",
+    );
+    for (const value of ["144.0000000000000000001", "0x90", "1e-1"])
+      expect(buildWith({ ...locked, "lock-value": value }), value).toBe(
+        "Lock value must be a whole number.",
+      );
+    expect(buildWith({ ...decaying, "recovery-required": "1.5" })).toBe(
+      "Decayed signatures must be a whole number from 1 to 1.",
+    );
+    expect(buildWith({ ...escalating, "emergency-required": "1.0000000000000000001" })).toBe(
+      "Emergency signatures must be a whole number from 1 to 1.",
+    );
+  });
+
+  it("refuses a blank number the policy reads in words of its own, never as 0", () => {
+    expect(buildWith({ ...locked, "required-signatures": "" })).toBe(
+      "Enter how many signatures are required.",
+    );
+    expect(buildWith({ ...locked, "lock-value": " " })).toBe("Enter the lock value.");
+    expect(buildWith({ ...decaying, "recovery-required": "" })).toBe(
+      "Enter how many recovery signatures are required.",
+    );
+    expect(buildWith({ ...escalating, "second-lock-value": "" })).toBe(
+      "Enter the second lock value.",
+    );
+    expect(buildWith({ ...escalating, "emergency-required": "" })).toBe(
+      "Enter how many emergency signatures are required.",
+    );
+  });
+
+  it("keeps the exact forms, and leaves unread the numbers a policy does not use", () => {
+    expect(buildWith({ ...locked, "lock-value": "1.44e2", "required-signatures": "2.0" })).toBe("");
+    expect(element("policy-miniscript").textContent).toBe(
+      `and_v(v:older(144),multi(2,${PRIMARY},${RECOVERY},${EMERGENCY}))`,
+    );
+    expect(buildWith(escalating)).toBe("");
+    // Hidden fields of other presets stay unread, blank or not.
+    const unused = { "recovery-required": "", "second-lock-value": "", "emergency-required": "" };
+    expect(buildWith({ ...locked, ...unused })).toBe("");
+    expect(buildWith({ ...locked, ...unused, "lock-kind": "none", "lock-value": "" })).toBe("");
+  });
+
+  it("reads the staged wildcard index by the same rule", () => {
+    const staged = {
+      "public-keys": `${ACCOUNT}/<0;1>/*`,
+      "recovery-public-key": `${ACCOUNT}/<2;3>/*`,
+      "emergency-public-keys": `${ACCOUNT}/<4;5>/*`,
+      "staged-multipath-choice": "0",
+    };
+    expect(buildWith({ ...staged, "staged-wildcard-index": "" })).toBe("Enter a wildcard index.");
+    for (const index of ["1.5", "0x7", "-1"])
+      expect(buildWith({ ...staged, "staged-wildcard-index": index }), index).toBe(
+        "Enter the wildcard index as a whole number.",
+      );
   });
 });

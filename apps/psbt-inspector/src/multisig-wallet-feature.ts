@@ -14,7 +14,13 @@ import {
 import { MultisigInput } from "./multisig-input.js";
 import { InspectorNetworkChoice } from "./network-choice.js";
 import { PanelCopyButtons } from "./panel-copy-buttons.js";
-import { required, selectedNetwork, syncNetworkChoice, textElement } from "./ui-common.js";
+import {
+  required,
+  selectedNetwork,
+  syncNetworkChoice,
+  textElement,
+  typedWholeNumber,
+} from "./ui-common.js";
 import { defined } from "@ckd/core/defined.js";
 import { maximumMultisigKeys } from "./consensus-limits.js";
 import { ResultMode } from "@ckd/ui/result-mode.js";
@@ -120,7 +126,8 @@ export function installMultisigWalletFeature(): void {
       const common = {
         chain,
         network: selectedNetwork(walletNetwork, chain),
-        required: Number(walletRequired.value),
+        // Typed numbers are read exactly; a blank is refused, never read as 0 (AUD-041-FUN004).
+        required: typedWholeNumber(walletRequired, "Enter how many signatures are required."),
         // The menus' values as they are: MultisigInput refuses one outside its list instead of
         // building another wallet (AUD-036-API002).
         keyOrder: MultisigInput.order(walletOrder.value),
@@ -144,8 +151,8 @@ export function installMultisigWalletFeature(): void {
               ...common,
               accountXpubs: inputs,
               branches: selectedWalletBranches(),
-              startIndex: Number(walletStartIndex.value),
-              endIndex: Number(walletEndIndex.value),
+              startIndex: typedWholeNumber(walletStartIndex, "Enter a start index."),
+              endIndex: typedWholeNumber(walletEndIndex, "Enter an end index."),
             })
           : buildConcreteMultisigWallet({
               ...common,

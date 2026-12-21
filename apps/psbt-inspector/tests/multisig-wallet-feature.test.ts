@@ -59,3 +59,83 @@ describe("Inspector multisig wallet edits", () => {
     ]);
   });
 });
+
+// The master xpubs of BIP32 test vectors 1 and 2: two public accounts for a ranged wallet.
+const ACCOUNTS = [
+  "xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ESFjqJoCu1Rupje8YtGqsefD265TMg7usUDFdp6W1EGMcet8",
+  "xpub661MyMwAqRbcFW31YEwpkMuc5THy2PSt5bDMsktWQcFF8syAmRUapSCGu8ED9W6oDMSgv6Zz8idoc4a6mr8BDzTJY47LJhkJ8UB7WEGuduB",
+];
+const RANGE_REFUSAL =
+  "Select ordinary BIP32 indexes from 0 to 2147483647, with end at least start.";
+
+describe("the wallet reads its range and threshold as exact whole numbers (AUD-041-FUN004)", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** Builds the 2-of-2 ranged wallet of the two accounts with the typed values `fields`. */
+  function build(fields: Readonly<Record<string, string>>): CompleteIdPage {
+    const { page } = walletPage();
+    const values = { "wallet-start-index": "0", "wallet-end-index": "1", ...fields };
+    for (const [id, value] of Object.entries(values)) page.require(id).value = value;
+    page.require("wallet-receive-branch").checked = true;
+    page.require("wallet-change-branch").checked = true;
+    page.require("wallet-keys").value = ACCOUNTS.join("\n");
+    page.require("build-wallet").click();
+    return page;
+  }
+  const refused = (page: CompleteIdPage): string => {
+    expect(page.require("wallet-results").hidden).toBe(true);
+    expect(page.require("wallet-error").hidden).toBe(false);
+    return page.require("wallet-error").textContent;
+  };
+  const built = (page: CompleteIdPage): string => {
+    expect(page.require("wallet-error").hidden, page.require("wallet-error").textContent).toBe(
+      true,
+    );
+    expect(page.require("wallet-results").hidden).toBe(false);
+    return page.require("wallet-derivation-details").textContent;
+  };
+
+  it("refuses a start index that only rounds to a whole number, or another notation", () => {
+    for (const start of ["1.0000000000000000001", "0.5", "1e-1", "0x1", "-1", "1,0"])
+      expect(refused(build({ "wallet-start-index": start })), start).toBe(RANGE_REFUSAL);
+    for (const end of ["1.5", "2147483648", "1e10"])
+      expect(refused(build({ "wallet-end-index": end })), end).toBe(RANGE_REFUSAL);
+    // A reversed range is refused as before.
+    expect(refused(build({ "wallet-start-index": "2" }))).toBe(RANGE_REFUSAL);
+  });
+
+  it("refuses a blank start or end index in words of its own, never as 0", () => {
+    expect(refused(build({ "wallet-start-index": "" }))).toBe("Enter a start index.");
+    expect(refused(build({ "wallet-start-index": "  " }))).toBe("Enter a start index.");
+    expect(refused(build({ "wallet-end-index": "" }))).toBe("Enter an end index.");
+  });
+
+  it("keeps the exact forms of a whole number", () => {
+    for (const start of ["1", " 1 ", "1.0", "1e0", "0.1e1", "+1"])
+      expect(built(build({ "wallet-start-index": start })), start).toContain("Index range: 1-1");
+    expect(built(build({ "wallet-start-index": "0", "wallet-end-index": "0" }))).toContain(
+      "Index range: 0-0",
+    );
+  });
+
+  it("reads the required signatures exactly and refuses a blank threshold", () => {
+    expect(built(build({ "wallet-required": "2e0" }))).toContain("2-of-2 BIP67 sortedmulti P2SH");
+    for (const required of ["1.0000000000000000001", "1.5", "0x2"])
+      expect(refused(build({ "wallet-required": required })), required).toBe(
+        "Required signatures must be a whole number from 1 to 2.",
+      );
+    expect(refused(build({ "wallet-required": "" }))).toBe(
+      "Enter how many signatures are required.",
+    );
+  });
+
+  it("does not read the range of a concrete wallet of child keys", () => {
+    const { page } = walletPage();
+    page.require("wallet-start-index").value = "";
+    page.require("wallet-end-index").value = "0.5";
+    page.require("wallet-keys").value = BIP67_KEYS.join("\n");
+    page.require("build-wallet").click();
+    expect(page.require("wallet-error").hidden).toBe(true);
+    expect(page.require("wallet-results").hidden).toBe(false);
+  });
+});

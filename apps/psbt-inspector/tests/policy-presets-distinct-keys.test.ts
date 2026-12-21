@@ -121,7 +121,7 @@ describe("a decaying or expanding threshold is a whole count of signatures", () 
               recoveryRequired,
               ...(mode === "expanding-multisig" ? { recoveryPublicKeys: [D] } : {}),
             }),
-          ).toThrow(/^(?:Decayed|Expanded) signatures must be from 1 to \d+\.$/u);
+          ).toThrow(/^(?:Decayed|Expanded) signatures must be a whole number from 1 to \d+\.$/u);
       });
 });
 
@@ -151,10 +151,10 @@ describe("every later threshold of a preset is refused the same way", () => {
   it("names the committee whose threshold is out of range", () => {
     const committee = { ...later, recoveryPublicKeys: [D, E], recoveryRequired: 3 };
     expect(() => buildPolicy({ ...committee, mode: "backup-committee" })).toThrow(
-      "Backup committee signatures must be from 1 to 2.",
+      "Backup committee signatures must be a whole number from 1 to 2.",
     );
     expect(() => buildPolicy({ ...committee, mode: "delayed-recovery-multisig" })).toThrow(
-      "Recovery signatures must be from 1 to 2.",
+      "Recovery signatures must be a whole number from 1 to 2.",
     );
     const escalating = {
       ...committee,
@@ -165,10 +165,10 @@ describe("every later threshold of a preset is refused the same way", () => {
       emergencyPublicKeys: [D],
     } as const;
     expect(() => buildPolicy({ ...escalating, emergencyRequired: 2 })).toThrow(
-      "Emergency signatures must be from 1 to 1.",
+      "Emergency signatures must be a whole number from 1 to 1.",
     );
     expect(() => buildPolicy({ ...escalating, recoveryRequired: 2.5 })).toThrow(
-      "Recovery signatures must be from 1 to 2.",
+      "Recovery signatures must be a whole number from 1 to 2.",
     );
   });
 });

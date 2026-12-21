@@ -22,6 +22,7 @@ const SECONDS_BY_UNIT = new Map<string, number>([
 const MAXIMUM_POLICY_LOCK_VALUE = 0x7fffffff;
 const REFUSALS = {
   kind: "Select a supported policy lock type.",
+  whole: "Lock value must be a whole number.",
   value: "Lock value is outside the supported script-number range.",
   zero: "A lock of 0 imposes no delay; enter at least 1.",
   height: `Absolute block height must be below ${CONSENSUS_LIMITS.absoluteLockTimeThreshold}; larger values are timestamps.`,
@@ -55,8 +56,9 @@ export class PolicyLock {
       this.#condition = null;
       return;
     }
-    if (!Number.isSafeInteger(value) || value < 0 || value > MAXIMUM_POLICY_LOCK_VALUE)
-      throw new PolicyLockError("value");
+    // NaN is what a field's text that writes no whole number reads as (ui-common.ts).
+    if (!Number.isInteger(value)) throw new PolicyLockError("whole");
+    if (value < 0 || value > MAXIMUM_POLICY_LOCK_VALUE) throw new PolicyLockError("value");
     // after(0) and older(0) do not compile, but 0 seconds would round to older(4194304), a
     // "delayed" branch with no delay: every kind refuses 0 here, with one reason (R63 L-1).
     if (value === 0) throw new PolicyLockError("zero");

@@ -1,4 +1,5 @@
 import type { PsbtChain, PsbtNetwork } from "./psbt.js";
+import { IntegerInput } from "@ckd/core/validation.js";
 import { requireIdElement } from "@ckd/ui/dom.js";
 import { InspectorNetworkChoice } from "./network-choice.js";
 
@@ -37,6 +38,19 @@ export function detailRows(rows: readonly (readonly [string, string])[]): HTMLDL
  */
 export async function copyPlainText(value: string): Promise<void> {
   await navigator.clipboard.writeText(value);
+}
+
+/**
+ * The whole number typed in `input`, by the one rule for typed numbers (IntegerInput): NaN for a
+ * fraction that a double would round, such as "1.0000000000000000001", for another notation such
+ * as "0x10", and for a number past the safe range; the rule that uses the number refuses NaN in
+ * its own words. A blank field is no number, where 0 would be a valid index, so it is refused here
+ * with `blank` (AUD-041-FUN004). A number field whose text is no number also reads "", but marks
+ * it badInput, and reads as NaN.
+ */
+export function typedWholeNumber(input: HTMLInputElement, blank: string): number {
+  if (input.value.trim() === "" && !input.validity.badInput) throw new Error(blank);
+  return IntegerInput.wholeNumber(input.value);
 }
 
 export function selectedNetwork(select: HTMLSelectElement, chain: PsbtChain): PsbtNetwork {

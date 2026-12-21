@@ -5,6 +5,7 @@ import { buildCustomMiniscriptPolicy, type CustomMiniscriptContext } from "./cus
 import { compilePolicyMiniscript } from "./miniscript-engine.js";
 import { assertCoreMiniscript } from "./core-miniscript-rules.js";
 import { fragmentBodies } from "./balanced-syntax.js";
+import { signatureThreshold } from "./signature-threshold.js";
 import { analyzeMusigDescriptor } from "./musig-descriptor.js";
 import type { HashlockKind } from "./descriptor-fragments.js";
 import type { PsbtChain, PsbtNetwork } from "./psbt.js";
@@ -176,21 +177,31 @@ interface PresetPolicy {
   readonly laterThresholds: readonly PolicyThreshold[];
 }
 
+/**
+ * A preset's recovery keys, in its key order, and their threshold: the one entered, or by default
+ * as many as the primary threshold where there are enough keys. `label` names the branch when the
+ * threshold is refused.
+ */
+function recoveryBranch(
+  preset: PresetContext,
+  label = "Recovery",
+): { readonly keys: Uint8Array[]; readonly required: number } {
+  const { request, keyOrder, tapscript } = preset;
+  const keys = orderedPolicyKeys(request.recoveryPublicKeys ?? [], keyOrder, tapscript);
+  const required = signatureThreshold(
+    request.recoveryRequired ?? Math.min(request.required, keys.length),
+    keys.length,
+    label,
+  );
+  return { keys, required };
+}
+
 /** HTLC-like: the primary signers with a hash preimage, or recovery signers after the lock. */
 function htlcPreset(preset: PresetContext): PresetPolicy {
-  const { request, keys, keyOrder, tapscript, primaryExpression } = preset;
+  const { request, keys, tapscript, primaryExpression } = preset;
   if (request.lockKind === "none")
     throw new Error("An HTLC-like fallback branch requires an absolute or relative timelock.");
-  const recoveryKeys = orderedPolicyKeys(request.recoveryPublicKeys ?? [], keyOrder, tapscript);
-  const recoveryRequired =
-    request.recoveryRequired ?? Math.min(request.required, recoveryKeys.length);
-  if (
-    !Number.isSafeInteger(recoveryRequired) ||
-    recoveryRequired < 1 ||
-    recoveryRequired > recoveryKeys.length
-  ) {
-    throw new Error(`Recovery signatures must be from 1 to ${recoveryKeys.length}.`);
-  }
+  const { keys: recoveryKeys, required: recoveryRequired } = recoveryBranch(preset);
   const hashKind = request.hashKind ?? "sha256";
   // The digest's length is checked with every other fragment argument when the policy compiles
   // (miniscript-arguments.ts), before anything is shown.
@@ -235,15 +246,13 @@ function delayedRecoveryPreset(preset: PresetContext): PresetPolicy {
 
 /** The primary signers at once, or a recovery or backup committee after the lock. */
 function delayedCommitteePreset(preset: PresetContext): PresetPolicy {
-  const { request, keys, keyOrder, tapscript, primaryExpression, primaryMiniscript, mode } = preset;
+  const { request, keys, tapscript, primaryExpression, primaryMiniscript, mode } = preset;
   if (request.lockKind === "none")
     throw new Error(
       "A delayed recovery or backup branch requires an absolute or relative timelock.",
     );
-  const recoveryKeys = orderedPolicyKeys(request.recoveryPublicKeys ?? [], keyOrder, tapscript);
-  const recoveryRequired = laterThreshold(
-    request.recoveryRequired ?? Math.min(request.required, recoveryKeys.length),
-    recoveryKeys.length,
+  const { keys: recoveryKeys, required: recoveryRequired } = recoveryBranch(
+    preset,
     mode === "backup-committee" ? "Backup committee" : "Recovery",
   );
   const delayed = new PolicyLock(request.lockKind, request.lockValue);
@@ -288,13 +297,6 @@ function lockStandIns(lock: PolicyLock, count: number): string[] {
   return Array.from({ length: count }, () => `sln:${lock.fragment}`);
 }
 
-/** A threshold that applies after a lock: a whole number of signatures from 1 to `most`. */
-function laterThreshold(value: number, most: number, label: string): number {
-  if (!Number.isSafeInteger(value) || value < 1 || value > most)
-    throw new Error(`${label} signatures must be from 1 to ${most}.`);
-  return value;
-}
-
 /** The primary threshold at once, or a lower threshold of the same keys after the lock. */
 function decayingPreset(preset: PresetContext): PresetPolicy {
   const { request, keys, tapscript, primaryExpression, primaryMiniscript } = preset;
@@ -303,7 +305,7 @@ function decayingPreset(preset: PresetContext): PresetPolicy {
     throw new Error(
       "Decaying multisig needs at least 2 required signatures, to lower after the lock.",
     );
-  const recoveryRequired = laterThreshold(
+  const recoveryRequired = signatureThreshold(
     request.recoveryRequired ?? request.required - 1,
     request.required - 1,
     "Decayed",
@@ -339,7 +341,7 @@ function expandingPreset(preset: PresetContext): PresetPolicy {
       `Expanding multisig additional key duplicates a primary key: ${bytesToHex(duplicate)}.`,
     );
   const expandedKeys = orderKeyBytes([...keys, ...recoveryKeys], keyOrder);
-  const recoveryRequired = laterThreshold(
+  const recoveryRequired = signatureThreshold(
     request.recoveryRequired ?? request.required,
     expandedKeys.length,
     "Expanded",
@@ -453,14 +455,9 @@ function escalatingPreset(preset: PresetContext): PresetPolicy {
   ) {
     throw new Error("Escalating recovery requires both first and second timelocks.");
   }
-  const recoveryKeys = orderedPolicyKeys(request.recoveryPublicKeys ?? [], keyOrder, tapscript);
-  const recoveryRequired = laterThreshold(
-    request.recoveryRequired ?? Math.min(request.required, recoveryKeys.length),
-    recoveryKeys.length,
-    "Recovery",
-  );
+  const { keys: recoveryKeys, required: recoveryRequired } = recoveryBranch(preset);
   const emergencyKeys = orderedPolicyKeys(request.emergencyPublicKeys ?? [], keyOrder, tapscript);
-  const emergencyRequired = laterThreshold(
+  const emergencyRequired = signatureThreshold(
     request.emergencyRequired ?? Math.min(recoveryRequired, emergencyKeys.length),
     emergencyKeys.length,
     "Emergency",
@@ -740,13 +737,7 @@ export function buildPolicy(request: PolicyRequest): BuiltPolicy {
   const tapscript = request.bitcoinWrapper === "p2tr";
   const sourceKeys = validatePublicKeys(request.publicKeys);
   const keys = orderedPolicyKeys(request.publicKeys, keyOrder, tapscript);
-  if (
-    !Number.isSafeInteger(request.required) ||
-    request.required < 1 ||
-    request.required > keys.length
-  ) {
-    throw new Error(`Required signatures must be from 1 to ${keys.length}.`);
-  }
+  signatureThreshold(request.required, keys.length, "Required");
   if (musig2) return musig2Policy(request, sourceKeys, keyOrder, mode);
   const primaryExpression = `${request.required}-of-${keys.length}`;
   const primaryMiniscript = multisigMiniscript(keys, request.required, tapscript);

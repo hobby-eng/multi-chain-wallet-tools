@@ -4,6 +4,7 @@ import type { Bip32Versions } from "@ckd/core/networks.js";
 import { InspectorNetworkProfile } from "./network-profile.js";
 import { descriptorChecksum } from "@ckd/core/descriptor-checksum.js";
 import { buildPolicy, policyHex } from "./policy.js";
+import { signatureThreshold } from "./signature-threshold.js";
 import type { PsbtChain, PsbtNetwork } from "./psbt.js";
 import { MultisigInput, MultisigWalletError } from "./multisig-input.js";
 import { InspectorNetworkChoice } from "./network-choice.js";
@@ -125,13 +126,7 @@ function assertConcreteRequest(request: ConcreteMultisigRequest): void {
   const maximum = maximumMultisigKeys(normalizedWrapper(request.chain, request.wrapper));
   if (request.publicKeys.length < 1 || request.publicKeys.length > maximum)
     throw new Error(`Enter from 1 to ${maximum} compressed child public keys or account xpubs.`);
-  if (
-    !Number.isSafeInteger(request.required) ||
-    request.required < 1 ||
-    request.required > request.publicKeys.length
-  ) {
-    throw new Error(`Required signatures must be from 1 to ${request.publicKeys.length}.`);
-  }
+  signatureThreshold(request.required, request.publicKeys.length, "Required");
   if (request.branch !== undefined) MultisigInput.branch(request.branch);
   if (request.index !== undefined) MultisigInput.range(request.index, request.index);
 }
@@ -300,13 +295,7 @@ function assertRequest(request: RangedWalletRequest): void {
   const maximum = maximumMultisigKeys(normalizedWrapper(request.chain, request.wrapper));
   if (request.accountXpubs.length < 1 || request.accountXpubs.length > maximum)
     throw new Error(`Enter from 1 to ${maximum} account public keys.`);
-  if (
-    !Number.isSafeInteger(request.required) ||
-    request.required < 1 ||
-    request.required > request.accountXpubs.length
-  ) {
-    throw new Error(`Required signatures must be from 1 to ${request.accountXpubs.length}.`);
-  }
+  signatureThreshold(request.required, request.accountXpubs.length, "Required");
   MultisigInput.branches(request.branches);
   validateRange(request.startIndex, request.endIndex);
 }
