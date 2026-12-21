@@ -1,7 +1,9 @@
 // The BIP85 child wallet's results belong to the child panel. Copy and Save beside a child field
 // write the child's own value, with a main result on the page or not and after a re-derivation,
-// and the main panel acts only on the buttons it rendered (AUD-040-API001). The real main panel,
-// view and child wallet run on one synthetic page; the worker's derivations run in this process.
+// and the main panel acts only on the buttons it rendered (AUD-040-API001). Each child branch
+// keeps its own selection and page, as the main result's branches do (AUD-040-FUN002). The real
+// main panel, view and child wallet run on one synthetic page, with the child's exports through
+// the main panel's export owner as on the page; the worker's derivations run in this process.
 // Public test data only: "abandon … about" and its BIP85 child phrase at index 0.
 import { HDKey } from "@scure/bip32";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -19,6 +21,7 @@ import { Bip85 } from "@ckd/core/bip85.js";
 import { hexToBytes } from "@ckd/core/crypto.js";
 import type { DerivationResult } from "@ckd/core/types.js";
 import { DerivationResults } from "@ckd/ui/derivation-results.js";
+import { ResultMode } from "@ckd/ui/result-mode.js";
 import { DeriverViewFixture } from "@ckd/test-support/deriver-view.js";
 import { installBip85ChildWallet } from "../src/ui/bip85-child-wallet-feature.js";
 import { DerivationResultPanel } from "../src/ui/derivation-result-panel.js";
@@ -69,8 +72,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** The main panel and the child wallet on one page, both on Dash Purpose48 cosigner keys. */
-function fixture() {
+/** The main panel and the child wallet on one page, both on `adapterId` of the Dash family. */
+function fixture(adapterId = "dash-multisig-p2sh") {
   const native = new DeriverViewFixture();
   const { view, page } = native;
   // The page's own nesting: each result area holds its account card and its rows.
@@ -78,6 +81,11 @@ function fixture() {
   const childResults = page.add("bip85-wallet-results", "section");
   for (const id of ["bip85-wallet-summary", "bip85-wallet-notices", "bip85-wallet-list"])
     page.add(id, "div", childResults);
+  // The child's Copy addresses and Save selected, in plain values.
+  page.add("bip85-wallet-copy-addresses", "button", childResults).dataset.bip85Bulk = "addresses";
+  page.add("bip85-wallet-save-selected", "button", childResults).dataset.bip85Download =
+    "allDisplayed";
+  page.add("bip85-wallet-export-format", "select", childResults).value = "plain";
   for (const id of ["account", "branch-input", "start", "count"])
     page.add(`bip85-wallet-${id}`, "input");
   const downloads: Download[] = [];
@@ -85,6 +93,7 @@ function fixture() {
     downloads.push({ text, fileName, mimeType });
   };
   const clipboard: string[] = [];
+  const files: Blob[] = [];
   const results = new DerivationResults();
   const adapter = getCoinAdapter("dash-multisig-p2sh");
   const panel = new DerivationResultPanel({
@@ -100,7 +109,9 @@ function fixture() {
     writeClipboard: async (text: string) => {
       clipboard.push(text);
     },
-    downloadBlob: () => {},
+    downloadBlob: (blob: Blob) => {
+      files.push(blob);
+    },
     downloadText,
   });
   const copies: string[] = [];
@@ -120,8 +131,8 @@ function fixture() {
     copyText: async (_button, text) => {
       copies.push(typeof text === "function" ? text() : text);
     },
-    copyBulkFrom: async () => {},
-    downloadRowsFrom: async () => {},
+    copyBulkFrom: panel.exports.copyRows,
+    downloadRowsFrom: panel.exports.downloadRows,
     downloadText,
     showError: (text) => {
       errors.push(text);
@@ -134,11 +145,23 @@ function fixture() {
   controls.coin.value = "dash";
   controls.coin.dispatchEvent(new Event("change"));
   controls.protocolTabs
-    .querySelector<HTMLButtonElement>('[data-adapter-id="dash-multisig-p2sh"]')
+    .querySelector<HTMLButtonElement>(`[data-adapter-id="${adapterId}"]`)
     ?.click();
   child.cancelScheduledRefresh();
   controls.count.value = "1";
-  return { page, view, panel, results, child, controls, downloads, clipboard, copies, errors };
+  return {
+    page,
+    view,
+    panel,
+    results,
+    child,
+    controls,
+    downloads,
+    clipboard,
+    files,
+    copies,
+    errors,
+  };
 }
 
 type Fixture = ReturnType<typeof fixture>;
@@ -260,5 +283,122 @@ describe("Copy beside a result outside the main panel", () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(f.clipboard).toEqual([]);
     expect(root.querySelector("[data-save-watch-only]")).toBeNull();
+  });
+});
+
+/** The child's branch tab labelled `name`. */
+function branchTab(f: Fixture, name: string): RecoveryTestElement {
+  const tab = f.page
+    .require("bip85-wallet-branch-tabs")
+    .querySelectorAll("button")
+    .find(({ textContent }) => textContent === name);
+  if (tab === undefined) throw new Error(`The child wallet has no ${name} tab.`);
+  return tab;
+}
+
+/** The indexes of the child rows ticked on the branch in view. */
+function ticked(f: Fixture): number[] {
+  return f.page
+    .require("bip85-wallet-list")
+    .querySelectorAll("[data-select-row]:checked")
+    .map((box) => Number(box.dataset.selectRow));
+}
+
+/** Unticks the child row of `index` on the branch in view. */
+function untick(f: Fixture, index: number): void {
+  const box = f.page.require("bip85-wallet-list").querySelector(`[data-select-row="${index}"]`);
+  if (box === null) throw new Error(`No child row ${index} is in view.`);
+  box.checked = false;
+  box.dispatchEvent(new Event("change"));
+}
+
+/** The addresses of the child rows in view, in their order. */
+function shownAddresses(f: Fixture): string[] {
+  return f.page
+    .require("bip85-wallet-list")
+    .querySelectorAll('[data-copy-field="address"]')
+    .map((button) => button.parentElement?.querySelector(".value")?.textContent ?? "");
+}
+
+/** The range line of the child's result window. */
+const range = (f: Fixture): string =>
+  f.page.require("bip85-wallet-list").querySelector(".result-window-range")?.textContent ?? "";
+
+describe("a BIP85 child wallet's branches", () => {
+  it("keep their own selection both ways, from a start index above zero", async () => {
+    const f = fixture("dash-core");
+    f.controls.includeChange.checked = true;
+    f.controls.start.value = "5";
+    f.controls.count.value = "2";
+    await f.child.derive();
+    expect(ticked(f)).toEqual([5, 6]);
+    untick(f, 5);
+    expect(ticked(f)).toEqual([6]);
+    branchTab(f, "Change").click();
+    expect(ticked(f)).toEqual([5, 6]);
+    expect(f.page.require("bip85-wallet-selected-count").textContent).toBe("2");
+    untick(f, 6);
+    branchTab(f, "Receive").click();
+    expect(ticked(f)).toEqual([6]);
+    branchTab(f, "Change").click();
+    expect(ticked(f)).toEqual([5]);
+    f.child.clear();
+  });
+
+  it("keep CoinJoin's external and internal selections apart", async () => {
+    const f = fixture("dash-core");
+    f.controls.includeCoinJoin.checked = true;
+    f.controls.count.value = "2";
+    await f.child.derive();
+    branchTab(f, "CoinJoin · External").click();
+    untick(f, 0);
+    branchTab(f, "CoinJoin · Internal").click();
+    expect(ticked(f)).toEqual([0, 1]);
+    branchTab(f, "CoinJoin · External").click();
+    expect(ticked(f)).toEqual([1]);
+    branchTab(f, "Receive").click();
+    expect(ticked(f)).toEqual([0, 1]);
+    f.child.clear();
+  });
+
+  it("keep their own page of rows", async () => {
+    const f = fixture("dash-core");
+    ResultMode.of(f.page.asDocument()).set("advanced");
+    f.controls.includeChange.checked = true;
+    f.controls.count.value = "30";
+    await f.child.derive();
+    const next = f.page
+      .require("bip85-wallet-list")
+      .querySelectorAll(".result-window-controls button")
+      .find(({ textContent }) => textContent === "Next");
+    next?.click();
+    expect(range(f)).toBe("Showing 25–30 of 30 · page 2 of 2");
+    branchTab(f, "Change").click();
+    expect(range(f)).toBe("Showing 1–24 of 30 · page 1 of 2");
+    branchTab(f, "Receive").click();
+    expect(range(f)).toBe("Showing 25–30 of 30 · page 2 of 2");
+    f.child.clear();
+  });
+
+  it("copy and save the selection of the branch in view", async () => {
+    const f = fixture("dash-core");
+    f.controls.includeChange.checked = true;
+    f.controls.count.value = "2";
+    await f.child.derive();
+    const receive = shownAddresses(f);
+    untick(f, 0);
+    branchTab(f, "Change").click();
+    const change = shownAddresses(f);
+    expect(change).toHaveLength(2);
+    f.page.require("bip85-wallet-copy-addresses").click();
+    await vi.waitFor(() => expect(f.clipboard).toEqual([change.join("\n")]));
+    f.panel.setRevealed(true);
+    f.child.setSecretsVisible(true);
+    f.page.require("bip85-wallet-save-selected").click();
+    await vi.waitFor(() => expect(f.files).toHaveLength(1));
+    const saved = await f.files[0]!.text();
+    for (const address of change) expect(saved).toContain(address);
+    for (const address of receive) expect(saved).not.toContain(address);
+    f.child.clear();
   });
 });

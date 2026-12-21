@@ -3,7 +3,7 @@ import { SecretToggle } from "@ckd/ui/secret-toggle.js";
 import { AccountExportController } from "./account-export-controller.js";
 import type { CoinAdapter } from "@ckd/coins/registry.js";
 import { CoinFamilyCatalog, tokenNetworkVariant } from "@ckd/coins/registry-base.js";
-import type { DerivationResult, DisplayMode, ResultField } from "@ckd/core/types.js";
+import type { DerivationResult, ResultField } from "@ckd/core/types.js";
 import { displayedFields, inspectSelectedRows } from "@ckd/export/formatter.js";
 import {
   configureControls,
@@ -18,11 +18,10 @@ import {
   type DerivationControlValues,
   type DerivationControls,
 } from "./inputs.js";
-import type { ResultBranch } from "./result-branches.js";
 import { DerivationStream } from "@ckd/coins/derivation-stream.js";
 import { DerivationErrorText } from "./derivation-error-text.js";
 import { renderResults, updateSecretVisibility } from "./results.js";
-import { ResultSelection } from "@ckd/ui/result-selection.js";
+import { DerivationResults } from "@ckd/ui/derivation-results.js";
 import { Bip85ChildDerivation } from "./bip85-child-derivation.js";
 import { AutomaticDerivationScheduler } from "./automatic-derivation.js";
 import { SELF_TEST_NOT_PASSED } from "./crypto-self-test-gate.js";
@@ -72,11 +71,11 @@ export class Bip85ChildWallet {
   #accountExportDescription;
   #adapter: CoinAdapter | null;
   #controls: DerivationControls | null;
-  #mode: DisplayMode;
-  #windowStart;
-  #selected;
-  #activeBranch: ResultBranch;
-  #branchResults;
+  /**
+   * The child's branches with each one's own selection and page, as the original wallet keeps
+   * its own (DerivationResults): a row ticked off on Receive stays ticked on Change (AUD-040-FUN002).
+   */
+  readonly #branches = new DerivationResults();
   #revision;
   #includeSilentPayment;
   #silentPaymentTab;
@@ -121,11 +120,7 @@ export class Bip85ChildWallet {
     );
     this.#adapter = null;
     this.#controls = null;
-    this.#mode = ResultMode.of(options.document).mode;
-    this.#windowStart = 0;
-    this.#selected = new Set<number>();
-    this.#activeBranch = "receive";
-    this.#branchResults = new Map<ResultBranch, DerivationResult>();
+    this.#branches.setMode(ResultMode.of(options.document).mode);
     this.#revision = 0;
     this.#includeSilentPayment = this.#element<HTMLInputElement>(
       `#${CHILD_WALLET_ID_PREFIX}include-silent-payment`,
@@ -223,9 +218,7 @@ export class Bip85ChildWallet {
     };
     using _results = {
       [Symbol.dispose]: () => {
-        DerivationStream.discard(this.#branchResults);
-        this.#selected.clear();
-        this.#windowStart = 0;
+        this.#branches.wipe();
         if (this.#results !== null) this.#results.hidden = true;
         if (this.#summary !== null) clearRenderedSecrets(this.#summary);
         this.#notices?.replaceChildren();
@@ -288,20 +281,20 @@ export class Bip85ChildWallet {
       : displayedFields(row, "advanced").find(({ key }) => key === fieldKey);
   };
   readonly #updateActions = (): void => {
-    const result = this.#branchResults.get(this.#activeBranch);
+    const { current: result, selected, mode } = this.#branches;
     const adapter = this.#adapter;
-    if (this.#selectedCount !== null) this.#selectedCount.textContent = String(this.#selected.size);
+    if (this.#selectedCount !== null) this.#selectedCount.textContent = String(selected.size);
     const buttons = this.#results?.querySelectorAll<HTMLButtonElement>(
       "[data-bip85-bulk],[data-bip85-download]",
     );
     for (const button of buttons ?? []) {
       const action = button.dataset.bip85Bulk ?? button.dataset.bip85Download;
-      if (result === undefined || adapter === null || this.#selected.size === 0) {
+      if (result === null || adapter === null || selected.size === 0) {
         button.disabled = true;
         continue;
       }
       try {
-        const inspection = inspectSelectedRows(adapter, result, this.#selected, this.#mode, action);
+        const inspection = inspectSelectedRows(adapter, result, selected, mode, action);
         button.disabled =
           inspection.valueCount === 0 ||
           (inspection.containsSecret && !this.#options.secretsRevealed());
@@ -310,17 +303,17 @@ export class Bip85ChildWallet {
         this.#options.showError(DerivationErrorText.of(cause));
       }
     }
-    if (this.#selectAll !== null) this.#selectAll.disabled = result === undefined;
+    if (this.#selectAll !== null) this.#selectAll.disabled = result === null;
     if (this.#selectNone !== null)
-      this.#selectNone.disabled = result === undefined || this.#selected.size === 0;
-    if (this.#selectInvert !== null) this.#selectInvert.disabled = result === undefined;
+      this.#selectNone.disabled = result === null || selected.size === 0;
+    if (this.#selectInvert !== null) this.#selectInvert.disabled = result === null;
     const descriptors = result?.accountDescriptors;
     if (this.#accountExport !== null) this.#accountExport.hidden = descriptors === undefined;
     if (descriptors === undefined && this.#accountExportDialog?.open === true)
       this.#accountExportDialog.close();
     if (this.#accountExportDescription !== null)
       this.#accountExportDescription.textContent =
-        result === undefined || descriptors === undefined
+        result === null || descriptors === undefined
           ? ""
           : `${result.title} · ${result.networkLabel} · account ${descriptors.accountPath}`;
     for (const button of this.#accountExportDialog?.querySelectorAll<HTMLButtonElement>(
@@ -335,9 +328,10 @@ export class Bip85ChildWallet {
     }
   };
   readonly #render = (): void => {
-    const result = this.#branchResults.get(this.#activeBranch);
+    const branches = this.#branches;
+    const result = branches.current;
     if (
-      result === undefined ||
+      result === null ||
       this.#summary === null ||
       this.#notices === null ||
       this.#list === null ||
@@ -345,18 +339,17 @@ export class Bip85ChildWallet {
     )
       return;
     renderResults(this.#summary, this.#list, this.#notices, result, {
-      mode: this.#mode,
-      selected: this.#selected,
+      mode: branches.mode,
+      selected: branches.selected,
       secretsRevealed: this.#options.secretsRevealed(),
-      windowStart: this.#windowStart,
-      windowSize: ResultWindow.sizeFor(this.#mode),
+      windowStart: branches.windowStart,
+      windowSize: ResultWindow.sizeFor(branches.mode),
       onWindowChange: (start) => {
-        this.#windowStart = start;
+        branches.moveWindow(start);
         this.#render();
       },
       onSelectionChange: (index, isSelected) => {
-        if (isSelected) this.#selected.add(index);
-        else this.#selected.delete(index);
+        branches.select(index, isSelected);
         this.#updateActions();
       },
       canSignMessage: (addressKey) =>
@@ -364,7 +357,7 @@ export class Bip85ChildWallet {
       onSignMessage: (index, address, addressKey) => {
         this.#options.messageSigning?.open(
           result,
-          this.#activeBranch,
+          branches.active,
           "bip85",
           index,
           address,
@@ -373,7 +366,7 @@ export class Bip85ChildWallet {
       },
       // The child's own export, never the main result's, and only while this branch is shown.
       onSaveWatchOnly: (rendered) =>
-        WatchOnlySave.save(rendered, this.#branchResults.get(this.#activeBranch) ?? null, {
+        WatchOnlySave.save(rendered, branches.current, {
           downloadText: (...args) => this.#options.downloadText(...args),
           showStatus: (message) => this.#options.showStatus(message),
           showError: (message) => this.#options.showError(message),
@@ -386,13 +379,13 @@ export class Bip85ChildWallet {
   };
   readonly #renderBranches = (): void => {
     if (this.#branchTabs === null) return;
-    const entries = [...this.#branchResults.keys()];
+    const entries = [...this.#branches.states.keys()];
     this.#branchTabs.hidden = entries.length < 2;
     this.#branchTabs.replaceChildren(
       ...entries.map((branch) => {
         const button = this.#options.document.createElement("button");
         button.type = "button";
-        button.className = `result-branch-tab${branch === this.#activeBranch ? " active" : ""}`;
+        button.className = `result-branch-tab${branch === this.#branches.active ? " active" : ""}`;
         button.textContent =
           branch === "receive"
             ? "Receive"
@@ -401,9 +394,9 @@ export class Bip85ChildWallet {
               : branch === "coinjoin-external"
                 ? "CoinJoin · External"
                 : "CoinJoin · Internal";
+        // The branch comes back with the rows it had selected and the page it was on.
         button.addEventListener("click", () => {
-          this.#activeBranch = branch;
-          this.#windowStart = 0;
+          this.#branches.activate(branch);
           this.#renderBranches();
           this.#render();
         });
@@ -529,11 +522,15 @@ export class Bip85ChildWallet {
         DerivationStream.discard(nextResults);
         return;
       }
-      for (const [kind, result] of nextResults) {
-        this.#branchResults.set(kind, result);
-        for (const row of result.rows) this.#selected.add(row.index);
+      // Each branch arrives with all of its rows selected and its first page open.
+      try {
+        for (const [kind, result] of nextResults) this.#branches.accept(kind, result);
+      } catch (cause) {
+        DerivationStream.discard(nextResults);
+        throw cause;
       }
-      this.#activeBranch = nextResults.keys().next().value ?? "receive";
+      const first = nextResults.keys().next().value;
+      if (first !== undefined) this.#branches.activate(first);
       this.#renderBranches();
       this.#render();
       if (this.#status !== null) {
@@ -558,15 +555,9 @@ export class Bip85ChildWallet {
     await this.#deriveAddresses();
   };
   readonly #exportContext = (): ResultExportContext | null => {
-    const result = this.#branchResults.get(this.#activeBranch);
-    if (result === undefined || this.#adapter === null || this.#exportFormat === null) return null;
-    return {
-      adapter: this.#adapter,
-      result,
-      selected: this.#selected,
-      mode: this.#mode,
-      format: this.#exportFormat.value,
-    };
+    const { current: result, selected, mode } = this.#branches;
+    if (result === null || this.#adapter === null || this.#exportFormat === null) return null;
+    return { adapter: this.#adapter, result, selected, mode, format: this.#exportFormat.value };
   };
   readonly #silentPaymentOffered = (): boolean =>
     silentPaymentsOffered(this.#adapter, this.#silentPayment !== undefined);
@@ -582,8 +573,7 @@ export class Bip85ChildWallet {
     this.#deriveButton?.addEventListener("click", () => void this.#deriveAddresses());
     // The page has one Basic/Advanced mode: this switch and those of the other result areas set it.
     ResultMode.of(this.#options.document).onChange((mode) => {
-      this.#mode = mode;
-      this.#windowStart = 0;
+      this.#branches.setMode(mode);
       this.#render();
     });
   }
@@ -593,8 +583,8 @@ export class Bip85ChildWallet {
       (event) => {
         if (!(event.target instanceof Element)) return;
         const button = event.target.closest<HTMLButtonElement>("[data-copy-field]");
-        const result = this.#branchResults.get(this.#activeBranch);
-        if (button === null || result === undefined) return;
+        const result = this.#branches.current;
+        if (button === null || result === null) return;
         event.stopPropagation();
         const scope = button.dataset.copyScope;
         const fieldKey = button.dataset.copyField;
@@ -610,29 +600,16 @@ export class Bip85ChildWallet {
     this.#toggleSecrets?.addEventListener("click", () =>
       this.#options.setSecretsRevealed(!this.#options.secretsRevealed()),
     );
-    this.#selectAll?.addEventListener("click", () => {
-      const result = this.#branchResults.get(this.#activeBranch);
-      if (result === undefined) return;
-      this.#selected = ResultSelection.choose(
-        "all",
-        result.rows.map((row) => row.index),
-      );
-      this.#render();
-    });
-    this.#selectNone?.addEventListener("click", () => {
-      this.#selected = ResultSelection.choose("none", []);
-      this.#render();
-    });
-    this.#selectInvert?.addEventListener("click", () => {
-      const result = this.#branchResults.get(this.#activeBranch);
-      if (result === undefined) return;
-      this.#selected = ResultSelection.choose(
-        "invert",
-        result.rows.map((row) => row.index),
-        this.#selected,
-      );
-      this.#render();
-    });
+    for (const [button, choice] of [
+      [this.#selectAll, "all"],
+      [this.#selectNone, "none"],
+      [this.#selectInvert, "invert"],
+    ] as const) {
+      button?.addEventListener("click", () => {
+        this.#branches.selectRows(choice);
+        this.#render();
+      });
+    }
     this.#exportFormat?.addEventListener("change", this.#updateActions);
     this.#results?.addEventListener("click", (event) => {
       if (!(event.target instanceof Element)) return;
@@ -665,7 +642,7 @@ export class Bip85ChildWallet {
       document: this.#options.document,
       buttons: {},
       formatSelector: "#bip85-wallet-account-export-format",
-      result: () => this.#branchResults.get(this.#activeBranch) ?? null,
+      result: () => this.#branches.current,
       secretsRevealed: () => this.#options.secretsRevealed(),
       copyText: (...args) => this.#options.copyText(...args),
       downloadText: (...args) => this.#options.downloadText(...args),
@@ -695,7 +672,7 @@ export class Bip85ChildWallet {
   /** Replace the pending edit timer; the shared scheduler rechecks readiness before starting. */
   readonly scheduleRefresh = this.#scheduleRefresh;
   /** Whether this owner currently holds any complete address branches. */
-  readonly hasResults = () => this.#branchResults.size > 0;
+  readonly hasResults = () => this.#branches.size > 0;
   /** Repaint the active branch from its admitted shared result model. */
   readonly render = this.#render;
   /** Apply the parent's disclosure permission to the active child panel. */
