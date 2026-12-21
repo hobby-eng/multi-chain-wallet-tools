@@ -10,11 +10,24 @@ cargo-fuzz = true
 [dependencies]
 libfuzzer-sys = "=0.4.13"
 recovery-envelope-wasm = { path = "../rust" }
+# The libraries of the module's recipient reader, which the recipient target compiles from its
+# source (fuzz_targets/recipient.rs), at the module's pins and features.
+bc-components = { version = "=0.31.1", default-features = false }
+bc-envelope = { version = "=0.43.0", default-features = false, features = ["secret", "types", "recipient", "sskr"] }
+x25519-dalek = { version = "=2.0.1", features = ["static_secrets"] }
 
 # Any lines as Envelope records and a recipient key: refused, or standard BIP39 entropy.
 [[bin]]
 name = "open"
 path = "fuzz_targets/open.rs"
+test = false
+doc = false
+bench = false
+
+# Any text as a recipient's public key: refused, or a key whose own UR reads back to it.
+[[bin]]
+name = "recipient"
+path = "fuzz_targets/recipient.rs"
 test = false
 doc = false
 bench = false

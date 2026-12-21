@@ -26,14 +26,17 @@ impl Codex32Record {
             .map_err(Self::error)
     }
 
+    /// The record of `seed`, admitted by `read` like a typed one: the reference encoder writes
+    /// strings its own reader refuses, such as threshold 0 with a share index other than `s`, and
+    /// `read` stays the one judge of a valid record.
     pub fn from_seed(seed: &[u8], threshold: usize, id: &str, index: &str) -> Result<Self, String> {
         Self::validate_seed_length(seed.len())?;
         let index = index
             .parse::<Fe>()
             .map_err(|error| format!("Invalid Codex32 share index: {error:?}"))?;
-        Codex32String::from_seed(HRP, threshold, id, index, seed)
-            .map(|value| Self { value })
-            .map_err(Self::error)
+        let encoded =
+            Codex32String::from_seed(HRP, threshold, id, index, seed).map_err(Self::error)?;
+        Self::read(&encoded.to_string())
     }
 
     pub fn random_share(
@@ -176,6 +179,20 @@ mod tests {
             "MS12NAMES6XQGUZTTXKEQNJSJZV4JV3NZ5K3KWGSPHUH6EVW"
         );
         assert!(Codex32Record::read(&format!("ms{}", &upper[2..])).is_err());
+    }
+
+    // Found by the encode fuzz target: the encoder wrote this string and the reader refused it.
+    #[test]
+    fn refuses_threshold_zero_with_a_share_index_other_than_s() {
+        // The secret of BIP93 test vector 1, whose string sets its padding bits; this encoder
+        // leaves them zero.
+        let vector =
+            Codex32Record::read("ms10testsxxxxxxxxxxxxxxxxxxxxxxxxxx4nzvca9cmczlw").unwrap();
+        let secret = vector.data();
+        let refused = Codex32Record::from_seed(&secret, 0, "test", "c").err();
+        assert_eq!(refused.as_deref(), Some("InvalidShareIndex(Fe(24))"));
+        let master = Codex32Record::from_seed(&secret, 0, "test", "s").unwrap();
+        assert_eq!(master.data(), secret);
     }
 
     #[test]

@@ -111,6 +111,15 @@ pub fn derive_shielded_json(
     start: u32,
     count: u32,
 ) -> Result<String, JsValue> {
+    // The pinned Orchard fork's spending key is a Copy type without a wipe on drop, and so are the
+    // chain code and the ask, nk and rivk of its derivation: in the module, the stack the
+    // derivation used is overwritten once it returns (AUD-038-SEC001). Heap blocks are wiped by
+    // the allocator above. The host build, without secret-protection-core, derives as before.
+    #[cfg(target_arch = "wasm32")]
+    let result = secret_protection_core::with_cleared_stack(|| {
+        derive_json(seed, coin_type, account, start, count)
+    });
+    #[cfg(not(target_arch = "wasm32"))]
     let result = derive_json(seed, coin_type, account, start, count);
     seed.fill(0);
     result.map_err(error)

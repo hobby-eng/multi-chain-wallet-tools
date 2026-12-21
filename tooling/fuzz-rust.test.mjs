@@ -25,7 +25,9 @@ describe("every fuzz target runs for a recorded time (RUST-18, AUD-035-ARC002)",
         "scan_page",
         "decode",
         "interpolate",
+        "encode",
         "open",
+        "recipient",
         "request_head",
       ]),
     );
@@ -62,7 +64,9 @@ describe("every fuzz target runs for a recorded time (RUST-18, AUD-035-ARC002)",
     const runs = fuzzRuns(RELEASE_FUZZ_SECONDS);
     const open = runs.find(({ label }) => label.endsWith(": open"));
     expect(open?.rustflags).toBe('--cfg curve25519_dalek_backend="serial"');
-    expect(runs.filter(({ rustflags }) => rustflags !== undefined)).toEqual([open]);
+    const envelope = runs.filter(({ label }) => label.startsWith("Gordian Envelope fuzz targets:"));
+    expect(envelope.map(({ label }) => label.split(": ")[1])).toEqual(["open", "recipient"]);
+    expect(runs.filter(({ rustflags }) => rustflags !== undefined)).toEqual(envelope);
     expect(fuzzEnvironment({ PATH: "/bin" }, open?.rustflags)).toEqual({
       PATH: "/bin",
       CARGO_NET_OFFLINE: "true",

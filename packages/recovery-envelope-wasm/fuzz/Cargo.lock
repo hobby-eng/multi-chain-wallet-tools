@@ -1164,8 +1164,11 @@ dependencies = [
 name = "recovery-envelope-wasm-fuzz"
 version = "0.0.0"
 dependencies = [
+ "bc-components",
+ "bc-envelope",
  "libfuzzer-sys",
  "recovery-envelope-wasm",
+ "x25519-dalek",
 ]
 
 [[package]]

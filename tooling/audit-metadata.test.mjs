@@ -14,6 +14,7 @@ it("updates release metadata without rewriting audit dates, commits or evidence"
       "tooling/replace-file.mjs",
       "tooling/project-metadata.mjs",
       "tooling/wasm-modules.mjs",
+      "tooling/fuzz-crates.mjs",
       "packages/crypto-core/src/listing.ts",
       "packages/dash-shielded-wasm/rust/Cargo.toml",
       "packages/dash-shielded-wasm/rust/Cargo.lock",

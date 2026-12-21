@@ -1,3 +1,7 @@
+// The fuzz catalog has a file of its own: this one is an input of every canonical WASM build
+// (tooling/verify-wasm-integrity.mjs), and a new fuzz target must not change that record.
+import { FUZZ_CRATES } from "./fuzz-crates.mjs";
+
 const FIRST_PARTY_MODULES = [
   Object.freeze({
     label: "Dash Orchard WASM",
@@ -28,45 +32,6 @@ const FIRST_PARTY_MODULES = [
     buildScript: "tooling/build-zcash-orchard-wasm.mjs",
   }),
 ];
-
-/** The fuzz crates of the repository (RUST-18), each with its own lockfile. */
-const FUZZ_CRATES = Object.freeze(
-  [
-    {
-      label: "Zcash Orchard receiver fuzz targets",
-      directory: "packages/zcash-orchard-wasm/fuzz",
-      targets: ["receivers"],
-    },
-    {
-      label: "Dash Orchard page fuzz targets",
-      directory: "packages/dash-shielded-wasm/fuzz",
-      targets: ["scan_page"],
-    },
-    {
-      label: "Codex32 fuzz targets",
-      directory: "packages/recovery-codex32-wasm/fuzz",
-      targets: ["decode", "interpolate"],
-    },
-    {
-      label: "Gordian Envelope fuzz targets",
-      directory: "packages/recovery-envelope-wasm/fuzz",
-      targets: ["open"],
-    },
-    {
-      label: "Executable request fuzz targets",
-      directory: "apps/key-derivation/launcher/fuzz",
-      targets: ["request_head"],
-    },
-  ].map(({ label, directory, targets }) =>
-    Object.freeze({
-      label,
-      manifestPath: `${directory}/Cargo.toml`,
-      lockPath: `${directory}/Cargo.lock`,
-      fuzzDirectory: directory,
-      targets: Object.freeze(targets),
-    }),
-  ),
-);
 
 /** Catalog roles distinguish locally built WASM from native crates and vendored MHFE. */
 export class WasmModuleCatalog {

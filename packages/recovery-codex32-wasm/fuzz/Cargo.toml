@@ -10,6 +10,9 @@ cargo-fuzz = true
 [dependencies]
 libfuzzer-sys = "=0.4.13"
 recovery-codex32-wasm = { path = "../rust" }
+# The library of the module's record, which the encode target compiles from its source
+# (fuzz_targets/encode.rs), at the module's pin.
+codex32 = "=0.1.0"
 
 # Any text as a Codex32 string: refused, or read into data that writes back the same.
 [[bin]]
@@ -23,6 +26,15 @@ bench = false
 [[bin]]
 name = "interpolate"
 path = "fuzz_targets/interpolate.rs"
+test = false
+doc = false
+bench = false
+
+# A typed identifier and share index with a threshold and a seed: refused, or a string that reads
+# back to the seed.
+[[bin]]
+name = "encode"
+path = "fuzz_targets/encode.rs"
 test = false
 doc = false
 bench = false

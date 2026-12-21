@@ -150,6 +150,7 @@ dependencies = [
 name = "recovery-codex32-wasm-fuzz"
 version = "0.0.0"
 dependencies = [
+ "codex32",
  "libfuzzer-sys",
  "recovery-codex32-wasm",
 ]
