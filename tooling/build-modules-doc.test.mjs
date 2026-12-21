@@ -4,9 +4,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { BUILD_PROFILES } from "./build-profiles.mjs";
-import { parseKeyDerivationFeatures } from "./key-derivation-features.mjs";
+import { parseBuildSelection } from "./build-selection.mjs";
 import { PSBT_INSPECTOR_COINS, psbtFeatureCoins } from "./psbt-inspector-coins.mjs";
-import { parseToolFeatureOptions } from "./tool-feature-options.mjs";
 import { TOOL_MANIFESTS } from "./tool-manifests.mjs";
 
 const doc = readFileSync(new URL("../docs/BUILD_MODULES.md", import.meta.url), "utf8");
@@ -48,11 +47,7 @@ function examples() {
 function resolved(args) {
   const value = (name) => args[args.indexOf(name) + 1];
   const profile = BUILD_PROFILES[value("--profile")];
-  const tool = value("--tool");
-  const selection = args.toSpliced(args.indexOf("--tool"), 2);
-  return tool === "key-derivation"
-    ? parseKeyDerivationFeatures(profile, selection)
-    : parseToolFeatureOptions(tool, profile, selection);
+  return parseBuildSelection(value("--tool"), profile, args.toSpliced(args.indexOf("--tool"), 2));
 }
 
 describe("the selective build guide", () => {

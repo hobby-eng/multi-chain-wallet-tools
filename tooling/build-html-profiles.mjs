@@ -7,6 +7,7 @@ import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { BUILD_PROFILES, getToolBuild, profileToolIds } from "./build-profiles.mjs";
 import { createBuildMatrixPlan, createBuildMatrixSmokePlan } from "./build-matrix-plan.mjs";
+import { admitProfileSelections } from "./build-selection.mjs";
 import { admitBuildArguments, admitBuildModes, TOOL_BUILD_OPTIONS } from "./build-arguments.mjs";
 import { replaceFile } from "./replace-file.mjs";
 
@@ -142,6 +143,15 @@ for (const profileId of profileIds) {
       `Unknown build profile "${profileId}". Expected multi-chain or dash-community.`,
     );
   }
+}
+// Every profile admits the selection before the first page is written (AUD-042-BLD002).
+if (selectiveBuild)
+  admitProfileSelections(
+    selectedTool,
+    profileIds.map((profileId) => BUILD_PROFILES[profileId]),
+    featureArgs,
+  );
+for (const profileId of profileIds) {
   for (const toolId of profileToolIds(BUILD_PROFILES[profileId])) {
     if (selectedTool !== undefined && toolId !== selectedTool) continue;
     const script = getToolBuild(BUILD_PROFILES[profileId], toolId).buildScript;
