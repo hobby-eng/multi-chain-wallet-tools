@@ -2,6 +2,7 @@ import { existsSync, lstatSync, realpathSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 
 import { ACCOUNT_COIN_IDS, accountProviderOrigins } from "./account-coins.mjs";
+import { BITCOIN_PROVIDERS } from "./bitcoin-providers.mjs";
 import { EVM_NETWORKS, evmProviderOrigins } from "./evm-networks.mjs";
 import { CARDANO_PROVIDER } from "./cardano-provider.mjs";
 import { tokenProviderOrigins } from "./stablecoins.mjs";
@@ -72,12 +73,7 @@ export function parseToolFeatureOptions(toolId, profile, args = process.argv.sli
 }
 
 const FIXED_PROVIDER_ORIGINS = Object.freeze({
-  bitcoin: [
-    "https://blockstream.info",
-    "https://mempool.space",
-    "https://blockchain.info",
-    "https://api.blockcypher.com",
-  ],
+  bitcoin: BITCOIN_PROVIDERS.map(({ origin }) => origin),
   // Each EVM network's JSON-RPC and history origins, from the EVM network table.
   ...Object.fromEntries(EVM_NETWORKS.map(({ id }) => [id, evmProviderOrigins(id)])),
   // Demeter's Cardano mainnet origin (cardano-provider.mjs).

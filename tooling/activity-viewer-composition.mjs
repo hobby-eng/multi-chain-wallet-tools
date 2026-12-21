@@ -14,6 +14,7 @@ import {
   selectedEvmHistoryNetworks,
   selectedEvmNetworks,
 } from "./evm-networks.mjs";
+import { BITCOIN_PROVIDERS } from "./bitcoin-providers.mjs";
 import { CARDANO_PROVIDER } from "./cardano-provider.mjs";
 import {
   selectedTokenRows,
@@ -272,18 +273,29 @@ const PUBLIC_ADDRESS_FIELDS = `<div id="viewer-single-input-panel" class="viewer
 const replaceBalancedElement = (source, openingPattern, replacement = "") =>
   replaceHtmlElement(source, openingPattern, replacement, "Activity Viewer template");
 
+/** The names of the Bitcoin providers of `role` (BITCOIN_PROVIDERS), joined by "and". */
+function bitcoinProviders(role) {
+  return BITCOIN_PROVIDERS.filter((provider) => provider.role === role)
+    .map(({ label }) => label)
+    .join(" and ");
+}
+
 /**
- * The provider line of a Viewer build without Dash: Bitcoin's provider, the EVM networks grouped by
- * the operator of their JSON-RPC (operators in table order) and those with a history by Blockscout,
- * and each account coin's host; the coins of each part, and the account coins, in the coin lists'
- * order (coin-order.ts).
+ * The provider line of a Viewer build without Dash: Bitcoin's providers with what each reads, the
+ * EVM networks grouped by the operator of their JSON-RPC (operators in table order) and those with
+ * a history by Blockscout, and each account coin's host; the coins of each part, and the account
+ * coins, in the coin lists' order (coin-order.ts).
  */
 export function activityProviderSummary(options) {
   const names = (rows) => orderCoins(rows, ({ label }) => label).map(({ label }) => label);
   const operators = Map.groupBy(selectedEvmNetworks(options), ({ rpcOperator }) => rpcOperator);
   const histories = names(selectedEvmHistoryNetworks(options));
   return [
-    ...(options.hasCoin("bitcoin") ? ["Bitcoin: Blockstream Esplora"] : []),
+    ...(options.hasCoin("bitcoin")
+      ? [
+          `Bitcoin: balances from ${bitcoinProviders("balances")}, history and fallback from ${bitcoinProviders("history")}`,
+        ]
+      : []),
     ...(options.hasCoin("cardano") ? ["Cardano: Demeter, with your own Demeter key"] : []),
     ...[...operators].map(([operator, rows]) => `${names(rows).join(", ")}: ${operator} JSON-RPC`),
     ...(histories.length > 0 ? [`${histories.join(", ")} history: Blockscout`] : []),
@@ -413,7 +425,7 @@ export function applyActivityCoinTemplate(template, options) {
       .replace("worker-src blob:", "worker-src 'none'")
       .replace(
         /<strong>Viewing keys and public lookups are privacy-sensitive\.<\/strong>[\s\S]*?private-key-like input is erased before any request\./u,
-        "<strong>Public addresses remain privacy-sensitive.</strong> This viewer sends each locally validated public address only to the fixed provider for its selected network. Mnemonics, passphrases, private keys, WIF, xprv, descriptors, and extended public keys are rejected.",
+        "<strong>Public addresses remain privacy-sensitive.</strong> This viewer sends each locally validated public address only to the fixed public data providers listed below. Mnemonics, passphrases, private keys, WIF, xprv, descriptors, and extended public keys are rejected.",
       )
       .replace(
         /<label id="viewer-input-label"[\s\S]*?<\/label>/u,
