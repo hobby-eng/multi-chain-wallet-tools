@@ -53,3 +53,25 @@ export function balanceOnlyHistory(
     note: `${label}: ${read} only. Its transaction history is not read, so received and sent totals and dates are unknown.`,
   };
 }
+
+/** What the transactions of an address moved into it and out of it, in one atomic unit. */
+export interface HistoryFlows {
+  readonly received: bigint;
+  readonly sent: bigint;
+}
+
+/**
+ * Whether the flows of the transactions read (`read`) fit an address's lifetime totals
+ * (`lifetime`): equal on both sides when they are its whole history, and no larger on either side
+ * when they are a part of it, since no transaction moves a negative amount. A net amount alone is
+ * never compared: equal nets hide a received and a sent side that both disagree.
+ */
+export function fitsLifetimeTotals(
+  read: HistoryFlows,
+  lifetime: HistoryFlows,
+  whole: boolean,
+): boolean {
+  return whole
+    ? read.received === lifetime.received && read.sent === lifetime.sent
+    : read.received <= lifetime.received && read.sent <= lifetime.sent;
+}

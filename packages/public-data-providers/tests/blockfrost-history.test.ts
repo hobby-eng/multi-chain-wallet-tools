@@ -5,6 +5,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { addressTransaction } from "../src/cardano/blockfrost-history.js";
 import { transactionOf, transactionUtxosOf } from "../src/cardano/blockfrost-answers.js";
+import type { CardanoAmount } from "../src/cardano/chain-reader.js";
 import {
   ADDRESS,
   TX,
@@ -158,9 +159,34 @@ describe("an address's history", () => {
     utxos.outputs[0]!.amount = [{ unit: "lovelace", quantity: "600000" }];
     serve({ [`/txs/${TX.reference}/utxos`]: { body: utxos } });
     await expect(reader().addressHistory(read, 20, key)).rejects.toThrow(/does not add up/u);
-    // The newest two alone are not checked against the totals.
+    // The newest two alone need only stay within the totals.
     serve({ [`/txs/${TX.reference}/utxos`]: { body: utxos } });
     await expect(reader().addressHistory(read, 2, key)).resolves.toMatchObject({ total: 3 });
+  });
+
+  // AUD-042-FUN009: no transaction moves a negative amount, so the newest transactions can pass
+  // neither total of the address.
+  it("refuses the newest transactions when they received or spent more than the totals", async () => {
+    const read = await summary();
+    const totals = read.totals!;
+    const lovelace = (amount: CardanoAmount, value: string): CardanoAmount => ({
+      ...amount,
+      lovelace: value,
+    });
+    for (const [limit, change] of [
+      // The newest two spent 3 ADA.
+      [2, { sent: lovelace(totals.sent, "2999999") }],
+      // The newest one received 0.5 ADA.
+      [1, { received: lovelace(totals.received, "499999"), sent: lovelace(totals.sent, "0") }],
+    ] as const) {
+      const { sent } = serve();
+      const bounded = { ...read, totals: { ...totals, ...change } };
+      await expect(reader().addressHistory(bounded, limit, key)).rejects.toThrow(
+        /does not add up/u,
+      );
+      // Refused before the first transaction's date is asked for.
+      expect(paths(sent).some((path) => path.includes("order=asc"))).toBe(false);
+    }
   });
 
   it("refuses a transaction whose content names another height", async () => {

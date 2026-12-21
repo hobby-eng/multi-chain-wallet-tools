@@ -3,7 +3,9 @@
 // spends its inputs that are neither collateral nor only referenced and makes its outputs that do
 // not return collateral; a transaction whose script failed spends only its collateral inputs and
 // makes only its collateral return. When an address's whole history is read, it must add up to
-// what Blockfrost's totals and the address's balance say, or the read fails.
+// what Blockfrost's totals and the address's balance say, and its newest transactions alone must
+// stay within those totals, or the read fails.
+import { fitsLifetimeTotals } from "@ckd/network-boundary/recovery-history.js";
 import { CARDANO_ERRORS } from "./cardano-facts.js";
 import type { TransactionContent, TransactionIo } from "./blockfrost-answers.js";
 import type {
@@ -77,25 +79,32 @@ export function addressTransaction(
 const lovelaceOf = (amount: CardanoAmount): bigint => BigInt(amount.lovelace);
 
 /**
- * Refuses an address's whole history `transactions` that does not add up to `summary`: its count,
- * its received and spent lovelace against the totals, and received − spent against the balance,
- * which holds no native asset either when there is no transaction (AUD-042-FUN005).
+ * Refuses an address's `transactions`, its whole history (`whole`) or its newest, that do not fit
+ * `summary`. Their received and spent lovelace must fit the totals: equal when whole, no larger on
+ * either side otherwise (fitsLifetimeTotals, AUD-042-FUN009). A whole history must also have the
+ * totals' count, and received − spent must be the balance, which holds no native asset either
+ * when there is no transaction (AUD-042-FUN005).
  */
-export function assertWholeHistory(
+export function assertHistoryFits(
   summary: CardanoAddressSummary,
   transactions: readonly CardanoTransaction[],
+  whole: boolean,
 ): void {
   const received = transactions.reduce((sum, { received: value }) => sum + BigInt(value), 0n);
   const spent = transactions.reduce((sum, { spent: value }) => sum + BigInt(value), 0n);
-  const totals = summary.totals;
+  const { totals, balance } = summary;
   const consistent =
     totals === null
       ? transactions.length === 0
-      : transactions.length === totals.transactions &&
-        received === lovelaceOf(totals.received) &&
-        spent === lovelaceOf(totals.sent) &&
-        received - spent === lovelaceOf(summary.balance) &&
-        (transactions.length > 0 || summary.balance.assets.length === 0);
+      : fitsLifetimeTotals(
+          { received, sent: spent },
+          { received: lovelaceOf(totals.received), sent: lovelaceOf(totals.sent) },
+          whole,
+        ) &&
+        (!whole ||
+          (transactions.length === totals.transactions &&
+            received - spent === lovelaceOf(balance) &&
+            (transactions.length > 0 || balance.assets.length === 0)));
   if (!consistent)
     throw CARDANO_ERRORS.response(
       "an address history that does not add up to the address's totals and balance",

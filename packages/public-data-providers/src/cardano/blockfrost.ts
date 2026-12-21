@@ -29,7 +29,7 @@ import {
   type LatestBlock,
   type TransactionEntry,
 } from "./blockfrost-answers.js";
-import { addressTransaction, assertWholeHistory } from "./blockfrost-history.js";
+import { addressTransaction, assertHistoryFits } from "./blockfrost-history.js";
 import {
   CARDANO_ERRORS,
   CARDANO_FACTS,
@@ -343,7 +343,7 @@ export class BlockfrostReader {
     const total = summary.totals?.transactions ?? 0;
     if (!summary.seen || total === 0) {
       // No transaction is a whole history too: the address must then hold nothing (AUD-042-FUN005).
-      assertWholeHistory(summary, []);
+      assertHistoryFits(summary, [], true);
       return { transactions: [], total: 0, firstTime: null };
     }
     const entries = await this.#newestTransactions(
@@ -364,7 +364,7 @@ export class BlockfrostReader {
       const io = transactionUtxosOf(await this.#get(`/txs/${hash}/utxos`, key, signal), hash);
       transactions.push(addressTransaction(address, hash, content, io));
     }
-    if (transactions.length === total) assertWholeHistory(summary, transactions);
+    assertHistoryFits(summary, transactions, transactions.length === total);
     const oldest = entries.at(-1);
     const firstTime =
       transactions.length === total || oldest === undefined

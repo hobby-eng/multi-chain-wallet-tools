@@ -1,6 +1,7 @@
 import { isoTime } from "@ckd/core/iso-time.js";
 import {
   emptyRecoveryHistory,
+  fitsLifetimeTotals,
   RECOVERY_HISTORY_DATE_FIELDS,
 } from "@ckd/network-boundary/recovery-history.js";
 import { decimal, fetchJson, record, unsignedInteger } from "./http.js";
@@ -78,7 +79,6 @@ export async function bitcoinAddressHistory(
       h.totalReceivedAtomic = stats.received;
       h.totalSentAtomic = stats.spent;
       h.transactionCount = stats.count;
-      h.pendingTransactionCount = stats.pending;
       let cursor = "";
       let received = 0n,
         spent = 0n;
@@ -149,8 +149,14 @@ export async function bitcoinAddressHistory(
         after.spent !== stats.spent
       )
         throw new Error("Bitcoin history changed during lookup.");
-      if (complete && (received !== BigInt(stats.received) || spent !== BigInt(stats.spent)))
+      // The transactions read bound the summary's totals even when they are not all of them
+      // (AUD-042-FUN009); a contradiction lets the next endpoint answer.
+      const lifetime = { received: BigInt(stats.received), sent: BigInt(stats.spent) };
+      if (!fitsLifetimeTotals({ received, sent: spent }, lifetime, complete))
         throw new Error("Bitcoin history totals mismatch.");
+      // The confirmed totals are proven unchanged; the pending count, outside them, is the later
+      // summary's (AUD-042-FUN015).
+      h.pendingTransactionCount = after.pending;
       h.status = complete ? "complete" : "partial";
       if (!complete) {
         clearDates(h);

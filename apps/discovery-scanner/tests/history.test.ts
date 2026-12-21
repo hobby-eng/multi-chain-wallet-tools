@@ -107,6 +107,68 @@ describe("Bitcoin history", () => {
       lastSpent: null,
     });
   });
+  // AUD-042-FUN009: no transaction moves a negative amount, so the lifetime totals of a partial
+  // history are no less, on either side, than the transactions already read.
+  it("refuses lifetime totals below the transactions read, and lets the next endpoint answer", async () => {
+    /** 600 transactions, 500 of them read, each receiving and spending 1 satoshi. */
+    const capped = (received: number, spent: number) => {
+      let page = 0;
+      return (url: string) =>
+        url.includes("/txs/")
+          ? Array.from({ length: 25 }, (_, i) => btcTx(++page, 1700000000 + i, 1, 1))
+          : stats(600, received, spent);
+    };
+    for (const [received, spent] of [
+      [1, 500],
+      [500, 1],
+    ] as const) {
+      fetchMock(capped(received, spent));
+      await expect(bitcoinAddressHistory(btc, endpoints)).rejects.toThrow(
+        "Bitcoin history totals mismatch.",
+      );
+    }
+    fetchMock(capped(500, 500));
+    expect(await bitcoinAddressHistory(btc, endpoints)).toMatchObject({
+      status: "partial",
+      totalReceivedAtomic: "500",
+      totalSentAtomic: "500",
+    });
+    const fallback = { label: "Esplora fallback", url: "https://fallback.example.test/api" };
+    const [refused, admitted] = [capped(1, 500), capped(1000, 1000)];
+    fetchMock((url) => (url.startsWith(fallback.url) ? admitted(url) : refused(url)));
+    expect(await bitcoinAddressHistory(btc, [...endpoints, fallback])).toMatchObject({
+      status: "partial",
+      source: fallback.label,
+      totalReceivedAtomic: "1000",
+    });
+  });
+  // AUD-042-FUN015: the confirmed totals of the two summaries must agree; the pending count, which
+  // they leave out, is the later summary's.
+  it("keeps the final summary's pending count in the history and its saved report", async () => {
+    for (const [before, after] of [
+      [1, 0],
+      [0, 1],
+    ] as const) {
+      let reads = 0;
+      fetchMock((url) =>
+        url.endsWith("/txs/chain")
+          ? [btcTx(2, 1700100000, 0, 1000), btcTx(1, 1700000000, 1000, 0)]
+          : { ...stats(2), mempool_stats: { tx_count: (reads += 1) === 1 ? before : after } },
+      );
+      const h = await bitcoinAddressHistory(btc, endpoints);
+      expect(h).toMatchObject({ status: "complete", pendingTransactionCount: after });
+      const result = report();
+      await enrichRecoveryHistory(
+        adapter(async () => h),
+        result,
+        context(),
+      );
+      expect(JSON.parse(createRecoveryExport([result], "json").text)).toHaveProperty(
+        "results.0.sections.0.findings.0.history.pendingTransactionCount",
+        after,
+      );
+    }
+  });
 });
 
 function ethTx(n: number, from: string, to: string, value: string, status = "ok") {
