@@ -259,7 +259,16 @@ async function fetchBitcoinBatch(
   throw new Error(failures.join("; "));
 }
 
+/**
+ * Reads public Bitcoin address data on mainnet or testnet from the public providers, trying each in
+ * turn. Every method checks the network and addresses first and throws on a bad one, and throws
+ * when every provider fails; `signal` cancels a read.
+ */
 export class BitcoinPublicDataService {
+  /**
+   * The totals and dates of `address`'s history from the Esplora APIs, within 60 seconds. Amounts
+   * are in satoshis.
+   */
   async addressHistory(
     network: PublicDataNetwork,
     address: string,
@@ -273,6 +282,11 @@ export class BitcoinPublicDataService {
     );
   }
 
+  /**
+   * The balance in satoshis, pending transactions included, and the transaction count of 1 to
+   * RECOVERY_UTXO_ADDRESS_BATCH addresses, in the order asked. The batch providers come first; when
+   * they all fail, each address is read from the Esplora APIs.
+   */
   async utxoAddresses(
     network: PublicDataNetwork,
     addresses: string[],

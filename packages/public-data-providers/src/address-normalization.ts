@@ -8,6 +8,11 @@ import type { NetworkName } from "@ckd/core/types.js";
 // Pure, so that a bundle that takes only the EVM check carries no Bitcoin code.
 const base58check = /* @__PURE__ */ createBase58check(sha256);
 
+/**
+ * The Bitcoin address `value` checked for `network`: a Bech32 or Bech32m address in lower case, or
+ * a Base58Check P2PKH or P2SH address as given. Throws `Invalid Bitcoin <network> address or
+ * checksum.` for anything else, an address of the other network included.
+ */
 export function normalizeBitcoinAddress(value: unknown, network: NetworkName): string {
   const invalid = () => new Error(`Invalid Bitcoin ${network} address or checksum.`);
   if (typeof value !== "string") throw invalid();
@@ -51,6 +56,10 @@ export function normalizeBitcoinAddress(value: unknown, network: NetworkName): s
   }
 }
 
+/**
+ * The `0x` address `value` in its EIP-55 checksummed form. Accepts all lower or all upper case hex,
+ * and mixed case only with a correct checksum; throws otherwise.
+ */
 export function normalizeEthereumAddress(value: unknown): string {
   return EthereumAddress.parse(value).checksummed;
 }

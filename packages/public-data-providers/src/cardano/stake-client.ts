@@ -17,6 +17,11 @@ import {
   assertCardanoStakeAccountsView,
 } from "./stake-views.js";
 
+/**
+ * The vault's client of the Scanner's two Cardano stake operations. It reveals the provider key
+ * into the request payload only, and checks each answer against the addresses asked; a malformed
+ * answer throws.
+ */
 export class CardanoStakeClient implements CardanoStakeNetworkApi {
   readonly #invoker: NetworkRequestInvoker;
 
