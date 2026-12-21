@@ -34,6 +34,12 @@ const UNBOUND_P2SH_PROTOCOL =
   "Unknown · the P2SH redeemScript is missing or does not match the UTXO";
 const PROTOCOL_DEPENDENT =
   "Unknown · depends on the spending protocol, which the supplied data does not establish";
+const LEGACY_AMOUNT = "Not committed by legacy sighash";
+// A finalized input's signatures sit in its final scripts, and BIP174's finalizer clears its
+// sighash field: the page reads no type from arbitrary final scripts (AUD-041-UI003).
+const FINALIZED_SIGHASH = "No separate sighash field · the input is finalized";
+const IN_FINAL_SCRIPTS =
+  "Unknown · set by the signatures in the final scripts, which this page does not read";
 
 // BIP370 treats an omitted PSBT_IN_SEQUENCE as final (DEFAULT_SEQUENCE), and consensus ignores
 // nLockTime when every input of the transaction is final.
@@ -157,9 +163,7 @@ export function analyzeSighash(
       otherInputSequences: "Unknown until a sighash type is selected",
       outputs: "Unknown until a sighash type is selected",
       currentInputAmount:
-        protocol === "legacy"
-          ? "Not committed by legacy sighash"
-          : "Unknown until a sighash type is selected",
+        protocol === "legacy" ? LEGACY_AMOUNT : "Unknown until a sighash type is selected",
     };
   if (value > 0xff)
     return {
@@ -207,7 +211,7 @@ export function analyzeSighash(
       otherInputs: "Not committed · legacy bug returns the constant hash 1",
       otherInputSequences: "Not committed · legacy bug returns the constant hash 1",
       outputs: "No corresponding output · legacy SIGHASH_SINGLE returns the constant hash 1",
-      currentInputAmount: "Not committed by legacy sighash",
+      currentInputAmount: LEGACY_AMOUNT,
     };
   }
   if (missingSingleOutput && protocol === "taproot") {
@@ -243,7 +247,7 @@ export function analyzeSighash(
         ? "Not committed"
         : "Committed",
     outputs,
-    currentInputAmount: protocol === "legacy" ? "Not committed by legacy sighash" : "Committed",
+    currentInputAmount: protocol === "legacy" ? LEGACY_AMOUNT : "Committed",
   };
 }
 
@@ -267,8 +271,35 @@ function commonCommitments(analyses: readonly SighashCommitments[]): SighashComm
   };
 }
 
+/** Whether the input holds a final scriptSig or final script witness (BIP174's finalizer). */
+function finalized(map: readonly PsbtPair[]): boolean {
+  return field(map, 0x07n) !== undefined || field(map, 0x08n) !== undefined;
+}
+
+/**
+ * What a finalized input's signatures commit when no sighash type is known: the type of each sits
+ * in the final scripts. Only answers that every type gives stay: a legacy input's uncommitted
+ * amount, and a witness version without a signature hash, which has none to choose.
+ */
+function finalizedCommitments(candidates: readonly SighashProtocol[]): SighashCommitments {
+  if (candidates.every((protocol) => protocol === "unencumbered-witness"))
+    return analyzeSighash(null, "unencumbered-witness");
+  return {
+    label: FINALIZED_SIGHASH,
+    known: false,
+    unusual: false,
+    currentInput: IN_FINAL_SCRIPTS,
+    otherInputs: IN_FINAL_SCRIPTS,
+    otherInputSequences: IN_FINAL_SCRIPTS,
+    outputs: IN_FINAL_SCRIPTS,
+    currentInputAmount: candidates.every((protocol) => protocol === "legacy")
+      ? LEGACY_AMOUNT
+      : IN_FINAL_SCRIPTS,
+  };
+}
+
 function signatureState(map: readonly PsbtPair[]): string {
-  if (field(map, 0x07n) !== undefined || field(map, 0x08n) !== undefined)
+  if (finalized(map))
     return "Final script supplied · signatures are not cryptographically verified here";
   const count = map.filter(({ type }) => [0x02n, 0x13n, 0x14n, 0x1cn].includes(type)).length;
   return count === 0
@@ -381,7 +412,11 @@ export function analyzeInputSigning(rawParsed: ParsedPsbt, index: number): Input
           ),
         )
       : rule.analyze(value, (base) => analyzeSighash(base, "segwit-v0", correspondingOutput));
-  let sighash = analyze(explicit ?? inferred);
+  // The type the input requests, else the one its partial signatures use. Without either, a
+  // finalized input's signatures, and their types, are in its final scripts.
+  const chosen = explicit ?? inferred;
+  let sighash =
+    chosen === null && finalized(map) ? finalizedCommitments(context.candidates) : analyze(chosen);
   if (signatureValues.length > 1 && inferred === null) {
     sighash = {
       ...sighash,
