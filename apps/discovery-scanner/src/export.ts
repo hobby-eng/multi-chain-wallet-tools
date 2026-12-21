@@ -120,6 +120,8 @@ const CSV_SECTION_METRIC_COLUMNS = [
   ["Observed received", "section_observed_received_dash", true, ["shielded"]],
   ["Observed sent", "section_observed_sent_dash", true, ["shielded"]],
   ["Observed self/change", "section_observed_self_change_dash", true, ["shielded"]],
+  ["Received, may include change", "section_visible_received_dash", true, ["shielded"]],
+  ["Sent outputs, may include change", "section_visible_sent_dash", true, ["shielded"]],
   ["Incoming notes", "section_incoming_notes", false, ["shielded"]],
   ["Outgoing notes", "section_outgoing_notes", false, ["shielded"]],
   ["Self/change notes", "section_self_change_notes", false, ["shielded"]],

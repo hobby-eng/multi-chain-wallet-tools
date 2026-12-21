@@ -117,6 +117,8 @@ describe("viewer exports", () => {
         receivedExternal: 0n,
         sentExternal: 0n,
         selfOrChange: 0n,
+        receivedVisible: 0n,
+        sentVisible: 0n,
       },
     };
     const result = createViewerExport(state, "json", generatedAt);
@@ -340,6 +342,8 @@ describe("viewer exports", () => {
         receivedExternal: 0n,
         sentExternal: 0n,
         selfOrChange: 0n,
+        receivedVisible: 0n,
+        sentVisible: 0n,
       },
     };
     const state: ViewerExportState = {
@@ -476,6 +480,8 @@ describe("viewer exports", () => {
         receivedExternal: 0n,
         sentExternal: 0n,
         selfOrChange: 0n,
+        receivedVisible: 0n,
+        sentVisible: 0n,
       },
     };
     const viewingKey = "ab".repeat(96);

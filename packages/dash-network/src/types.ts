@@ -72,6 +72,11 @@ export interface ShieldedActivity {
  * The activity a ledger holds: its records in pool order, and the totals in credits that the key's
  * kind can know; a total it cannot know is null. `complete` when the scan reached the end of the
  * pool.
+ *
+ * Only a full key decrypts both legs of a note, so only it tells change and transfers within the
+ * wallet (`selfOrChange`) from external flows (`receivedExternal`, `sentExternal`). The visible
+ * totals sum every note the key decrypts as received or as sent, change and self-transfers
+ * included: all a one-sided key can say (AUD-042-FUN003).
  */
 export interface ActivitySnapshot {
   records: ShieldedActivity[];
@@ -84,4 +89,8 @@ export interface ActivitySnapshot {
   receivedExternal: bigint | null;
   sentExternal: bigint | null;
   selfOrChange: bigint | null;
+  /** Every received note's value; null for an outgoing-only key. */
+  receivedVisible: bigint | null;
+  /** Every sent output's value; null for an incoming-only key. */
+  sentVisible: bigint | null;
 }

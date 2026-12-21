@@ -59,7 +59,7 @@ export function createActivityResultsView(options: ActivityResultsViewOptions) {
       ledgerTitle.textContent = "Activity ledger";
       ledgerOrder.textContent = "Oldest → newest";
       resultHelp.textContent =
-        "Results are note-level activity ordered by shielded-pool position. The current DAPI note query does not expose a state-transition hash or exact creation timestamp per encrypted note, so this viewer does not invent transaction IDs or dates. “Sent outputs” exclude notes that also decrypt as this wallet’s own change; protocol fees are not reconstructed here.";
+        "Results are note-level activity ordered by shielded-pool position. The current DAPI note query does not expose a state-transition hash or exact creation timestamp per encrypted note, so this viewer does not invent transaction IDs or dates. With a full viewing key, “External sent outputs” exclude notes that also decrypt as this wallet’s own change. An incoming-only or outgoing-only key sees one side of each note and cannot tell change or a transfer to yourself from a payment, so its total may include them and the external and self / change totals stay unavailable. Protocol fees are not reconstructed here.";
       const unavailable =
         snapshot.keyKind === "incoming"
           ? "Unavailable with IVK"
@@ -68,10 +68,26 @@ export function createActivityResultsView(options: ActivityResultsViewOptions) {
             : "Unavailable";
       const amount = (value: bigint | null): string =>
         value === null ? unavailable : formatPlatformCredits(value);
+      // A one-sided key shows the total it sees, which may include change, beside the external
+      // total it cannot know (AUD-042-FUN003).
+      const flows =
+        snapshot.keyKind === "incoming"
+          ? [
+              stat("Received, may include change", amount(snapshot.receivedVisible), "↓"),
+              stat("External received", amount(snapshot.receivedExternal), "↓"),
+            ]
+          : snapshot.keyKind === "outgoing"
+            ? [
+                stat("Sent outputs, may include change", amount(snapshot.sentVisible), "↑"),
+                stat("External sent outputs", amount(snapshot.sentExternal), "↑"),
+              ]
+            : [
+                stat("External received", amount(snapshot.receivedExternal), "↓"),
+                stat("External sent outputs", amount(snapshot.sentExternal), "↑"),
+              ];
       summary.replaceChildren(
         stat("Spendable balance", amount(activity.balance), "◎", true),
-        stat("External received", amount(snapshot.receivedExternal), "↓"),
-        stat("External sent outputs", amount(snapshot.sentExternal), "↑"),
+        ...flows,
         stat("Self / change outputs", amount(snapshot.selfOrChange), "↻"),
         stat("Pool actions scanned", snapshot.scannedNotes.toString(), "⌁"),
         stat("Recovered notes", snapshot.records.length.toString(), "◇"),

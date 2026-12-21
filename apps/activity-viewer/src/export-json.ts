@@ -187,6 +187,8 @@ export class ViewerJson {
         externalReceivedCredits: state.snapshot.receivedExternal,
         externalSentCredits: state.snapshot.sentExternal,
         selfChangeCredits: state.snapshot.selfOrChange,
+        visibleReceivedCredits: state.snapshot.receivedVisible,
+        visibleSentCredits: state.snapshot.sentVisible,
       },
       notes: state.snapshot.records.map((record) => {
         const spendStatus = activity.noteSpendStatus(record);

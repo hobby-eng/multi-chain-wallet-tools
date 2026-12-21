@@ -142,6 +142,8 @@ export class ActivityStateSelfTest {
       receivedExternal: 1n,
       sentExternal: 0n,
       selfOrChange: 0n,
+      receivedVisible: 1n,
+      sentVisible: 0n,
     };
     const partial = new ShieldedActivityState(snapshot);
     requireCheck(

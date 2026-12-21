@@ -6,7 +6,7 @@ import {
   SHIELDED_MAX_PAGES_PER_SCAN,
   type ShieldedStreamOutcome,
 } from "@ckd/dash-network/shielded-stream-policy.js";
-import type { RecoveryFinding, RecoverySection } from "../../types.js";
+import type { RecoveryFinding, RecoveryMetric, RecoverySection } from "../../types.js";
 import { shouldDisplayShieldedActivity } from "./shielded-filter.js";
 import { shieldedFindingPresentation } from "./shielded-presentation.js";
 import { formatDashFromCredits } from "./util.js";
@@ -47,6 +47,27 @@ function shieldedFinding(
       ...(note.memo.length > 0 ? [{ label: "Memo", value: note.memo }] : []),
     ],
   };
+}
+
+/**
+ * The amounts the section totals. A full key splits them into received, sent and self/change; a
+ * one-sided key cannot tell change or a transfer within the wallet from a payment, so it shows the
+ * total it sees under a label that says so (AUD-042-FUN003). A scan that has not reached the end of
+ * the pool gives observed totals, not lifetime ones.
+ */
+function totalMetrics(snapshot: ActivitySnapshot): RecoveryMetric[] {
+  const credits = (value: bigint | null): string =>
+    value === null ? "Unknown" : formatDashFromCredits(value);
+  if (snapshot.keyKind === "incoming")
+    return [{ label: "Received, may include change", value: credits(snapshot.receivedVisible) }];
+  if (snapshot.keyKind === "outgoing")
+    return [{ label: "Sent outputs, may include change", value: credits(snapshot.sentVisible) }];
+  const scope = snapshot.complete ? "Lifetime" : "Observed";
+  return [
+    { label: `${scope} received`, value: credits(snapshot.receivedExternal) },
+    { label: `${scope} sent`, value: credits(snapshot.sentExternal) },
+    { label: `${scope} self/change`, value: credits(snapshot.selfOrChange) },
+  ];
 }
 
 export function sectionFromLedger(
@@ -100,7 +121,6 @@ export function sectionFromLedger(
     outcome.limitReason === "changing-tip"
       ? "The pool kept changing while its last partial page was being reconciled."
       : `The Orchard scan reached its ${SHIELDED_MAX_PAGES_PER_SCAN.toLocaleString()}-page safety ceiling before two proof-verified empty terminal reads.`;
-  const totalScope = outcome.complete ? "Lifetime" : "Observed";
   const balanceMetric = balanceAvailable
     ? {
         label: "Spendable balance",
@@ -123,30 +143,7 @@ export function sectionFromLedger(
     balanceAvailable,
     metrics: [
       balanceMetric,
-      ...(keyKind === "outgoing"
-        ? []
-        : [
-            {
-              label: `${totalScope} received`,
-              value: formatDashFromCredits(snapshot.receivedExternal ?? 0n),
-            },
-          ]),
-      ...(keyKind === "incoming"
-        ? []
-        : [
-            {
-              label: `${totalScope} sent`,
-              value: formatDashFromCredits(snapshot.sentExternal ?? 0n),
-            },
-          ]),
-      ...(keyKind === "full"
-        ? [
-            {
-              label: `${totalScope} self/change`,
-              value: formatDashFromCredits(snapshot.selfOrChange ?? 0n),
-            },
-          ]
-        : []),
+      ...totalMetrics(snapshot),
       { label: "Incoming notes", value: String(incomingCount) },
       { label: "Outgoing notes", value: String(outgoingCount) },
       { label: "Self/change notes", value: String(selfCount) },

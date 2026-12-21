@@ -104,12 +104,19 @@ export class ShieldedActivityLedger {
     let receivedExternal = 0n;
     let sentExternal = 0n;
     let selfOrChange = 0n;
+    let receivedVisible = 0n;
+    let sentVisible = 0n;
     for (const record of records) {
       if (record.incoming !== undefined && record.spent === false) balance += record.incoming.value;
       if (record.direction === "received") receivedExternal += record.incoming?.value ?? 0n;
       if (record.direction === "sent") sentExternal += record.outgoing?.value ?? 0n;
       if (record.direction === "self") selfOrChange += record.incoming?.value ?? 0n;
+      receivedVisible += record.incoming?.value ?? 0n;
+      sentVisible += record.outgoing?.value ?? 0n;
     }
+    // A one-sided key sees change and transfers within the wallet as received or sent notes like
+    // any other, so it attributes no amount as external or self (AUD-042-FUN003).
+    const full = this.#keyKind === "full";
     return {
       records,
       scannedNotes: this.#scannedNotes,
@@ -117,10 +124,12 @@ export class ShieldedActivityLedger {
       protocolVersion: this.#protocolVersion,
       complete,
       keyKind: this.#keyKind,
-      balance: this.#keyKind === "full" ? balance : null,
-      receivedExternal: this.#keyKind === "outgoing" ? null : receivedExternal,
-      sentExternal: this.#keyKind === "incoming" ? null : sentExternal,
-      selfOrChange: this.#keyKind === "full" ? selfOrChange : null,
+      balance: full ? balance : null,
+      receivedExternal: full ? receivedExternal : null,
+      sentExternal: full ? sentExternal : null,
+      selfOrChange: full ? selfOrChange : null,
+      receivedVisible: this.#keyKind === "outgoing" ? null : receivedVisible,
+      sentVisible: this.#keyKind === "incoming" ? null : sentVisible,
     };
   }
 }

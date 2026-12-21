@@ -97,6 +97,8 @@ function orchard(keyKind: "full" | "incoming"): ViewerSingleExportState {
       receivedExternal: 0n,
       sentExternal: 0n,
       selfOrChange: 0n,
+      receivedVisible: 0n,
+      sentVisible: 0n,
     },
   };
 }

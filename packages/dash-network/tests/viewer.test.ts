@@ -161,6 +161,7 @@ describe("Dash shielded viewer primitives", () => {
     expect(snapshot.balance).toBe(0n);
     expect(snapshot.receivedExternal).toBe(500n);
     expect(snapshot.sentExternal).toBe(300n);
+    expect([snapshot.receivedVisible, snapshot.sentVisible]).toEqual([500n, 300n]);
     expect(snapshot.records[0]?.spent).toBe(true);
     expect(snapshot.records[0]?.spentAtPosition).toBe(1n);
     expect(snapshot.scannedNotes).toBe(2n);
@@ -182,27 +183,34 @@ describe("Dash shielded viewer primitives", () => {
     expect(snapshot.records[0]?.direction).toBe("self");
     expect(snapshot.selfOrChange).toBe(250n);
     expect(snapshot.sentExternal).toBe(0n);
+    expect([snapshot.receivedVisible, snapshot.sentVisible]).toEqual([250n, 250n]);
     expect(snapshot.balance).toBe(250n);
   });
 
-  it("does not invent balance or spend state for an incoming-only key", () => {
+  // A one-sided key cannot tell change or a transfer to the same wallet from a payment, so it
+  // totals what it sees and leaves the external and self split unknown (AUD-042-FUN003).
+  it("does not invent balance, spend state or attribution for an incoming-only key", () => {
     const ledger = new ShieldedActivityLedger("incoming");
     ledger.applyPage(0n, page([wireNote(0)]), [incoming(0n, 1, 0xaa, 500n)]);
     const snapshot = ledger.snapshot(true);
     expect(snapshot.balance).toBeNull();
-    expect(snapshot.receivedExternal).toBe(500n);
+    expect(snapshot.receivedVisible).toBe(500n);
+    expect(snapshot.sentVisible).toBeNull();
+    expect(snapshot.receivedExternal).toBeNull();
     expect(snapshot.sentExternal).toBeNull();
     expect(snapshot.selfOrChange).toBeNull();
     expect(snapshot.records[0]?.spent).toBeUndefined();
   });
 
-  it("does not invent incoming activity or balance for an outgoing-only key", () => {
+  it("does not invent incoming activity, balance or attribution for an outgoing-only key", () => {
     const ledger = new ShieldedActivityLedger("outgoing");
     ledger.applyPage(0n, page([wireNote(0)]), [outgoing(0n, 1, 700n)]);
     const snapshot = ledger.snapshot(true);
     expect(snapshot.balance).toBeNull();
+    expect(snapshot.receivedVisible).toBeNull();
+    expect(snapshot.sentVisible).toBe(700n);
     expect(snapshot.receivedExternal).toBeNull();
-    expect(snapshot.sentExternal).toBe(700n);
+    expect(snapshot.sentExternal).toBeNull();
     expect(snapshot.selfOrChange).toBeNull();
   });
 

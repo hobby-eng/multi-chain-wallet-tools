@@ -217,6 +217,8 @@ export function testDependencies(
         receivedExternal: 0n,
         sentExternal: 0n,
         selfOrChange: 0n,
+        receivedVisible: 0n,
+        sentVisible: 0n,
         proofHeight: 0n,
         protocolVersion: 0,
         complete: true,

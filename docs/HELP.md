@@ -2886,7 +2886,7 @@ The heading names what was read, such as "Bitcoin address activity" or "Recovere
 
 #### Orchard results
 
-Notes in order of their pool position. The current DAPI note query gives no state-transition hash or exact time for an encrypted note, so no transaction IDs or dates are shown. "Sent outputs" leave out notes that also decrypt as the wallet's own change. Protocol fees are not reconstructed.
+Notes in order of their pool position. The current DAPI note query gives no state-transition hash or exact time for an encrypted note, so no transaction IDs or dates are shown. With a full viewing key, "External sent outputs" leave out notes that also decrypt as the wallet's own change. An incoming or outgoing viewing key sees one side of each note and cannot tell change or a transfer to yourself from a payment, so its total may include them and the external and self/change totals show as unavailable. Protocol fees are not reconstructed.
 
 <a id="viewer-privacy"></a>
 

@@ -184,6 +184,8 @@ function shieldedRows(
         ["external_received_credits", snapshot.receivedExternal],
         ["external_sent_credits", snapshot.sentExternal],
         ["self_change_credits", snapshot.selfOrChange],
+        ["visible_received_credits", snapshot.receivedVisible],
+        ["visible_sent_credits", snapshot.sentVisible],
       ]),
     }),
     ...snapshot.records.map((record) => {
