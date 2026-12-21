@@ -6,7 +6,12 @@ import { getDashNetwork } from "@ckd/core/networks.js";
 import type { DerivationResult } from "@ckd/core/types.js";
 import * as registry from "../src/coins/registry.js";
 import * as dashRegistry from "../src/coins/dash-registry.js";
-import { createCoinRegistry, resolveCoinProtocol } from "../src/coins/registry-base.js";
+import { DerivationInput } from "../src/coins/derivation-input.js";
+import {
+  createCoinRegistry,
+  resolveCoinProtocol,
+  type CoinAdapter,
+} from "../src/coins/registry-base.js";
 import { getRuntimeCoinAdapter } from "../src/coins/runtime-registry.js";
 import { getRuntimeCoinAdapter as getDashRuntimeCoinAdapter } from "../src/coins/dash-runtime-registry.js";
 import { DashRuntimeRegistry } from "../src/coins/dash/runtime.js";
@@ -28,6 +33,74 @@ const PATHS = [
   ["dash-multisig-core-pkh", "m/44'/1'/2147483647'/1", false],
   ["dash-platform", "m/9'/1'/17'/2147483647'/1'", true],
 ] as const;
+
+/** The highest diversifier index of Dash's Orchard tab, a uint32. */
+const MAX_DASH_DIVERSIFIER = 0xffff_ffff;
+
+// The tabs that docs/HELP.md's path guide (Account, Branch, Start index and number of results) names
+// as leaving BIP44's m/purpose'/coin'/account'/branch/index, each with its highest start index and
+// its path of index i on mainnet, account 0 (AUD-043-DOC002). Literal paths from SLIP-10 wallets'
+// layouts, DIP9/13/15/17, ZIP-32 and DashSync, as the coins' sections of the guide give them.
+const INDEX_PLACES: readonly (readonly [string, number, (index: number) => string])[] = [
+  ["near", MAX_BIP32_INDEX, (i) => `m/44'/397'/${i}'`],
+  ["solana-ledger", MAX_BIP32_INDEX, (i) => `m/44'/501'/${i}'`],
+  ["stellar", MAX_BIP32_INDEX, (i) => `m/44'/148'/${i}'`],
+  ["ton-trust", MAX_BIP32_INDEX, (i) => `m/44'/607'/${i}'`],
+  ["solana", MAX_BIP32_INDEX, (i) => `m/44'/501'/${i}'/0'`],
+  ["hedera", MAX_BIP32_INDEX, (i) => `m/44'/3030'/0'/0'/${i}'`],
+  ["near-ledger", MAX_BIP32_INDEX, (i) => `m/44'/397'/0'/0'/${i}'`],
+  ["ton-ledger", MAX_BIP32_INDEX, (i) => `m/44'/607'/0'/0'/${i}'/0'`],
+  ["dash-identity", MAX_BIP32_INDEX, (i) => `m/9'/5'/5'/0'/0'/${i}'/{0'…3'}`],
+  [
+    "dash-identity-funding",
+    MAX_BIP32_INDEX,
+    (i) =>
+      `m/9'/5'/5'/{1'…5'}/${i} · bound top-up m/9'/5'/5'/2'/0'/${i} · hardened invitation m/9'/5'/5'/3'/${i}'`,
+  ],
+  [
+    "dash-masternode",
+    MAX_BIP32_INDEX,
+    (i) => `m/9'/5'/3'/{1'…3'}/${i} · platform node m/9'/5'/3'/4'/${i}'`,
+  ],
+  ["dash-dashpay", MAX_BIP32_INDEX, (i) => `m/9'/5'/15'/0'/(your ID)/(contact ID)/${i}`],
+  ["dash-shielded", MAX_DASH_DIVERSIFIER, (i) => `m/32'/5'/0' · external diversifier ${i}`],
+  ["zcash-shielded", MAX_BIP32_INDEX, (i) => `m/32'/133'/0' · diversifier index ${i}`],
+  ["dash-legacy-mobile", MAX_BIP32_INDEX, (i) => `m/0'/0/${i}`],
+  ["dash-platform", MAX_BIP32_INDEX, (i) => `m/9'/5'/17'/0'/0'/${i}`],
+  ["dash-multisig-p2sh", MAX_BIP32_INDEX, (i) => `m/48'/5'/0'/0'/0/${i}`],
+];
+
+/** The form's fields of one row at index 7 of `adapter`, on mainnet and account 0. */
+function fieldsAt7(adapter: CoinAdapter) {
+  return {
+    network: "mainnet",
+    account: "0",
+    branch: String(adapter.defaults.branch),
+    start: "7",
+    count: "1",
+    includeChange: false,
+    includeCoinJoin: false,
+  };
+}
+
+/**
+ * The preview of one row at `max`, after checking that the form admits it and two rows ending there,
+ * but no index past it: the last index derived is start + count − 1.
+ */
+function previewAtHighest(adapter: CoinAdapter, max: number): string {
+  const fields = fieldsAt7(adapter);
+  const last = DerivationInput.fromFields(adapter, { ...fields, start: String(max) });
+  const lastTwo = { ...fields, start: String(max - 1), count: "2" };
+  expect(DerivationInput.fromFields(adapter, lastTwo).count).toBe(2);
+  expect(() => DerivationInput.fromFields(adapter, { ...lastTwo, start: String(max) })).toThrow(
+    expect.objectContaining({ code: "derivation.input.range" }),
+  );
+  expect(() => DerivationInput.fromFields(adapter, { ...fields, start: String(max + 1) })).toThrow(
+    expect.objectContaining({ code: "input.integer.invalid" }),
+  );
+  expect(() => adapter.pathPreview({ ...last, start: max + 1 })).toThrow();
+  return adapter.pathPreview(last);
+}
 
 describe("protocol path policy", () => {
   it.each(PATHS)(
@@ -118,6 +191,28 @@ describe("protocol path policy", () => {
       derive.mockRestore();
       seed.fill(0);
     }
+  });
+
+  it.each(INDEX_PLACES)(
+    "%s places index 7 as the path guide says and ends a range at index %i, not past it",
+    (id, max, path) => {
+      const adapter = registry.getCoinAdapter(id);
+      expect(adapter.pathPreview(DerivationInput.fromFields(adapter, fieldsAt7(adapter)))).toBe(
+        path(7),
+      );
+      expect(previewAtHighest(adapter, max)).toBe(path(max));
+    },
+  );
+
+  it("gives the TON phrase's one key no index, so its Telegram wallet tab has no range", () => {
+    const adapter = registry.getCoinAdapter("ton");
+    const one = { ...fieldsAt7(adapter), start: "0" };
+    expect(adapter.rangeControl).toBe(false);
+    expect(adapter.pathPreview(DerivationInput.fromFields(adapter, one))).toBe(
+      "TON phrase · PBKDF2-SHA512 “TON default seed”",
+    );
+    expect(() => DerivationInput.fromFields(adapter, { ...one, start: "7" })).toThrow();
+    expect(() => DerivationInput.fromFields(adapter, { ...one, count: "2" })).toThrow();
   });
 });
 

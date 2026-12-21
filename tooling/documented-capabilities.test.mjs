@@ -1,12 +1,43 @@
 // The documents state what the code does (AUD-036-DOC002): the Inspector's coins, the EVM networks,
-// the Network Worker's operations, the MnemoCode version and record, and MHFE's lack of a QR route.
+// the Network Worker's operations, the MnemoCode version and record, MHFE's lack of a QR route, and
+// the Deriver's path guide.
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { helpSections } from "./help-document.mjs";
+import { githubSlug } from "./markdown-anchors.mjs";
 import { PSBT_INSPECTOR_COIN_IDS } from "./psbt-inspector-coins.mjs";
 import { PublicActivityReport } from "../apps/activity-viewer/src/export-public.ts";
+import { DerivationInput } from "../packages/coin-protocols/src/coins/derivation-input.ts";
+import { COIN_ADAPTERS } from "../packages/coin-protocols/src/coins/registry.ts";
 import EVM_NETWORKS from "../packages/public-data-providers/src/evm-networks.json" with { type: "json" };
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+
+/** The sections of docs/HELP.md by their anchor. */
+const helpByAnchor = () =>
+  new Map(helpSections(read("docs/HELP.md")).map((section) => [section.anchor, section]));
+
+/** The coin section of each Deriver tab whose path leaves BIP44's layout, in the registry's order. */
+const PATH_SECTIONS = {
+  "dash-multisig-p2sh": "coin-dash-multisig-purpose48",
+  "dash-legacy-mobile": "coin-dash-legacy-mobile",
+  "dash-platform": "coin-dash-platform",
+  "dash-identity": "coin-dash-identity",
+  "dash-identity-funding": "coin-dash-identity-funding",
+  "dash-dashpay": "coin-dash-dashpay",
+  "dash-masternode": "coin-dash-masternode",
+  "dash-shielded": "coin-dash-shielded",
+  "zcash-shielded": "coin-zcash-shielded",
+  solana: "coin-solana-phantom",
+  "solana-ledger": "coin-solana-ledger",
+  stellar: "coin-stellar",
+  near: "coin-near",
+  "near-ledger": "coin-near-ledger",
+  hedera: "coin-hedera-ed25519",
+  ton: "coin-ton-telegram",
+  "ton-trust": "coin-ton-trust-wallet",
+  "ton-ledger": "coin-ton-ledger",
+};
 
 describe("the documented capabilities", () => {
   // AUD-042-DOC004: the README called included_in the last column, and the token columns followed.
@@ -64,5 +95,45 @@ describe("the documented capabilities", () => {
     expect(dash).toContain(`**MnemoCode ${version}**`);
     expect(dash).toContain("MNC1, or MNC2 with repair words");
     expect(dash).not.toMatch(/QR transfer, cancellation/u);
+  });
+
+  // AUD-043-DOC002: the guide put every index at the third level and later called it the last
+  // level, and it compared start plus number with an inclusive maximum.
+  it("link every tab whose path leaves BIP44's layout from the Deriver's path guide", () => {
+    const help = helpByAnchor();
+    const text = (anchor) => help.get(anchor)?.text ?? "";
+    const guide = ["deriver-account", "deriver-branch", "deriver-start-index"].map(text).join("\n");
+    const coins = COIN_ADAPTERS.filter(({ token }) => token === undefined);
+    // BIP44's layout: account 3 at the third level, then a branch and index 7, both normal.
+    const bip44 = /^m\/\d+'\/\d+'\/3'\/\d\/7$/u;
+    const leaving = coins.filter(
+      (adapter) =>
+        adapter.rangeControl === false ||
+        !bip44.test(
+          adapter.pathPreview({
+            network: "mainnet",
+            account: 3,
+            branch: adapter.defaults.branch,
+            start: 7,
+            count: 1,
+          }),
+        ),
+    );
+    expect(leaving.map(({ id }) => id)).toEqual(Object.keys(PATH_SECTIONS));
+    for (const [id, anchor] of Object.entries(PATH_SECTIONS))
+      expect(guide, id).toContain(`(#${githubSlug(help.get(anchor)?.heading ?? anchor)})`);
+    // Change against an Address branch or a Role: the guide names the coins of every branch level.
+    for (const { id, group } of coins.filter(
+      ({ addressBranches, branchControl }) =>
+        addressBranches !== undefined || branchControl !== undefined,
+    ))
+      expect(text("deriver-branch"), id).toContain(group);
+    // The last index derived and each highest index there is, as the form admits them.
+    const range = text("deriver-start-index");
+    expect(range).toContain("start + number − 1");
+    const highest = coins
+      .filter(({ rangeControl }) => rangeControl !== false)
+      .map((adapter) => DerivationInput.limits(adapter).start);
+    for (const max of new Set(highest)) expect(range).toContain(max.toLocaleString("en-US"));
   });
 });

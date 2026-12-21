@@ -1813,13 +1813,13 @@ Dash's DashPay · DIP15 tab takes your identity ID and the contact's, each Base5
 
 #### Account
 
-The third level of a BIP44-style path (`m/purpose'/coin'/account'/…`), always hardened, from 0 to 2,147,483,647. Most wallets start at 0 and open the next account only after the previous one has been used. NEAR, Solana, Stellar, TON and Hedera's Ed25519 keys put the index at this level instead, and Dash Identity has no account.
+Most tabs follow BIP44's layout, `m/purpose'/coin'/account'/branch/index`: the account is its third level, always hardened, from 0 to 2,147,483,647, followed by the [branch](#branch-address-branch-and-role) and the [index](#start-index-and-number-of-results). Most wallets start at account 0 and open the next account only after the previous one has been used. Some Dash paths place the account differently: first on [legacy mobile](#dash-legacy-mobile-core) (`m/account'/branch/index`); fourth, after a feature level, on [Platform](#dash-platform-dip17-and-dip18), [DashPay](#dashpay-dip15) and the Core tab's [CoinJoin](#dash-coinjoin-dip9) addresses; third on [Purpose48 multisig](#dash-multisig-purpose48), but with the script type `0'` after it. On the [identity funding](#dash-identity-funding-dip13) tab the field holds the identity index of the bound top-up key. Hedera's Ed25519 tab, the tabs of NEAR, Solana and Stellar, TON's three tabs and Dash's identity and masternode tabs have no Account field; [Start index and number of results](#start-index-and-number-of-results) gives their paths.
 
 <a id="deriver-branch"></a>
 
 #### Branch, Address branch and Role
 
-The level after the account. Bitcoin-like coins derive branch 0 (receive), and branch 1 with [Also generate change addresses](#also-generate-change-addresses). Ethereum, Ethereum Classic, Avalanche's C-Chain, BNB Smart Chain, Polygon, Tron, XRP, Cosmos, Injective and Hedera's ECDSA keys offer "Address branch": 0, the common path, or 1, an alternate path. Cardano offers "Role (CIP-1852)": 0 receive, 1 change, 2 the stake key.
+The level after the account, in three forms. Coins that keep change apart derive branch 0, their receive addresses, and with [Also generate change addresses](#also-generate-change-addresses) also branch 1, their change addresses, in a result tab of its own: Bitcoin, Litecoin, Dogecoin, Bitcoin Cash, Zcash's transparent tab, Avalanche's X-Chain and P-Chain, and Dash's Core, legacy mobile and multisig tabs. The account-based coins have no change: their "Address branch" picks one branch, 0, the common path, or 1, an alternate path, and only that branch is derived. These are Ethereum, Ethereum Classic, Avalanche's C-Chain, BNB Smart Chain, Polygon, Tron, XRP, Cosmos, Injective and Hedera's ECDSA keys. Cardano's "Role (CIP-1852)" picks 0 receive, 1 change or 2 the stake key ([Cardano roles](#cardano-roles-cip-1852)). Two Dash tabs differ: [Platform](#dash-platform-dip17-and-dip18) uses the hardened key class `0'` or `1'` as its branch, and [Purpose48 multisig](#dash-multisig-purpose48) has the script type `0'` between the account and the branch. The other tabs have no branch level.
 
 <a id="deriver-start-index"></a>
 
@@ -1827,7 +1827,24 @@ The level after the account. Bitcoin-like coins derive branch 0 (receive), and b
 
 #### Start index and number of results
 
-Start index is the first index derived, at the path's last level; 0 shows a wallet's first addresses, and some tabs rename it, such as "Start Identity index" or "First diversifier index". Number of results sets how many indexes follow (default 20), in visible batches that can be cancelled; start plus number must stay within 2,147,483,647, the highest non-hardened index. A request of 10,000 or more results, receive and change together, first asks for confirmation with a memory estimate, and an automatic derivation that size is skipped. The limit protects the browser; the protocol sets none.
+Start index is the first index derived, and 0 shows a wallet's first addresses; Number of results is how many indexes are derived from there (20 when the page opens), in visible batches that can be cancelled. Both carry over between the tabs of one coin, so Dash's identity, identity funding and masternode tabs open with the number of the tab you come from. The last index derived is start + number − 1. It may reach the tab's highest index but not pass it: 2,147,483,647 on every tab but Dash's shielded Orchard tab, whose diversifier index goes up to 4,294,967,295. On most tabs, then, one result from 2,147,483,647 is allowed, while two from there, or one from 2,147,483,648, are refused. Some tabs rename the fields, such as "Start Identity index" or "First diversifier index"; TON's [Telegram wallet](#ton-telegram-wallet-ton-phrase) has neither, since a TON phrase gives one key and no path.
+
+In BIP44's layout the index is the last level, a normal one, as in `m/44'/0'/0'/0/7` for index 7. These tabs place it elsewhere, and each one's section gives the whole path:
+
+| Tab                                                                                                        | Where index i stands                                                                                | Path                                                                                                   |
+| ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| [NEAR](#near), [Solana Ledger](#solana-ledger), [Stellar](#stellar), [TON Trust Wallet](#ton-trust-wallet) | third level, hardened                                                                               | `m/44'/397'/i'`, `m/44'/501'/i'`, `m/44'/148'/i'`, `m/44'/607'/i'`                                     |
+| [Solana Phantom and Solflare](#solana-phantom-and-solflare)                                                | third level, hardened, before a fixed `0'`                                                          | `m/44'/501'/i'/0'`                                                                                     |
+| [Hedera Ed25519](#hedera-ed25519), [NEAR Ledger](#near-ledger)                                             | fifth level, hardened                                                                               | `m/44'/3030'/0'/0'/i'`, `m/44'/397'/0'/0'/i'`                                                          |
+| [TON Ledger](#ton-ledger)                                                                                  | fifth level, hardened, before a fixed `0'`                                                          | `m/44'/607'/0'/0'/i'/0'`                                                                               |
+| [Dash identity](#dash-identity-dip13)                                                                      | the identity index, hardened, before the four key IDs                                               | `m/9'/5'/5'/0'/0'/i'/key_id'`                                                                          |
+| [Dash identity funding](#dash-identity-funding-dip13)                                                      | last, after the funding feature; hardened on the invitation key of the DIP13 text and Dash Core v24 | `m/9'/5'/5'/feature'/i`, bound top-up `m/9'/5'/5'/2'/identity_index'/i`, invitation `m/9'/5'/5'/3'/i'` |
+| [Dash masternode keys](#dash-masternode-keys-dip9)                                                         | last, after the key's sub-feature; hardened on the Platform node key                                | `m/9'/5'/3'/sub_feature'/i`, Platform node `m/9'/5'/3'/4'/i'`                                          |
+| [DashPay](#dashpay-dip15)                                                                                  | last, after the two identity IDs                                                                    | `m/9'/5'/15'/account'/(your ID)/(contact ID)/i`                                                        |
+| [Dash shielded Orchard](#dash-shielded-orchard-zip-32)                                                     | the account's diversifier index, not a path level                                                   | `m/32'/5'/account'`, diversifier i                                                                     |
+| [Zcash shielded](#zcash-shielded-orchard-and-sapling-zip-32)                                               | the account's diversifier index, not a path level                                                   | `m/32'/133'/account'`, diversifier i                                                                   |
+
+The Dash paths show the mainnet coin type 5; on testnet it is 1. [Legacy mobile](#dash-legacy-mobile-core), [Platform](#dash-platform-dip17-and-dip18) and [Purpose48 multisig](#dash-multisig-purpose48) keep the index last; only their [account](#account) and [branch](#branch-address-branch-and-role) levels differ. A request of 10,000 or more results, receive and change together, first asks for confirmation with a memory estimate, and an automatic derivation that size is skipped. The limit protects the browser; the protocol sets none.
 
 <a id="deriver-path-preview"></a>
 
@@ -1839,7 +1856,7 @@ A read-only preview of the exact path, such as `m/84'/0'/0'/0/0…19`, with the 
 
 #### Also generate change addresses
 
-Shown for Bitcoin, Litecoin, Dogecoin, Bitcoin Cash, Zcash transparent, and Dash's Core, legacy mobile, Platform and multisig tabs. It also derives the internal branch `/1` (hardened `1'` on Dash Platform) into a result tab of its own, Change addresses. Change keys spend funds like receive keys. The branch follows the coin and tab: Dash Platform uses its hardened class `1'`, and Dash's multisig tab derives the change cosigner keys of the shared P2SH scripts, not single-signer addresses.
+Shown for Bitcoin, Litecoin, Dogecoin, Bitcoin Cash, Zcash transparent, Avalanche's X-Chain and P-Chain, and Dash's Core, legacy mobile, Platform and multisig tabs. It also derives the internal branch `/1` (hardened `1'` on Dash Platform) into a result tab of its own, Change addresses. Change keys spend funds like receive keys. The branch follows the coin and tab: Dash Platform uses its hardened class `1'`, and Dash's multisig tab derives the change cosigner keys of the shared P2SH scripts, not single-signer addresses.
 
 <a id="deriver-derive-actions"></a>
 
@@ -1905,7 +1922,7 @@ Notes on the derivation type: what it does not derive, how wallets label its key
 
 #### Path column
 
-Each row's full derivation path, such as `m/84'/0'/0'/0/5`, ending in the index; in Advanced mode it heads the card. Your wallet must use the same path to reach the same key.
+Each row's derivation path, such as `m/84'/0'/0'/0/5`; where each tab puts the index is listed under [Start index and number of results](#start-index-and-number-of-results). In Advanced mode it heads the card. Your wallet must use the same path to reach the same key.
 
 <a id="deriver-column-address"></a>
 
