@@ -6,7 +6,6 @@ import { compilePolicyMiniscript } from "./miniscript-engine.js";
 import { CONSENSUS_LIMITS } from "./consensus-limits.js";
 import { HDKey } from "@scure/bip32";
 import { bip32VersionsFor } from "@ckd/core/networks.js";
-import { p2tr } from "@scure/btc-signer";
 import { taprootTweakPubkey } from "@scure/btc-signer/utils.js";
 import { keyAggregate, sortKeys } from "@scure/btc-signer/musig2.js";
 import { bytesToHex, hexToBytes, secp256k1, sha256 } from "@ckd/core/crypto.js";
@@ -283,24 +282,36 @@ export function compileTaprootDescriptor(
   if (args.length < 1 || args.length > (type === "tr" ? 2 : 1))
     throw new Error("Invalid Taproot descriptor arity.");
   const internal = hexToBytes(key(defined(args[0])));
-  const profile = new InspectorNetworkProfile("bitcoin", network);
-  if (type === "rawtr")
-    return {
-      script: Uint8Array.of(0x51, 0x20, ...internal),
-      address: profile.witnessAddress(1, internal),
-      leafAnalyses,
-    };
-  if (args[1] === undefined) {
-    const payment = p2tr(internal, undefined, profile.signerNetwork);
-    return { script: payment.script, address: payment.address, leafAnalyses };
-  }
-  // Compute the BIP341 commitment directly. The dependency's p2tr() helper
-  // intentionally rejects recognized legacy scripts such as pkh() as leaves,
-  // although BIP341 permits any consensus-valid Tapscript leaf.
-  const outputKey = taprootTweakPubkey(internal, treeHash(args[1]))[0];
+  // rawtr() names the output key itself (BIP-394): no tweak.
+  const output =
+    type === "rawtr"
+      ? witnessV1Output(internal, network)
+      : taprootOutput(internal, args[1] === undefined ? null : treeHash(args[1]), network);
+  return { ...output, leafAnalyses };
+}
+
+/** The version 1 witness output of the x-only key `outputKey` and its address. */
+function witnessV1Output(
+  outputKey: Uint8Array,
+  network: PsbtNetwork,
+): { script: Uint8Array; address: string } {
   return {
     script: Uint8Array.of(0x51, 0x20, ...outputKey),
-    address: profile.witnessAddress(1, outputKey),
-    leafAnalyses,
+    address: new InspectorNetworkProfile("bitcoin", network).witnessAddress(1, outputKey),
   };
+}
+
+/**
+ * The P2TR output of the x-only `internalKey` committed to the script tree whose BIP341 root is
+ * `merkleRoot`, or to no script tree (null). Any consensus-valid leaf may sit in the tree. The
+ * dependency's p2tr() is not used: it refuses leaves it reads as legacy output scripts, a valid
+ * pkh() leaf among them (AUD-041-FUN003).
+ */
+export function taprootOutput(
+  internalKey: Uint8Array,
+  merkleRoot: Uint8Array | null,
+  network: PsbtNetwork,
+): { script: Uint8Array; address: string } {
+  const [outputKey] = taprootTweakPubkey(internalKey, merkleRoot ?? new Uint8Array(0));
+  return witnessV1Output(outputKey, network);
 }

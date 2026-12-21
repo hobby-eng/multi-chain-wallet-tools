@@ -1,9 +1,11 @@
-import { p2tr, taprootNumsKey } from "@scure/btc-signer";
+import { taprootNumsKey } from "@scure/btc-signer";
+import { tapLeafHash } from "@scure/btc-signer/payment.js";
 import { bytesToHex, sha256 } from "@ckd/core/crypto.js";
 import { descriptorChecksum } from "@ckd/core/descriptor-checksum.js";
 import { compilePolicyMiniscript } from "./miniscript-engine.js";
 import type { PsbtNetwork } from "./psbt.js";
 import { assertCoreMiniscript } from "./core-miniscript-rules.js";
+import { taprootOutput } from "./musig-descriptor.js";
 import { InspectorNetworkProfile } from "./network-profile.js";
 
 export type CustomMiniscriptContext = "p2wsh" | "tapscript";
@@ -60,20 +62,17 @@ export function buildCustomMiniscriptPolicy(
   }
 
   const internalKey = taprootNumsKey();
-  const payment = p2tr(
-    undefined,
-    { script: compiled.script },
-    new InspectorNetworkProfile("bitcoin", network).signerNetwork,
-    true,
-  );
+  // The commitment the descriptor decoder makes for the same tr(): any leaf the checks above admit,
+  // pkh() too, which the dependency's p2tr() refuses (AUD-041-FUN003).
+  const output = taprootOutput(internalKey, tapLeafHash(compiled.script), network);
   return {
-    address: payment.address,
+    address: output.address,
     descriptor: checksummedDescriptor(`tr(${bytesToHex(internalKey)},${miniscript})`),
     miniscript,
     asm: compiled.asm,
     analysis: compiled.analysis,
     script: compiled.script,
-    scriptPubKey: payment.script,
+    scriptPubKey: output.script,
     requirement:
       "Custom single-leaf Tapscript Miniscript. Spending uses the displayed script leaf; the internal key is the standard unspendable NUMS key.",
     compatibility:
