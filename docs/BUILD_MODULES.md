@@ -85,7 +85,7 @@ Coins: `bitcoin`, `bitcoin-cash`, `dash`, `dogecoin`, `litecoin`. At least one w
 | `message-verification` | Verify the signed-message formats of Bitcoin, Bitcoin Cash, Dash, Dogecoin and Litecoin. |
 | `bip38-decrypt`        | Decrypt and validate BIP38 private keys locally, and encrypt them.                       |
 
-`descriptor-decoder` and `multisig-wallet` serve every coin but Dogecoin. A feature none of whose coins a build holds is left out of the default features, and refused when `--features` names it.
+`descriptor-decoder` and `multisig-wallet` serve every coin but Dogecoin. A feature none of whose coins a build holds is left out of the default features, and refused when `--features` names it. In the same way, a coin that none of the build's features serves is left out of the default coins, and refused when `--coins` names it. The Decode script panel offers only the coins its decoders serve: a build with `descriptor-decoder` but without `script-decoder` offers no Dogecoin there.
 
 The current policy builder does not create a PSBT. A future real PSBT constructor will use the separate feature id `psbt-builder`.
 

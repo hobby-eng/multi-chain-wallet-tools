@@ -91,3 +91,16 @@ export function psbtFeatureCoins(feature) {
     ({ id }) => id,
   );
 }
+
+/**
+ * Whether one of the Inspector `features` serves the coin `id`: a build, panel or text of those
+ * features offers no coin they do not serve, as it has no operation there (AUD-041-BLD001).
+ */
+export function psbtServes(features, id) {
+  return features.some((feature) => psbtFeatureCoins(feature).includes(id));
+}
+
+/** The entries of a build's Inspector `coins` that one of its `features` serves, in menu order. */
+export function psbtServedCoins(coins, features) {
+  return coins.filter(({ id }) => psbtServes(features, id));
+}

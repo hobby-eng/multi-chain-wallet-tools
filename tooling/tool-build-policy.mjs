@@ -20,7 +20,7 @@ import {
   stablecoinNetworks,
 } from "./stablecoins.mjs";
 import { TOOL_MANIFESTS } from "./tool-manifests.mjs";
-import { psbtFeatureCoins } from "./psbt-inspector-coins.mjs";
+import { psbtFeatureCoins, psbtServes } from "./psbt-inspector-coins.mjs";
 import { bip38CoinNames, bip38ResultIds } from "./bip38-encrypt-coins.mjs";
 
 class InvalidBuildSelection extends Error {}
@@ -109,8 +109,9 @@ export class ToolBuildPolicy {
 
   /**
    * The coins of `coins` that `features` can scan: a Discovery Scanner without seed-discovery
-   * leaves out the account coins and Cardano, which it scans from seed phrases only, and a
-   * connected tool a stablecoin none of whose networks is left.
+   * leaves out the account coins and Cardano, which it scans from seed phrases only, a connected
+   * tool a stablecoin none of whose networks is left, and the Inspector a coin that none of its
+   * features serves.
    */
   scannableCoins(coins, features) {
     const scanned =
@@ -118,6 +119,9 @@ export class ToolBuildPolicy {
         ? coins
         : coins.filter((coin) => !scannedFromSeedOnly(coin));
     if (this.#toolId === "key-derivation") return scanned;
+    // A build without features keeps its coins, so that admission names the missing feature.
+    if (this.#toolId === "psbt-inspector" && features.length > 0)
+      return scanned.filter((coin) => psbtServes(features, coin));
     // A connected tool reads a stablecoin on its networks: one without them is left out too.
     return scanned.filter(
       (coin) =>
@@ -225,12 +229,19 @@ export class ToolBuildPolicy {
     }
     if (this.#toolId === "psbt-inspector" && features.length === 0)
       refuse("PSBT Inspector requires at least one workflow feature.");
-    if (this.#toolId === "psbt-inspector")
+    if (this.#toolId === "psbt-inspector") {
       for (const feature of features) {
         const served = psbtFeatureCoins(feature);
         if (!served.some((coin) => coins.includes(coin)))
           refuse(`The PSBT Inspector's "${feature}" feature needs one of: ${served.join(", ")}.`);
       }
+      // A named coin that no feature serves would sit in the page with nothing to do there.
+      const unserved = coins.filter((coin) => !psbtServes(features, coin));
+      if (unserved.length > 0)
+        refuse(
+          `No selected PSBT Inspector feature serves ${unserved.join(", ")}: add one that does, such as psbt-decoder or script-decoder, or leave ${unserved.length === 1 ? "it" : "them"} out with --exclude-coins.`,
+        );
+    }
   }
 
   isLegal(coins, features) {
