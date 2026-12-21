@@ -3141,7 +3141,7 @@ The chain parser, PSBT version, input and output counts, how many input values w
 
 #### Transaction accounting and fee
 
-**Supplied input total** and **Output total** sum the amounts. **Fee from supplied UTXOs (not chain-verified)**, inputs minus outputs, appears only when every input carries its previous output; a PSBT without inputs says so instead. **Fee / current unsigned size** gives it per vbyte of the unsigned transaction, in the coin's smallest unit (sat, duffs, koinu or litoshis), which signatures enlarge, so it is not the final rate. All amounts come from the PSBT, unchecked against the blockchain. If outputs exceed inputs, the fee reads "Negative" with the shortfall and the matrix row "Supplied inputs cover the outputs" **Failed**; BIP174 treats this as no decoding error, so the PSBT is still shown, but it cannot be valid until its inputs or outputs change.
+**Supplied input total** and **Output total** sum the amounts. **Fee from supplied UTXOs (not chain-verified)**, inputs minus outputs, appears only when every input carries its previous output; a PSBT without inputs says so instead. **Fee / current unsigned size** gives it per virtual byte (vB) of the unsigned transaction on Bitcoin and Litecoin, and per byte on Bitcoin Cash, Dash and Dogecoin, which have no SegWit and so no virtual size. It is in the coin's smallest unit (sat, duffs, koinu or litoshis), and signatures enlarge the transaction, so it is not the final rate. All amounts come from the PSBT, unchecked against the blockchain. If outputs exceed inputs, the fee reads "Negative" with the shortfall and the matrix row "Supplied inputs cover the outputs" **Failed**; BIP174 treats this as no decoding error, so the PSBT is still shown, but it cannot be valid until its inputs or outputs change.
 
 <a id="inspector-psbt-verification-matrix"></a>
 
@@ -3155,7 +3155,7 @@ One table for the global map and one per input. Each row names a relationship an
 
 Per input: whether it is signed, the protocol (ECDSA for legacy and SegWit v0, Schnorr for Taproot, [BIP341](#bip341-taproot)), the sighash type (`SIGHASH_DEFAULT`, `ALL`, `NONE`, `SINGLE`, with or without `ANYONECANPAY`) and what the signature commits to (this input, the other inputs and sequences, the outputs, the input amount), plus replace-by-fee signalling, locktime and relative locktime. An unusual sighash is flagged "⚠ Unusual or inconsistent signing policy": it lets others change parts of the transaction after you sign.
 
-On Bitcoin Cash every input uses BIP143's digest with `SIGHASH_FORKID`, which commits the input amount; a sighash without that flag is marked invalid, and `SIGHASH_UTXOS` also commits every spent output. Bitcoin Cash Node and Dash Core replace no transaction, so their RBF row says so; Dogecoin enforces no relative lock, which the relative locktime row says.
+On Bitcoin Cash every input uses BIP143's digest with `SIGHASH_FORKID`, which commits the input amount; a sighash without that flag is marked invalid, and `SIGHASH_UTXOS` also commits every spent output. Bitcoin Cash Node and Dash Core replace no transaction, so their RBF row says so; Dogecoin enforces no relative lock (BIP68), so its inputs have no relative locktime row.
 
 Legacy `SIGHASH_SINGLE`, unlike its SegWit and Taproot forms, commits the output at the input's index and the earlier outputs only as blank placeholders, fixing their number but not their amounts and scripts. Pay to Anchor (P2A, version 1 with a two-byte program), a version 2 program or a version 1 program inside P2SH reads "Witness vN · no signature hash defined": BIP141 gives such versions no spending rules, and BIP341 covers only native version 1 with a 32-byte program.
 
@@ -3163,7 +3163,7 @@ Legacy `SIGHASH_SINGLE`, unlike its SegWit and Taproot forms, commits the output
 
 #### Unsigned transaction, inputs and outputs
 
-**Unsigned transaction** shows the transaction ID, serialized and virtual size, weight, version, Dash transaction type, locktime and special payload: for a version 0 PSBT, of the transaction it carries; for a version 2 PSBT, of the one BIP370 builds from its records, under **Unsigned transaction (PSBT v2)**. A version 2 PSBT whose inputs' required locks cannot be met together has no such transaction and shows only **Inputs and outputs (PSBT v2)**. Each input shows its previous output `txid:vout`, its sequence in hex and decimal, its value and the referenced output; each output its amount, script type, address, script ASM and scriptPubKey.
+**Unsigned transaction** shows the transaction ID, serialized size, version and locktime, with virtual size and weight on Bitcoin and Litecoin, the networks with SegWit, and the Dash transaction type and special payload on Dash: for a version 0 PSBT, of the transaction it carries; for a version 2 PSBT, of the one BIP370 builds from its records, under **Unsigned transaction (PSBT v2)**. A version 2 PSBT whose inputs' required locks cannot be met together has no such transaction and shows only **Inputs and outputs (PSBT v2)**. Each input shows its previous output `txid:vout`, its sequence in hex and decimal, its value and the referenced output; each output its amount, script type, address, script ASM and scriptPubKey.
 
 <a id="inspector-psbt-raw-maps"></a>
 
