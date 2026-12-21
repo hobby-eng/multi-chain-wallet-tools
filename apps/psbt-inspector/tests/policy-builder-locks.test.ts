@@ -300,7 +300,7 @@ describe("the Build button reads the chain the page offers (R64 M-1)", () => {
   });
 });
 
-describe("a refused hashlock leaves nothing of the policy built before it (AUD-039-FUN001)", () => {
+describe("a refused policy leaves nothing of the policy built before it (AUD-039-FUN001)", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   const outputs = [
@@ -340,6 +340,19 @@ describe("a refused hashlock leaves nothing of the policy built before it (AUD-0
       buildThenRefuse(() => {
         element("custom-miniscript").value = `and_v(v:pk(${key}),hash160(${"11".repeat(21)}))`;
       }, "Invalid hashlock: hash160() requires exactly 20 digest bytes encoded as hexadecimal.");
+    });
+  }
+
+  for (const context of ["p2wsh", "tapscript"]) {
+    it(`after a custom ${context} key check without a complete top level`, () => {
+      setup();
+      const key = context === "tapscript" ? PRIMARY.slice(2) : PRIMARY;
+      element("policy-mode").value = "custom-miniscript";
+      element("custom-miniscript-context").value = context;
+      element("custom-miniscript").value = `pk(${key})`;
+      buildThenRefuse(() => {
+        element("custom-miniscript").value = `pk_h(${key})`;
+      }, "Bitcoin Core refuses this Miniscript policy: its top level is not a complete Miniscript expression (type B). Nothing was built.");
     });
   }
 

@@ -3,13 +3,16 @@ import { analyzeMiniscript, compileMiniscript } from "@bitcoinerlab/miniscript";
 import { hash160, hexToBytes } from "@ckd/core/crypto.js";
 import { validateMultisigConsensusLimits, type ScriptPolicyContext } from "./consensus-limits.js";
 import { assertMiniscriptArguments, assertMiniscriptKeys } from "./miniscript-arguments.js";
+import { notSaneReason, type NotSaneReason } from "./core-miniscript-rules.js";
 
 interface CompiledMiniscript {
   readonly script: Uint8Array;
   readonly asm: string;
   readonly analysis: string;
-  readonly sane: boolean;
-  readonly needsSignature: boolean;
+  /** Why the compiler finds the policy not sane; null when it is sane. */
+  readonly notSane: NotSaneReason | null;
+  /** The script's non-push opcodes, each counted toward the opcode limit whether it runs or not. */
+  readonly opcodes: number;
 }
 
 interface ValidatedMiniscript {
@@ -90,6 +93,9 @@ const OPCODES: Readonly<Record<string, number>> = {
   OP_CHECKSIGADD: 0xba,
 };
 
+/** The last small-number push; every opcode above it counts toward the opcode limit. */
+const OP_16 = 0x60;
+
 function pushData(data: Uint8Array): number[] {
   if (data.length <= 75) return [data.length, ...data];
   if (data.length <= 0xff) return [0x4c, data.length, ...data];
@@ -153,11 +159,12 @@ export function compilePolicyMiniscript(
   const { analysis } = validatePolicyMiniscript(miniscript, options);
   const compiled = compileMiniscript(miniscript, options);
   if (compiled.asm.length === 0) throw invalidMiniscript(compiled.error ?? "compilation failed");
+  const tokens = compiled.asm.split(/\s+/u);
   return {
     script: scriptFromMiniscriptAsm(compiled.asm),
     asm: normalizeMiniscriptAsm(compiled.asm),
-    sane: analysis.issane,
-    needsSignature: analysis.needsSignature,
+    notSane: notSaneReason(analysis),
+    opcodes: tokens.filter((token) => (OPCODES[token] ?? 0) > OP_16).length,
     analysis: [
       analysis.issane ? "sane" : `not sane${analysis.error === null ? "" : ` (${analysis.error})`}`,
       analysis.nonMalleable ? "non-malleable satisfactions available" : "malleability warning",

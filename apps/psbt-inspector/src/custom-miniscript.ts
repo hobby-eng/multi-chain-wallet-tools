@@ -3,7 +3,7 @@ import { bytesToHex, sha256 } from "@ckd/core/crypto.js";
 import { descriptorChecksum } from "@ckd/core/descriptor-checksum.js";
 import { compilePolicyMiniscript } from "./miniscript-engine.js";
 import type { PsbtNetwork } from "./psbt.js";
-import { CONSENSUS_LIMITS } from "./consensus-limits.js";
+import { assertCoreMiniscript } from "./core-miniscript-rules.js";
 import { InspectorNetworkProfile } from "./network-profile.js";
 
 export type CustomMiniscriptContext = "p2wsh" | "tapscript";
@@ -37,13 +37,8 @@ export function buildCustomMiniscriptPolicy(
   if (miniscript.length > 100_000) throw new Error("Miniscript is unreasonably large.");
   const tapscript = context === "tapscript";
   const compiled = compilePolicyMiniscript(miniscript, { tapscript, context });
-  if (context === "p2wsh" && compiled.script.length > CONSENSUS_LIMITS.maximumScriptBytes) {
-    throw new Error("Compiled witnessScript exceeds the 10,000-byte P2WSH consensus limit.");
-  }
-  const safetyNotice =
-    compiled.sane && compiled.needsSignature
-      ? ""
-      : ` Warning: the compiler reports ${compiled.sane ? "a sane policy" : "a policy that is not sane"} and ${compiled.needsSignature ? "requires a signature" : "does not require a signature"}; inspect the safety analysis before funding.`;
+  // A policy Bitcoin Core would refuse is refused here, never built with a warning.
+  assertCoreMiniscript(miniscript, compiled, context);
 
   if (context === "p2wsh") {
     const digest = sha256(compiled.script);
@@ -59,7 +54,8 @@ export function buildCustomMiniscriptPolicy(
       scriptPubKey,
       requirement:
         "Custom P2WSH Miniscript. The fragment and its satisfactions define the exact spending requirements.",
-      compatibility: `Bitcoin SegWit v0 P2WSH. Confirm that every intended wallet and signer supports this exact Miniscript before funding.${safetyNotice}`,
+      compatibility:
+        "Bitcoin SegWit v0 P2WSH. Confirm that every intended wallet and signer supports this exact Miniscript before funding.",
     };
   }
 
@@ -80,6 +76,7 @@ export function buildCustomMiniscriptPolicy(
     scriptPubKey: payment.script,
     requirement:
       "Custom single-leaf Tapscript Miniscript. Spending uses the displayed script leaf; the internal key is the standard unspendable NUMS key.",
-    compatibility: `Bitcoin Taproot script-path output. The internal key is chosen by Scure BTC Signer as its standard unspendable NUMS key; confirm descriptor and signer support before funding.${safetyNotice}`,
+    compatibility:
+      "Bitcoin Taproot script-path output. The internal key is chosen by Scure BTC Signer as its standard unspendable NUMS key; confirm descriptor and signer support before funding.",
   };
 }

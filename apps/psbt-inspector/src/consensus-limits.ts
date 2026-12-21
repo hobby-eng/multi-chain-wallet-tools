@@ -15,6 +15,11 @@ export const CONSENSUS_LIMITS = Object.freeze({
   maximumScriptElementBytes: 520,
   maximumScriptBytes: 10_000,
   maximumOpcodes: 201,
+  /** Stack items during execution (MAX_STACK_SIZE), the witness included. */
+  maximumStackItems: 1000,
+  /** Standardness of a P2WSH spend: witness items besides the witness script, and its bytes. */
+  maximumStandardWitnessItems: 100,
+  maximumStandardWitnessScriptBytes: 3600,
   maximumTaprootTreeDepth: 128,
   maximumBip32Depth: MAX_BIP32_DEPTH,
 });

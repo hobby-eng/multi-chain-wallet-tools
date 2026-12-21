@@ -3,6 +3,7 @@ import { descriptorChecksum } from "@ckd/core/descriptor-checksum.js";
 import { assertStagedDescriptorKeys, type StagedDescriptorKeys } from "./staged-descriptor-keys.js";
 import { buildCustomMiniscriptPolicy, type CustomMiniscriptContext } from "./custom-miniscript.js";
 import { compilePolicyMiniscript } from "./miniscript-engine.js";
+import { assertCoreMiniscript } from "./core-miniscript-rules.js";
 import { analyzeMusigDescriptor } from "./musig-descriptor.js";
 import type { HashlockKind } from "./descriptor-fragments.js";
 import type { PsbtChain, PsbtNetwork } from "./psbt.js";
@@ -714,11 +715,7 @@ export function buildPolicy(request: PolicyRequest): BuiltPolicy {
     tapscript,
     context: tapscript ? "tapscript" : request.bitcoinWrapper === "p2wsh" ? "p2wsh" : "p2sh",
   });
-  if (!compiled.sane && distinctKeys) {
-    throw new Error(
-      `The selected preset is not a sane Bitcoin Core Miniscript policy (${compiled.analysis}). Use distinct keys for every branch, or the advanced custom Miniscript mode only after independently reviewing the policy and signer support.`,
-    );
-  }
+  if (distinctKeys) assertCoreMiniscript(miniscript, compiled, tapscript ? "tapscript" : "p2wsh");
   const redeemScript = compiled.script;
   if (
     request.bitcoinWrapper === "p2sh" &&

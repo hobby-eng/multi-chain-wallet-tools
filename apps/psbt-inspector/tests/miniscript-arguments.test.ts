@@ -2,14 +2,13 @@ import { describe, expect, it } from "vitest";
 import { decodeDescriptor } from "../src/descriptor.js";
 import { HASHLOCK_KINDS, type HashlockKind } from "../src/descriptor-fragments.js";
 import { buildPolicy, policyHex, type PolicyRequest } from "../src/policy.js";
+import { customPolicy, type CustomContext } from "./custom-policy.js";
 
 // Public keys only: G and 2G of secp256k1, and BIP341's unspendable NUMS point H as the internal
 // key of a single-leaf Taproot output.
 const KEY = "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798";
 const SECOND_KEY = "02c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5";
 const NUMS = "50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0";
-
-type Context = "p2wsh" | "tapscript";
 
 // Written out here rather than read from the source, so that a changed width fails these tests.
 const DIGEST_BYTES: Readonly<Record<HashlockKind, number>> = {
@@ -27,7 +26,9 @@ const HASH_OPCODE: Readonly<Record<HashlockKind, string>> = {
 
 // Bitcoin Core 32.1's getdescriptorinfo checksum and deriveaddresses address of
 // and_v(v:pk(G),<hash>(11…11)) on mainnet, from the AUD-039 reference run.
-const CORE_OUTPUTS: Readonly<Record<Context, Readonly<Record<HashlockKind, [string, string]>>>> = {
+const CORE_OUTPUTS: Readonly<
+  Record<CustomContext, Readonly<Record<HashlockKind, [string, string]>>>
+> = {
   p2wsh: {
     sha256: ["vv3lcjda", "bc1q3en95m30jnerfn79a95ndsmcfccy6j800jlwhwghp8xzh5ut64wswsd0ym"],
     hash256: ["j9lyd49c", "bc1qhqzahszszv4xul48xuse6w566yx0qamyv05h6mldcsujrak8tctslu75sc"],
@@ -42,23 +43,8 @@ const CORE_OUTPUTS: Readonly<Record<Context, Readonly<Record<HashlockKind, [stri
   },
 };
 
-const contextKey = (context: Context, key = KEY): string =>
+const contextKey = (context: CustomContext, key = KEY): string =>
   context === "tapscript" ? key.slice(2) : key;
-
-function customPolicy(context: Context, miniscript: string): ReturnType<typeof buildPolicy> {
-  return buildPolicy({
-    chain: "bitcoin",
-    network: "mainnet",
-    required: 1,
-    publicKeys: [],
-    lockKind: "none",
-    lockValue: 0,
-    bitcoinWrapper: context === "tapscript" ? "p2tr" : "p2wsh",
-    mode: "custom-miniscript",
-    customMiniscript: miniscript,
-    customContext: context,
-  });
-}
 
 const refusal = (kind: HashlockKind): string =>
   `Invalid hashlock: ${kind}() requires exactly ${DIGEST_BYTES[kind]} digest bytes encoded as hexadecimal.`;
@@ -98,17 +84,17 @@ describe("a required hashlock of every width in P2WSH and single-leaf Tapscript 
 });
 
 describe("a nested hashlock is checked wherever it sits", () => {
-  const nested: readonly [Context, HashlockKind, (digest: string) => string][] = [
+  const nested: readonly [CustomContext, HashlockKind, (digest: string) => string][] = [
     [
       "p2wsh",
       "hash256",
       (digest) =>
-        `andor(pk(${KEY}),or_i(sha256(${"22".repeat(32)}),hash256(${digest})),and_v(v:pk(${SECOND_KEY}),older(144)))`,
+        `andor(pk(${KEY}),and_v(v:sha256(${"22".repeat(32)}),hash256(${digest})),and_v(v:pk(${SECOND_KEY}),older(144)))`,
     ],
     [
       "p2wsh",
       "ripemd160",
-      (digest) => `thresh(2,pk(${KEY}),s:pk(${SECOND_KEY}),a:ripemd160(${digest}))`,
+      (digest) => `and_v(v:thresh(2,pk(${KEY}),s:pk(${SECOND_KEY})),ripemd160(${digest}))`,
     ],
     [
       "tapscript",
@@ -120,7 +106,7 @@ describe("a nested hashlock is checked wherever it sits", () => {
       "tapscript",
       "sha256",
       (digest) =>
-        `thresh(1,pk(${contextKey("tapscript")}),a:thresh(1,sha256(${digest}),a:pk(${contextKey("tapscript", SECOND_KEY)})))`,
+        `and_v(v:pk(${contextKey("tapscript")}),or_d(pk(${contextKey("tapscript", SECOND_KEY)}),and_v(v:after(100),sha256(${digest}))))`,
     ],
   ];
   for (const [context, kind, miniscript] of nested) {

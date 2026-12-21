@@ -18,12 +18,16 @@ describe("the helpers' own choices", () => {
   );
 
   it("builds the two offered contexts as before", () => {
-    expect(buildCustomMiniscriptPolicy("older(1)", "p2wsh", "mainnet").descriptor).toMatch(
-      /^wsh\(older\(1\)\)#/u,
+    // G, a public key; a lock alone needs no signature, which Bitcoin Core refuses.
+    const key = "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798";
+    const policy = `and_v(v:pk(${key}),older(1))`;
+    expect(buildCustomMiniscriptPolicy(policy, "p2wsh", "mainnet").descriptor).toMatch(
+      /^wsh\(and_v\(/u,
     );
-    expect(buildCustomMiniscriptPolicy("older(1)", "tapscript", "mainnet").descriptor).toMatch(
-      /^tr\(/u,
-    );
+    expect(
+      buildCustomMiniscriptPolicy(`and_v(v:pk(${key.slice(2)}),older(1))`, "tapscript", "mainnet")
+        .descriptor,
+    ).toMatch(/^tr\(/u);
   });
 
   it.each(["not-a-network", "", undefined, "signet"])("refuses the network %s", (network) => {
