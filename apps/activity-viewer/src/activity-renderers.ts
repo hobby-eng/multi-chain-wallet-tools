@@ -130,13 +130,7 @@ export function createActivityRenderers(document: Document) {
           : transaction.receivedDuffs > 0n && transaction.spentInputDuffs > 0n
             ? { className: "direction-self", label: "Self / change" }
             : { className: "direction-neutral", label: "Related transaction" };
-    const lockStatus = transaction.chainLocked
-      ? "ChainLocked"
-      : transaction.instantLocked
-        ? "InstantSend locked"
-        : transaction.confirmations === null
-          ? "Pending / not locked"
-          : "Not reported as locked";
+    const confirmation = CoreActivityState.confirmationText(transaction);
     return detailsCard(
       direction.className,
       direction.label,
@@ -146,9 +140,9 @@ export function createActivityRenderers(document: Document) {
         ["Date / time", formatDate(transaction.timestampMs)],
         ["Transaction type", transaction.type ?? "Unavailable"],
         ["Confirmation state", CoreActivityState.confirmationStatus(transaction)],
-        ["Block height", transaction.blockHeight?.toLocaleString() ?? "Unconfirmed"],
-        ["Confirmations", transaction.confirmations?.toLocaleString() ?? "Unconfirmed"],
-        ["Dash lock status", lockStatus],
+        ["Block height", confirmation.height],
+        ["Confirmations", confirmation.count],
+        ["Dash lock status", CoreActivityState.lockText(transaction)],
         ["Outputs received by address", formatDashDuffs(transaction.receivedDuffs)],
         ["Inputs spent from address", formatDashDuffs(transaction.spentInputDuffs)],
         [

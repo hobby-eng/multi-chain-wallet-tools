@@ -15,10 +15,10 @@ import type {
 } from "@ckd/dash-network/dashscan-masternode.js";
 import { formatDate, type createActivityRenderers } from "./activity-renderers.js";
 import type { ActivityResultsViewOptions } from "./activity-results-view.js";
+import { CoreActivityState, NOT_REPORTED } from "./core-activity-state.js";
 
 /** The most inputs or outputs listed on the page; exports hold every one. */
 const MAX_LISTED_ROWS = 200;
-const NOT_REPORTED = "Not reported";
 
 const RESULT_HELP =
   "Transaction data comes from the DashScan index after its synchronization and latest block are checked; it carries no proof. The fee is shown only when every input amount is reported. A masternode's state comes from DashScan's copy of the current masternode list. Its activity holds the newest transactions of its payout, owner, voting and collateral addresses; the amount is the net for the payout address. A coinbase row is a masternode payment, possibly to another masternode that shares the address.";
@@ -34,19 +34,14 @@ function fieldText(field: CoreSpecialField): string {
   return typeof field.value === "bigint" ? formatDashDuffs(field.value) : field.value;
 }
 
-function lockStatus(transaction: CoreTransactionDetail): string {
-  if (transaction.chainLocked) return "ChainLocked";
-  if (transaction.instantLocked) return "InstantSend locked";
-  return transaction.blockHeight === null ? "Unconfirmed, not locked" : "Not reported as locked";
-}
-
 function overviewRows(transaction: CoreTransactionDetail): Rows {
+  const confirmation = CoreActivityState.confirmationText(transaction);
   return [
     ["Date / time", formatDate(transaction.timestampMs)],
-    ["Block height", transaction.blockHeight?.toLocaleString() ?? "Unconfirmed"],
+    ["Block height", confirmation.height],
     ["Block hash", transaction.blockHash ?? "Unconfirmed"],
-    ["Confirmations", transaction.confirmations?.toLocaleString() ?? "Unconfirmed"],
-    ["Dash lock status", lockStatus(transaction)],
+    ["Confirmations", confirmation.count],
+    ["Dash lock status", CoreActivityState.lockText(transaction)],
     [
       "Input total",
       transaction.inputTotalDuffs === null
@@ -142,6 +137,7 @@ function activityCard(detailsCard: DetailsCard, activity: MasternodeActivity): H
   const net = activity.payoutNetDuffs;
   const sign = net === null || net === 0n ? 0 : net > 0n ? 1 : -1;
   const received = activity.payoutReceivedDuffs;
+  const confirmation = CoreActivityState.confirmationText(activity);
   return detailsCard(
     sign > 0 ? "direction-received" : sign < 0 ? "direction-sent" : "direction-neutral",
     coreTransactionTypeLabel(activity.type),
@@ -149,8 +145,8 @@ function activityCard(detailsCard: DetailsCard, activity: MasternodeActivity): H
     net === null ? NOT_REPORTED : formatDashDuffs(net, true),
     [
       ["Date / time", formatDate(activity.timestampMs)],
-      ["Block height", activity.blockHeight?.toLocaleString() ?? "Unconfirmed"],
-      ["Confirmations", activity.confirmations?.toLocaleString() ?? "Unconfirmed"],
+      ["Block height", confirmation.height],
+      ["Confirmations", confirmation.count],
       ["Received by payout address", received === null ? NOT_REPORTED : formatDashDuffs(received)],
       [
         "Net for payout address",
@@ -265,7 +261,7 @@ export function createCoreTransactionResultsView(options: ActivityResultsViewOpt
         options.activityList.replaceChildren(emptyNote("No transaction with this hash was found."));
         return;
       }
-      const confirmations = transaction.confirmations?.toLocaleString() ?? "Unconfirmed";
+      const confirmations = CoreActivityState.confirmationText(transaction).count;
       options.summary.replaceChildren(
         stat("Output total", formatDashDuffs(transaction.outputTotalDuffs), "◎", true),
         stat(
