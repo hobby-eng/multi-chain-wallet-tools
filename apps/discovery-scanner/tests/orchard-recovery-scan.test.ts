@@ -191,8 +191,8 @@ describe("Orchard recovery output filter", () => {
       spendState: "Unknown · FVK required",
     });
     expect(shieldedFindingPresentation(outgoing, true)).toEqual({
-      balanceAtomic: null,
-      balanceLabel: "Current balance unavailable · outgoing view only",
+      balanceAtomic: 0n,
+      balanceLabel: "0 DASH · outgoing from this account",
       spendState: "Outgoing view only",
     });
   });

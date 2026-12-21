@@ -12,9 +12,15 @@ export function shieldedFindingPresentation(
   spendState: string;
 } {
   if (record.incoming === undefined) {
+    // A full key tries the incoming keys of both ZIP 32 scopes, so an output it sees only as sent
+    // left the account. Once the scan is complete, the output adds a known zero to the balance,
+    // which the overview and the candidate summary then count as known (AUD-042-FUN001).
+    const knownZero = keyKind === "full" && complete;
     return {
-      balanceAtomic: null,
-      balanceLabel: "Current balance unavailable · outgoing view only",
+      balanceAtomic: knownZero ? 0n : null,
+      balanceLabel: knownZero
+        ? "0 DASH · outgoing from this account"
+        : "Current balance unavailable · outgoing view only",
       spendState: "Outgoing view only",
     };
   }

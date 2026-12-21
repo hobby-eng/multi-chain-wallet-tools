@@ -45,11 +45,31 @@ describe("Orchard viewing-key presentation", () => {
       spendState: "Unspent",
     });
     expect(shieldedFindingPresentation(outgoing, true)).toEqual({
-      balanceAtomic: null,
-      balanceLabel: "Current balance unavailable · outgoing view only",
+      balanceAtomic: 0n,
+      balanceLabel: "0 DASH · outgoing from this account",
       spendState: "Outgoing view only",
     });
   });
+
+  // A full key tries the incoming keys of both ZIP 32 scopes, so an output it sees only as sent went
+  // outside the account: a known zero of the balance once the scan is complete (AUD-042-FUN001).
+  it.each([
+    ["full", true, 0n, "0 DASH · outgoing from this account"],
+    ["full", false, null, "Current balance unavailable · outgoing view only"],
+    ["outgoing", true, null, "Current balance unavailable · outgoing view only"],
+    ["outgoing", false, null, "Current balance unavailable · outgoing view only"],
+  ] as const)(
+    "gives a sent output of a %s viewing key with complete=%s the balance %s",
+    (keyKind, complete, balanceAtomic, balanceLabel) => {
+      const outgoing = { ...base, direction: "sent", outgoing: note } satisfies ShieldedActivity;
+      expect(shieldedFindingPresentation(outgoing, complete, keyKind)).toEqual({
+        balanceAtomic,
+        balanceLabel,
+        spendState: "Outgoing view only",
+      });
+      expect(shouldDisplayShieldedActivity(outgoing, false, complete, keyKind)).toBe(false);
+    },
+  );
 
   it.each([
     ["full", true, 1n, "Unspent"],
