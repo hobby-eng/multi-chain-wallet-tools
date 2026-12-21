@@ -26,8 +26,9 @@ import {
   syncNetworkChoice,
   textElement,
 } from "./ui-common.js";
-import { isUnsupportedField, PsbtFieldRegistry } from "./psbt-field-registry.js";
+import { isUnsupportedField } from "./psbt-field-registry.js";
 import { InspectorNetworkChoice } from "./network-choice.js";
+import { PsbtSummary } from "./psbt-summary.js";
 
 /** A special transaction's type with the name the coin gives it, as "8 · Asset lock …". */
 function specialTypeText(type: number | null, chain: PsbtChain): string {
@@ -397,37 +398,6 @@ export function installPsbtDecoderFeature(): void {
     return card;
   }
 
-  function inputMapCount(parsed: ParsedPsbt, types: readonly bigint[]): number {
-    const registry = new PsbtFieldRegistry(parsed.chain);
-    return parsed.inputs.filter((map) =>
-      registry.interpreted(map, "input").some((item) => types.includes(item.type)),
-    ).length;
-  }
-
-  function signingState(parsed: ParsedPsbt): string {
-    const finalized = inputMapCount(parsed, [0x07n, 0x08n]);
-    if (parsed.inputs.length > 0 && finalized === parsed.inputs.length)
-      return "Final scripts supplied for all inputs";
-    const signed = inputMapCount(parsed, [0x02n, 0x07n, 0x08n, 0x13n, 0x14n, 0x1cn]);
-    if (signed > 0)
-      return `Signature or final-script data supplied for ${signed}/${parsed.inputs.length} inputs`;
-    return "Unsigned · no signatures or final scripts supplied";
-  }
-
-  function utxoState(parsed: ParsedPsbt): string {
-    const known = parsed.inputValues.filter((value) => value !== null).length;
-    if (known === 0) return `Missing for all ${parsed.inputs.length} inputs`;
-    if (known === parsed.inputs.length) return `Supplied for all ${parsed.inputs.length} inputs`;
-    return `Supplied for ${known}/${parsed.inputs.length} inputs`;
-  }
-
-  function signerMetadata(parsed: ParsedPsbt): string {
-    const origins = inputMapCount(parsed, [0x06n, 0x16n]);
-    return origins === 0
-      ? "No BIP32 key origins supplied; an external signer may still recognize its keys independently"
-      : `BIP32 key origins supplied for ${origins}/${parsed.inputs.length} inputs`;
-  }
-
   function passthroughFieldCount(parsed: ParsedPsbt): number {
     const count = (
       scope: "global" | "input" | "output",
@@ -471,9 +441,9 @@ export function installPsbtDecoderFeature(): void {
       stat("Inputs", parsed.inputs.length.toString()),
       stat("Outputs", parsed.outputs.length.toString()),
       stat("Supplied input values", `${knownInputCount}/${parsed.inputs.length}`),
-      stat("Signing state", signingState(parsed)),
-      stat("UTXO information", utxoState(parsed)),
-      stat("Signer metadata", signerMetadata(parsed)),
+      stat("Signing state", PsbtSummary.signingState(parsed)),
+      stat("UTXO information", PsbtSummary.utxoState(parsed)),
+      stat("Signer metadata", PsbtSummary.signerMetadata(parsed)),
       stat(
         "Unknown / passthrough fields",
         passthroughFields === 0

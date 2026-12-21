@@ -3135,7 +3135,7 @@ Base64 (starting `cHNidP8`) or hexadecimal (starting `70736274ff`), at most 16 M
 
 #### Decoded package summary
 
-The chain parser, PSBT version, input and output counts, how many input values were supplied, the signing state (unsigned, partly signed or finalised), whether every input has UTXO information, whether [BIP32](#bip32-hierarchical-deterministic-wallets) key origins were supplied for the signers, and how many unknown or pass-through records were kept. Unknown records open the raw maps automatically.
+The chain parser, PSBT version, input and output counts, how many input values were supplied, the signing state (unsigned, partly signed or finalised), whether every input has UTXO information, how many inputs, and outputs where any, carry [BIP32](#bip32-hierarchical-deterministic-wallets) key origins for the signers, and how many unknown or pass-through records were kept. Unknown records open the raw maps automatically.
 
 <a id="inspector-psbt-accounting"></a>
 
