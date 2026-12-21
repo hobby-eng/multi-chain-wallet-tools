@@ -6,6 +6,7 @@ import { compilePolicyMiniscript } from "./miniscript-engine.js";
 import { assertCoreMiniscript } from "./core-miniscript-rules.js";
 import { fragmentBodies } from "./balanced-syntax.js";
 import { signatureThreshold } from "./signature-threshold.js";
+import { repeatedPublicKeys } from "./descriptor-key-identity.js";
 import { analyzeMusigDescriptor } from "./musig-descriptor.js";
 import type { HashlockKind } from "./descriptor-fragments.js";
 import type { PsbtChain, PsbtNetwork } from "./psbt.js";
@@ -388,6 +389,30 @@ function expandingThreshold(
   ]);
 }
 
+/** The roles of a staged recovery's three descriptor keys, in the order the request gives them. */
+const STAGED_KEY_ROLES = ["primary", "first recovery", "second recovery"] as const;
+
+/**
+ * Refuses staged descriptor keys that give one public key on either multipath branch, at the
+ * address's index or at index 0, the first of the range. The address is built on one branch, but
+ * the exported descriptor holds both, and Bitcoin Core reads its Miniscript with no key repeated:
+ * X/<0;1>/* and X/1/* differ on branch 0 and repeat on branch 1 (AUD-041-FUN001).
+ */
+function assertStagedKeysApart(
+  expressions: readonly [string, string, string],
+  network: PsbtNetwork,
+  wildcardIndex: number,
+  tapscript: boolean,
+): void {
+  for (const index of new Set([wildcardIndex, 0])) {
+    const [repeated] = repeatedPublicKeys(expressions, network, [0, 1], index, tapscript);
+    if (repeated !== undefined)
+      throw new Error(
+        `Bitcoin Core refuses this Miniscript policy: on branch ${repeated.branch} the ${repeated.keys.map((place) => STAGED_KEY_ROLES[place - 1]).join(" and ")} descriptor keys give the same public key. Nothing was built.`,
+      );
+  }
+}
+
 /** One primary key at once, a first recovery key after one lock, a second after another. */
 function stagedRecoveryPreset(preset: PresetContext): PresetPolicy {
   const { request, keys, tapscript } = preset;
@@ -429,6 +454,13 @@ function stagedRecoveryPreset(preset: PresetContext): PresetPolicy {
     };
     const keys = [primaryKey, recoveryKey, emergencyKey] as const;
     assertStagedDescriptorKeys(request.stagedDescriptorKeys, keys, request.network, tapscript);
+    if (preset.distinctKeys)
+      assertStagedKeysApart(
+        [descriptorKeys.primary, descriptorKeys.recovery, descriptorKeys.emergency],
+        request.network,
+        request.stagedDescriptorKeys.wildcardIndex ?? 0,
+        tapscript,
+      );
     const recoveryFunction = tapscript ? "pk" : "pkh";
     portableDescriptorBody = `or_d(pk(${descriptorKeys.primary}),or_i(and_v(v:${recoveryFunction}(${descriptorKeys.recovery}),${first.fragment}),and_v(v:${recoveryFunction}(${descriptorKeys.emergency}),${second.fragment})))`;
   }
