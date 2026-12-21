@@ -1,23 +1,26 @@
 // What the Discovery Scanner page shows while a scan runs: each wallet's progress by stage, the bar
 // of completed scans, and the findings found so far.
-import type { RecoveryFinding, RecoveryProgress, RecoverySectionId } from "./types.js";
+import type {
+  RecoveryCoinAdapter,
+  RecoveryFinding,
+  RecoveryProgress,
+  RecoverySectionId,
+} from "./types.js";
 
 /** The most live findings drawn; later ones wait for the final result and export. */
 const LIVE_FINDINGS_SHOWN = 200;
 
-const progressSectionLabels: Record<RecoveryProgress["section"], string> = {
-  prepare: "Preparing locally",
-  core: "Dash Core · L1",
-  legacyCore: "Legacy mobile Core",
-  coinjoin: "Dash Mobile CoinJoin · DIP9",
-  providerCollateral: "Masternode holdings",
-  platform: "Platform addresses",
-  identity: "Platform identities",
-  shielded: "Orchard pool",
-};
+/** The stage of a scan before any section starts, whatever its coin. */
+const PREPARING = "Preparing locally";
 
 /** The state of one wallet's scan, as its progress row shows it. */
 export type WalletProgressState = "queued" | "running" | "complete" | "failed";
+
+/** A section's latest progress message, under the name that the row's coin gives the section. */
+export interface SectionProgress {
+  readonly title: string;
+  readonly message: string;
+}
 
 /** One wallet's progress: its label, state and stage, and a message per section. */
 export interface WalletProgressView {
@@ -25,12 +28,20 @@ export interface WalletProgressView {
   state: WalletProgressState;
   stage: string;
   message: string;
-  sections: ReadonlyMap<RecoveryProgress["section"], string>;
+  sections: ReadonlyMap<RecoveryProgress["section"], SectionProgress>;
 }
 
-/** The name the page gives a section of a scan. */
-export function progressSectionLabel(section: RecoveryProgress["section"]): string {
-  return progressSectionLabels[section];
+/**
+ * The name the page gives `section` of a scan of `coin`: the coin's own title of the section, or
+ * its addresses for a coin without titles, since every scan but Dash's is one section
+ * (AUD-042-UI003).
+ */
+export function progressSectionLabel(
+  coin: Pick<RecoveryCoinAdapter, "label" | "sectionTitles">,
+  section: RecoveryProgress["section"],
+): string {
+  if (section === "prepare") return PREPARING;
+  return coin.sectionTitles?.[section] ?? `${coin.label} addresses`;
 }
 
 /** The elements of the progress panel. */
@@ -57,8 +68,8 @@ export function renderWalletProgress(
     detail.textContent =
       progress.sections.size === 0
         ? `${progress.stage} · ${progress.message}`
-        : [...progress.sections.entries()]
-            .map(([section, message]) => `${progressSectionLabels[section]}: ${message}`)
+        : [...progress.sections.values()]
+            .map(({ title, message }) => `${title}: ${message}`)
             .join(" · ");
     const state = document.createElement("i");
     state.textContent = progress.state;

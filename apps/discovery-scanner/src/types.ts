@@ -191,6 +191,11 @@ export interface RecoveryCoinAdapter {
   /** The coin menus' group that holds the coin, such as "EVM networks"; none for a coin alone. */
   readonly group?: string;
   /**
+   * What the coin calls each section of its scans, such as "Dash Core · L1", where it has several;
+   * a coin without them is named by its addresses (progressSectionLabel).
+   */
+  readonly sectionTitles?: Readonly<Partial<Record<RecoverySectionId, string>>>;
+  /**
    * What the candidate picker's privacy warning adds for the coin's group, such as an operator that
    * runs the endpoints of several of its networks (groupPrivacyWarning).
    */

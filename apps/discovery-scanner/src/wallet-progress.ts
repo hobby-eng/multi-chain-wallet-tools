@@ -1,12 +1,16 @@
-import type { RecoveryProgress } from "./types.js";
+import { progressSectionLabel, type SectionProgress } from "./scanner-progress-view.js";
+import type { RecoveryCoinAdapter, RecoveryProgress } from "./types.js";
 import type { DiscoveryScannerView, WalletProgressView } from "./view.js";
 
 type ProgressView = Pick<
   DiscoveryScannerView,
-  "progressSectionLabel" | "renderWalletProgress" | "setStatus" | "showProgress"
+  "renderWalletProgress" | "setStatus" | "showProgress"
 >;
+/** The coin whose scan a row follows, which names the scan's sections. */
+type ProgressCoin = Pick<RecoveryCoinAdapter, "label" | "sectionTitles">;
 type ProgressRow = Omit<WalletProgressView, "sections"> & {
-  readonly sections: Map<RecoveryProgress["section"], string>;
+  readonly coin: ProgressCoin;
+  readonly sections: Map<RecoveryProgress["section"], SectionProgress>;
 };
 
 /** Owns per-input progress and terminal outcomes; the page receives only its display projection. */
@@ -19,12 +23,16 @@ export class WalletProgressTracker {
     this.#view = view;
   }
 
-  /** Replaces the previous run with one queued row per admitted input identifier. */
-  initialize(inputs: readonly { id: string; label: string }[]): void {
+  /**
+   * Replaces the previous run with one queued row per admitted input identifier, each with the
+   * coin its scan reads, whose names its stages take.
+   */
+  initialize(inputs: readonly { id: string; label: string; coin: ProgressCoin }[]): void {
     this.#entries.clear();
     for (const input of inputs) {
       this.#entries.set(input.id, {
         label: input.label,
+        coin: input.coin,
         state: "queued",
         stage: "Queued",
         message: "Waiting for a scan slot",
@@ -52,10 +60,11 @@ export class WalletProgressTracker {
     this.#view.showProgress();
     const wallet = this.#entries.get(progress.inputId);
     if (wallet !== undefined) {
+      const title = progressSectionLabel(wallet.coin, progress.section);
       wallet.state = "running";
-      wallet.stage = this.#view.progressSectionLabel(progress.section);
+      wallet.stage = title;
       wallet.message = progress.message;
-      wallet.sections.set(progress.section, progress.message);
+      wallet.sections.set(progress.section, { title, message: progress.message });
     }
     this.render();
     this.#view.setStatus(`${wallet?.label ?? progress.inputId}: ${progress.message}`);

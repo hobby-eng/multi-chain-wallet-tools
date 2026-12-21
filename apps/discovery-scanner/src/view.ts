@@ -18,7 +18,6 @@ import type {
   RecoveryInputMode,
   RecoveryScanConfig,
   RecoverySourceMode,
-  RecoveryProgress,
   RecoverySectionId,
   RecoveryWalletResult,
 } from "./types.js";
@@ -62,7 +61,6 @@ import {
 import { ScanCoverageControls, type CoverageInputs } from "./scan-coverage-controls.js";
 import { describeWatchOnlyInput } from "./watch-only-description.js";
 import {
-  progressSectionLabel,
   renderLiveFinding,
   renderWalletProgress,
   type WalletProgressView,
@@ -345,10 +343,6 @@ class ScannerView {
       { root: walletProgressRoot, bar: progressBar, text: progressText },
       walletProgress,
     );
-  }
-
-  progressSectionLabel(section: RecoveryProgress["section"]): string {
-    return progressSectionLabel(section);
   }
 
   renderLiveFinding(

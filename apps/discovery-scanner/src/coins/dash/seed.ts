@@ -1,7 +1,7 @@
 import { WalletScan } from "../../wallet-result.js";
 import type { DashSectionScan } from "./section-scan.js";
 import { assertAddressCount } from "@ckd/core/bip32-limits.js";
-import { DASH_COIN } from "./coin.js";
+import { DASH_COIN, DASH_SECTIONS as TITLES } from "./coin.js";
 import { SeedScanSecrets } from "../../seed-scan-secrets.js";
 import { isAbortError } from "@ckd/core/error-handling.js";
 import { MAX_BIP32_INDEX, assertIndex } from "@ckd/core/bip32.js";
@@ -25,19 +25,6 @@ import { scanDashShielded, scanDashShieldedBatch } from "./shielded-scanner.js";
 import { failedSection } from "./util.js";
 import { summarizeDashSections } from "./summary.js";
 import { dashSeedLookups } from "../../scan-estimate.js";
-
-const TITLES: Record<RecoverySectionId, [string, string]> = {
-  core: ["Dash Core · L1", "BIP44 receive and change address scan"],
-  legacyCore: ["Dash Core · legacy mobile", "Historical DashSync legacy account scan"],
-  coinjoin: ["Dash Mobile CoinJoin · DIP9", "Mobile/DashSync CoinJoin compatibility scan"],
-  providerCollateral: [
-    "Dash provider collateral/holdings",
-    "Masternode provider collateral/holdings scan",
-  ],
-  platform: ["Dash Platform addresses", "DIP17 payment address scan"],
-  identity: ["Dash Platform identities", "DIP13 identity discovery"],
-  shielded: ["Dash Orchard · shielded pool", "Account-wide encrypted note recovery"],
-};
 
 function validateConfig(config: RecoveryScanConfig): void {
   assertIndex(config.account, "Account");

@@ -341,6 +341,7 @@ export function createDiscoveryScannerController(
         adapters.map((adapter) => ({
           id: `${input.id}-${adapter.id}`,
           label: `${input.label} · ${adapter.label}`,
+          coin: adapter,
         })),
       ),
     );
@@ -475,7 +476,7 @@ export function createDiscoveryScannerController(
       );
       setRunning(true);
       view.showProgress();
-      walletProgress.initialize(inputs);
+      walletProgress.initialize(inputs.map(({ id, label }) => ({ id, label, coin: adapter })));
       const run = async (): Promise<void> => {
         let exportStagingAttempted = false;
         try {
@@ -596,7 +597,9 @@ export function createDiscoveryScannerController(
       );
       setRunning(true);
       view.showProgress();
-      walletProgress.initialize(targets.map(({ input }) => input));
+      walletProgress.initialize(
+        targets.map(({ input, adapter }) => ({ id: input.id, label: input.label, coin: adapter })),
+      );
       const run = async (): Promise<void> => {
         let exportStagingAttempted = false;
         try {

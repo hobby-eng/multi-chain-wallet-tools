@@ -37,6 +37,7 @@ export type RecoveryCoinFacts = Pick<
   | "customPath"
   | "group"
   | "groupNote"
+  | "sectionTitles"
   | "standardScan"
 >;
 

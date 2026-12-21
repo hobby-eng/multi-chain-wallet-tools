@@ -185,7 +185,6 @@ export function testView() {
     setStatus: announced("setStatus"),
     showProgress: vi.fn(),
     renderWalletProgress: vi.fn(),
-    progressSectionLabel: vi.fn(() => "Preparing"),
     renderLiveFinding: vi.fn(),
     renderResults: vi.fn(),
     showSelfTestPassed: vi.fn(),
