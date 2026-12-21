@@ -324,8 +324,8 @@ pub(crate) fn scan_outgoing_batch_json(
     )
 }
 
-/// Validates the canonical raw FullViewingKey encoding without network access.
-/// The caller's byte buffer is overwritten before return on success or error.
+/// Checks the canonical raw FullViewingKey encoding, offline; throws the refusal as its text. The
+/// buffer is overwritten before return, on success or refusal.
 #[wasm_bindgen]
 pub fn validate_full_viewing_key(full_viewing_key: &mut [u8]) -> Result<(), JsValue> {
     let result = parse_full_viewing_key(full_viewing_key).map(|_| ());
@@ -333,8 +333,8 @@ pub fn validate_full_viewing_key(full_viewing_key: &mut [u8]) -> Result<(), JsVa
     result.map_err(|message| JsValue::from_str(&message))
 }
 
-/// Validates the canonical raw IncomingViewingKey encoding without network access.
-/// The caller's byte buffer is overwritten before return on success or error.
+/// Checks the canonical raw IncomingViewingKey encoding, offline; throws the refusal as its text.
+/// The buffer is overwritten before return, on success or refusal.
 #[wasm_bindgen]
 pub fn validate_incoming_viewing_key(incoming_viewing_key: &mut [u8]) -> Result<(), JsValue> {
     let result = parse_incoming_viewing_key(incoming_viewing_key).map(|_| ());
@@ -342,8 +342,8 @@ pub fn validate_incoming_viewing_key(incoming_viewing_key: &mut [u8]) -> Result<
     result.map_err(|message| JsValue::from_str(&message))
 }
 
-/// Validates the fixed-width raw OutgoingViewingKey encoding.
-/// Every 32-byte value is a valid OVK; the caller's buffer is still overwritten.
+/// Checks the fixed-width raw OutgoingViewingKey encoding: every 32-byte value is one. The buffer is
+/// overwritten before return.
 #[wasm_bindgen]
 pub fn validate_outgoing_viewing_key(outgoing_viewing_key: &mut [u8]) -> Result<(), JsValue> {
     let result = parse_outgoing_viewing_key(outgoing_viewing_key).map(|_| ());
@@ -377,9 +377,12 @@ fn scan_key_batch_json(
 
 // The WASM signatures share fixed-width page inputs; generate them from one binding definition.
 macro_rules! export_batch_scanner {
-    ($name:ident, $scanner:ident, $description:literal) => {
-        #[doc = $description]
-        #[doc = "The caller's key is overwritten before return, including on validation errors."]
+    ($(#[doc = $line:literal])* $name:ident, $scanner:ident) => {
+        $(#[doc = $line])*
+        #[doc = " The page is one DAPI page of notes starting at `start_position`, its four fields side"]
+        #[doc = " by side: `cmx`, `nullifiers`, `cv_net` and `encrypted_notes`. Returns the JSON of the"]
+        #[doc = " notes the key finds. The key buffer is overwritten before return, on success or"]
+        #[doc = " refusal; a refusal is thrown as its text."]
         #[wasm_bindgen]
         pub fn $name(
             key: &mut [u8],
@@ -404,19 +407,22 @@ macro_rules! export_batch_scanner {
 }
 
 export_batch_scanner!(
+    /// Trial-decrypts a Dash Platform DAPI page with a raw FullViewingKey, which has no spending
+    /// authority.
     scan_shielded_batch_json,
-    scan_full_batch_json,
-    "Trial-decrypts a Dash Platform DAPI page with a FullViewingKey, without spending authority."
+    scan_full_batch_json
 );
 export_batch_scanner!(
+    /// Scans a Dash Platform DAPI page with a raw IncomingViewingKey: outgoing notes and
+    /// nullifiers are not available.
     scan_shielded_incoming_batch_json,
-    scan_incoming_batch_json,
-    "Scans with an IncomingViewingKey; outgoing recovery and note nullifiers are unavailable."
+    scan_incoming_batch_json
 );
 export_batch_scanner!(
+    /// Recovers the outgoing notes of a Dash Platform DAPI page with a raw OutgoingViewingKey:
+    /// balance and spent notes are not available.
     scan_shielded_outgoing_batch_json,
-    scan_outgoing_batch_json,
-    "Recovers outgoing notes with an OutgoingViewingKey; balance and spent detection are unavailable."
+    scan_outgoing_batch_json
 );
 
 #[cfg(test)]

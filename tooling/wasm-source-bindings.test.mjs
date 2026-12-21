@@ -26,6 +26,7 @@ describe("canonical WASM source bindings", () => {
     "tooling/verify-wasm-integrity.mjs",
     "tooling/mnemocode-intake-files.mjs",
     "tooling/verify-wasm-producers.mjs",
+    "tooling/wasm-binary.mjs",
   ])("rejects an unchanged output record after %s changes", (input) => {
     const before = createWasmIntegrityManifest();
     changed.add(resolve(input));

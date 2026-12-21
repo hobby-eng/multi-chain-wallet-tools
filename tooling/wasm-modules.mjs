@@ -53,7 +53,6 @@ export class WasmModuleCatalog {
             `${module.stem}_bg.wasm.d.ts`,
           ]),
           wasmPath: `packages/${module.packageDirectory}/generated/${module.stem}_bg.wasm`,
-          offlineDeclarations: module.archiveDirectory !== "dash",
         }),
       ),
     );

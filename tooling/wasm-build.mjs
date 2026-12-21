@@ -141,13 +141,19 @@ export function wasmModule(packageDirectory) {
 
 /**
  * Builds a module into its generated/ folder: the module, its offline glue and the declarations of
- * that glue. Every module but Dash's, whose build script writes its own declarations, is built so.
- * `wasiHeaders` gives C dependencies the wasm32 WASI headers and the getrandom backend of a
- * browser; `glue` finishes the offline glue where its producer does more.
+ * that glue, both made from wasm-bindgen's output so that neither can drift from the module
+ * (AUD-040-API002). `wasiHeaders` gives C dependencies the wasm32 WASI headers and the getrandom
+ * backend of a browser; `glue` finishes the offline glue where its producer does more; `inspect`
+ * checks the staged module and the toolchain that built it before anything is written.
  */
 export async function buildOfflineWasm(
   packageDirectory,
-  { wasiHeaders = false, description, glue: finishGlue = (glue) => glue },
+  {
+    wasiHeaders = false,
+    description,
+    glue: finishGlue = (glue) => glue,
+    inspect = (_stagedWasm, _toolchain) => {},
+  },
 ) {
   const module = wasmModule(packageDirectory);
   const toolchain = wasmToolchain((environment) => {
@@ -159,7 +165,8 @@ export async function buildOfflineWasm(
   });
   const compiled = compileWasmCrate(module, toolchain);
   const generated = resolve(root, "packages", packageDirectory, "generated");
-  await bindgenStaged(module, compiled, toolchain, async (staging) => {
+  await bindgenStaged(module, compiled, toolchain, async (staging, stagedWasm) => {
+    inspect(stagedWasm, toolchain);
     const glue = finishGlue(
       offlineGlue(readFileSync(resolve(staging, `${module.stem}.js`), "utf8"), module.label),
     );

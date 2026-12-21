@@ -3,16 +3,16 @@
   "generator": "Dockerfile.reproducible wasm-artifacts",
   "modules": {
     "dash-shielded-wasm": {
-      "sourceSha256": "2997ca52f610579f670cc4c7774a6f271652242f6aa49f8f9da9e280e59705fb",
+      "sourceSha256": "fc324af6faa4f6861a74689915f317411732ce7bbeea184c49fdf7e0d052c794",
       "generated": {
-        "dash_shielded_wasm.d.ts": "16a7904a8038eb35517d3ebd3fe31b2bb049f679de70241e46f74b1c5e5114be",
-        "dash_shielded_wasm.js": "3fafbc005bd92f2e25ca969f309bb321047b765d714fee7dca17c66a57843a66",
+        "dash_shielded_wasm.d.ts": "05b4c73677c22ff622af3c544e95e454259b58cdae0b30a7a4c0d85c1c24a972",
+        "dash_shielded_wasm.js": "ea656946317c87adc21ed1b1504138133719a5e7cdda20e0f33d1b47f95aa08a",
         "dash_shielded_wasm_bg.wasm": "6a9d433149eb5a2a867fb33820c9ee7cc1e6afd92786a9778c703ba5a0a377f3",
-        "dash_shielded_wasm_bg.wasm.d.ts": "9b3908298e96d3ef185465eff22748cffe84316e388ede0a055fccc9e631d8bb"
+        "dash_shielded_wasm_bg.wasm.d.ts": "9a879a3da1db8e79571c8cf2bc586af2280e1496f3c507d6bc14e13a5bdb3b25"
       }
     },
     "recovery-codex32-wasm": {
-      "sourceSha256": "b61e94950806609d3a7e8e1d02af7ea7edfe33a2dc62485b3de1c034a52c87bd",
+      "sourceSha256": "b89aedfc7dd7b47718a9db3f77fffa0fc61a0745e6be264f96911ceb4d4bb466",
       "generated": {
         "recovery_codex32_wasm.d.ts": "23049eadc0c35a0e5c52ea7ab039f2cd895f7689dc7301ac152f8c0e4b08bd7c",
         "recovery_codex32_wasm.js": "979c2caadea8e08557b3d99c2781e909450ef44fa002ecc7cfb819415fdb9817",
@@ -21,7 +21,7 @@
       }
     },
     "recovery-envelope-wasm": {
-      "sourceSha256": "5f5f258f621e659080d2b5a2a62c72e524dfbdfff8a1cf13ca8a0763b26f21c5",
+      "sourceSha256": "4e90610db2026af3e584b7b464922c7140f8a1f9ae2916319d8e7fb40630d813",
       "generated": {
         "recovery_envelope_wasm.d.ts": "209fbc4f57a371342f58b3f9df0c4ad682739c542ccf00ec58187798bb19aa39",
         "recovery_envelope_wasm.js": "4331afa8214f3db9f7c4ee57bf916b66ef501cb2cf1a2e6de6f4bcc10bfd8d6d",
@@ -30,7 +30,7 @@
       }
     },
     "zcash-orchard-wasm": {
-      "sourceSha256": "ea31d1b7e23a22c78488ea846c994129a6b42a39bf03ece33d7efe2d54de2e75",
+      "sourceSha256": "5f6922918d46e8bc32620575424c7e0446f4b7119358b58b8199422d87d87052",
       "generated": {
         "zcash_orchard_wasm.d.ts": "737c9cc01e783af56682ad97317b99f2b357ee546bc3f7bc9409b4a9d18e2aee",
         "zcash_orchard_wasm.js": "904bfc0fbc335a5325fff3e0da859e6fd2b7a427f23c5ada6ae7f42d55341eed",

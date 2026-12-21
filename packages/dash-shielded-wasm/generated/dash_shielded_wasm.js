@@ -1,10 +1,13 @@
 /* @ts-self-types="./dash_shielded_wasm.d.ts" */
 
 /**
- * Derives one Dash Orchard account and a sequential address batch.
- *
- * The returned JSON only contains official raw encodings. Dash-specific
- * Bech32m display encoding is applied and independently vector-tested in TS.
+ * Derives one Dash Orchard account under ZIP 32 from `seed` (32 to 252 bytes), for coin type 5
+ * (mainnet) or 1 (testnet) and an account below 2^31, and its external addresses at diversifier
+ * indexes `start` to `start + count - 1` (`count` 1 to 50). Returns JSON with the official raw
+ * encodings in hex: `spendingKey`, `fullViewingKey`, `incomingViewingKey`,
+ * `outgoingViewingKey` and `rows` of `{ index, rawAddress }`; Dash's Bech32m display encoding is
+ * applied in TypeScript. `seed` is overwritten before return, on success or refusal; a refusal is
+ * thrown as its text.
  * @param {Uint8Array} seed
  * @param {number} coin_type
  * @param {number} account
@@ -44,8 +47,12 @@ export function derive_shielded_json(seed, coin_type, account, start, count) {
 }
 
 /**
- * Trial-decrypts a Dash Platform DAPI page with a FullViewingKey, without spending authority.
- * The caller's key is overwritten before return, including on validation errors.
+ * r" Trial-decrypts a Dash Platform DAPI page with a raw FullViewingKey, which has no spending
+ * r" authority.
+ * The page is one DAPI page of notes starting at `start_position`, its four fields side
+ * by side: `cmx`, `nullifiers`, `cv_net` and `encrypted_notes`. Returns the JSON of the
+ * notes the key finds. The key buffer is overwritten before return, on success or
+ * refusal; a refusal is thrown as its text.
  * @param {Uint8Array} key
  * @param {bigint} start_position
  * @param {Uint8Array | number[]} cmx
@@ -101,8 +108,12 @@ export function scan_shielded_batch_json(key, start_position, cmx, nullifiers, c
 }
 
 /**
- * Scans with an IncomingViewingKey; outgoing recovery and note nullifiers are unavailable.
- * The caller's key is overwritten before return, including on validation errors.
+ * r" Scans a Dash Platform DAPI page with a raw IncomingViewingKey: outgoing notes and
+ * r" nullifiers are not available.
+ * The page is one DAPI page of notes starting at `start_position`, its four fields side
+ * by side: `cmx`, `nullifiers`, `cv_net` and `encrypted_notes`. Returns the JSON of the
+ * notes the key finds. The key buffer is overwritten before return, on success or
+ * refusal; a refusal is thrown as its text.
  * @param {Uint8Array} key
  * @param {bigint} start_position
  * @param {Uint8Array | number[]} cmx
@@ -158,8 +169,12 @@ export function scan_shielded_incoming_batch_json(key, start_position, cmx, null
 }
 
 /**
- * Recovers outgoing notes with an OutgoingViewingKey; balance and spent detection are unavailable.
- * The caller's key is overwritten before return, including on validation errors.
+ * r" Recovers the outgoing notes of a Dash Platform DAPI page with a raw OutgoingViewingKey:
+ * r" balance and spent notes are not available.
+ * The page is one DAPI page of notes starting at `start_position`, its four fields side
+ * by side: `cmx`, `nullifiers`, `cv_net` and `encrypted_notes`. Returns the JSON of the
+ * notes the key finds. The key buffer is overwritten before return, on success or
+ * refusal; a refusal is thrown as its text.
  * @param {Uint8Array} key
  * @param {bigint} start_position
  * @param {Uint8Array | number[]} cmx
@@ -215,8 +230,8 @@ export function scan_shielded_outgoing_batch_json(key, start_position, cmx, null
 }
 
 /**
- * Validates the canonical raw FullViewingKey encoding without network access.
- * The caller's byte buffer is overwritten before return on success or error.
+ * Checks the canonical raw FullViewingKey encoding, offline; throws the refusal as its text. The
+ * buffer is overwritten before return, on success or refusal.
  * @param {Uint8Array} full_viewing_key
  */
 export function validate_full_viewing_key(full_viewing_key) {
@@ -236,8 +251,8 @@ export function validate_full_viewing_key(full_viewing_key) {
 }
 
 /**
- * Validates the canonical raw IncomingViewingKey encoding without network access.
- * The caller's byte buffer is overwritten before return on success or error.
+ * Checks the canonical raw IncomingViewingKey encoding, offline; throws the refusal as its text.
+ * The buffer is overwritten before return, on success or refusal.
  * @param {Uint8Array} incoming_viewing_key
  */
 export function validate_incoming_viewing_key(incoming_viewing_key) {
@@ -257,8 +272,8 @@ export function validate_incoming_viewing_key(incoming_viewing_key) {
 }
 
 /**
- * Validates the fixed-width raw OutgoingViewingKey encoding.
- * Every 32-byte value is a valid OVK; the caller's buffer is still overwritten.
+ * Checks the fixed-width raw OutgoingViewingKey encoding: every 32-byte value is one. The buffer is
+ * overwritten before return.
  * @param {Uint8Array} outgoing_viewing_key
  */
 export function validate_outgoing_viewing_key(outgoing_viewing_key) {

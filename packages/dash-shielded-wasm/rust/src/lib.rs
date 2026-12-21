@@ -99,10 +99,13 @@ fn derive_json(
     .map_err(|cause| format!("failed to serialize Orchard derivation: {cause}"))
 }
 
-/// Derives one Dash Orchard account and a sequential address batch.
-///
-/// The returned JSON only contains official raw encodings. Dash-specific
-/// Bech32m display encoding is applied and independently vector-tested in TS.
+/// Derives one Dash Orchard account under ZIP 32 from `seed` (32 to 252 bytes), for coin type 5
+/// (mainnet) or 1 (testnet) and an account below 2^31, and its external addresses at diversifier
+/// indexes `start` to `start + count - 1` (`count` 1 to 50). Returns JSON with the official raw
+/// encodings in hex: `spendingKey`, `fullViewingKey`, `incomingViewingKey`,
+/// `outgoingViewingKey` and `rows` of `{ index, rawAddress }`; Dash's Bech32m display encoding is
+/// applied in TypeScript. `seed` is overwritten before return, on success or refusal; a refusal is
+/// thrown as its text.
 #[wasm_bindgen]
 pub fn derive_shielded_json(
     seed: &mut [u8],

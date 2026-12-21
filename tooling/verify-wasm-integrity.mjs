@@ -124,6 +124,7 @@ function moduleRecord(module) {
     resolve(root, "tooling/toolchain-pins.mjs"),
     resolve(root, "tooling/toolchain-pins.json"),
     resolve(root, "tooling/verify-wasm-producers.mjs"),
+    resolve(root, "tooling/wasm-binary.mjs"),
     resolve(root, "tooling/offline-wasm-declarations.mjs"),
     resolve(root, "tooling/rust-toolchain.mjs"),
     ...filesBelow(rustRoot).filter((path) => !path.includes("/target/")),

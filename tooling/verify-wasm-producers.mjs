@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assertNoBuilderPaths } from "./builder-paths.mjs";
+import { readString, readUleb } from "./wasm-binary.mjs";
 import { verifyWasmIntegrityManifest } from "./verify-wasm-integrity.mjs";
 import { WASM_MODULES } from "./wasm-modules.mjs";
 
@@ -22,28 +23,6 @@ export class OfflineWasmDeclarationsError extends Error {
   }
 }
 
-function readUleb(bytes, state) {
-  let value = 0;
-  let shift = 0;
-  for (let count = 0; count < 5; count += 1) {
-    if (state.offset >= bytes.length) throw new Error("Truncated WASM producers section.");
-    const byte = bytes[state.offset++];
-    value |= (byte & 0x7f) << shift;
-    if ((byte & 0x80) === 0) return value >>> 0;
-    shift += 7;
-  }
-  throw new Error("Invalid ULEB128 value in WASM producers section.");
-}
-
-function readString(bytes, state) {
-  const length = readUleb(bytes, state);
-  const end = state.offset + length;
-  if (end > bytes.length) throw new Error("Truncated string in WASM producers section.");
-  const value = new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(state.offset, end));
-  state.offset = end;
-  return value;
-}
-
 export function readWasmProducers(bytes) {
   const module = new WebAssembly.Module(bytes);
   const sections = WebAssembly.Module.customSections(module, "producers");
@@ -53,13 +32,14 @@ export function readWasmProducers(bytes) {
   const payload = new Uint8Array(sections[0]);
   const state = { offset: 0 };
   const fields = new Map();
-  const fieldCount = readUleb(payload, state);
+  const section = "WASM producers section";
+  const fieldCount = readUleb(payload, state, section);
   for (let fieldIndex = 0; fieldIndex < fieldCount; fieldIndex += 1) {
-    const fieldName = readString(payload, state);
-    const valueCount = readUleb(payload, state);
+    const fieldName = readString(payload, state, section);
+    const valueCount = readUleb(payload, state, section);
     const values = new Map();
     for (let valueIndex = 0; valueIndex < valueCount; valueIndex += 1) {
-      values.set(readString(payload, state), readString(payload, state));
+      values.set(readString(payload, state, section), readString(payload, state, section));
     }
     fields.set(fieldName, values);
   }
@@ -94,7 +74,7 @@ if (isMainScript(import.meta.url)) {
   // MHFE's package is built in its own repository and vendored as it is released.
   const mhfeWasm = "packages/recovery-mhfe-wasm/generated/runtime/mhfe.wasm";
   assertNoBuilderPaths(readFileSync(resolve(root, mhfeWasm)), mhfeWasm);
-  for (const module of WASM_MODULES.filter(({ offlineDeclarations }) => offlineDeclarations)) {
+  for (const module of WASM_MODULES) {
     const stem = `${module.packageDirectory}/generated/${module.stem}`;
     const declaration = readFileSync(resolve(root, "packages", `${stem}.d.ts`), "utf8");
     const glue = readFileSync(resolve(root, "packages", `${stem}.js`), "utf8");

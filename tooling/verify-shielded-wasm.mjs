@@ -3,6 +3,7 @@ import { build } from "esbuild";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { assertOfflineWasmDeclarations } from "./verify-wasm-producers.mjs";
 import {
   derive_shielded_json,
   initSync,
@@ -15,11 +16,16 @@ import {
 } from "../packages/dash-shielded-wasm/generated/dash_shielded_wasm.js";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
-const declarations = readFileSync(
-  resolve(root, "packages/dash-shielded-wasm/generated/dash_shielded_wasm.d.ts"),
-  "utf8",
+const generated = resolve(root, "packages/dash-shielded-wasm/generated");
+const declarations = readFileSync(resolve(generated, "dash_shielded_wasm.d.ts"), "utf8");
+// The project's one rule for offline declarations, as for every other module: no async loader in
+// the glue or its declarations. wasm-bindgen's InitInput type stays, as in theirs; nothing loads it.
+assertOfflineWasmDeclarations(
+  readFileSync(resolve(generated, "dash_shielded_wasm.js"), "utf8"),
+  declarations,
+  "Dash Orchard WASM",
 );
-if (/\bfetch\b|RequestInfo|export default/u.test(declarations)) {
+if (/\bfetch\b/u.test(declarations)) {
   throw new Error("Generated WASM declarations expose a removed online loader API.");
 }
 if (!declarations.includes("scan_shielded_batch_json")) {

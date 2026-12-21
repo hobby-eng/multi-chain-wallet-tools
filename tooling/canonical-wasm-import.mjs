@@ -127,12 +127,11 @@ export class CanonicalWasmImport {
       }
       const wasm = payloads.get(`${module.stem}_bg.wasm`);
       assertCanonicalWasmBindgenProducer(wasm, module.label);
-      if (module.offlineDeclarations)
-        assertOfflineWasmDeclarations(
-          new TextDecoder("utf-8", { fatal: true }).decode(payloads.get(`${module.stem}.js`)),
-          new TextDecoder("utf-8", { fatal: true }).decode(payloads.get(`${module.stem}.d.ts`)),
-          module.label,
-        );
+      assertOfflineWasmDeclarations(
+        new TextDecoder("utf-8", { fatal: true }).decode(payloads.get(`${module.stem}.js`)),
+        new TextDecoder("utf-8", { fatal: true }).decode(payloads.get(`${module.stem}.d.ts`)),
+        module.label,
+      );
       for (const [name, bytes] of payloads)
         entries.push({ path: `${module.generatedDirectory}/${name}`, bytes });
     }
