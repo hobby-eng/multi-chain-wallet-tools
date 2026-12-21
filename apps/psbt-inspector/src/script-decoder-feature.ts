@@ -57,13 +57,18 @@ export class ScriptDecoderFeature implements Disposable {
       syncNetworkChoice(this.#ui.chain, this.#ui.network);
       this.#nameSpendingScript();
     });
+    // A field retires the shown result on every edit: a number field sends change only when it
+    // loses focus, so a typed, pasted or cleared index left the old address beside the new value
+    // until then (AUD-041-UI002).
     for (const field of [
       this.#ui.network,
       this.#role,
       this.#descriptorFields?.branch,
       this.#descriptorFields?.wildcardIndex,
     ])
-      if (field !== undefined) this.#events.listen(field, "change", () => this.#retire());
+      if (field !== undefined)
+        for (const type of ["input", "change"])
+          this.#events.listen(field, type, () => this.#retire());
     this.#events.listen(this.#ui.input, "input", () => this.#retire());
     if (document.defaultView !== null)
       this.#events.listen(document.defaultView, "pagehide", this.clear);
