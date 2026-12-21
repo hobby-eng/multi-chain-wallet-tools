@@ -89,9 +89,9 @@ These packages are not imported by production source except esbuild/TypeScript d
 | `@vitest/coverage-v8`      | 5.1.2         | `vitest-dev/vitest`    | MIT        | Coverage of the unit tests (`pnpm test:coverage`)             |
 | `playwright`               | 1.66.0        | `microsoft/playwright` | Apache-2.0 | Chromium/Firefox standalone-file and browser-regression tests |
 | `vite`                     | 8.4.2         | `vitejs/vite`          | MIT        | Vitest's bundler peer, held by an override (below)            |
-| `ws`                       | 8.23.2        | `websockets/ws`        | MIT        | `ethers`' WebSocket client, held by an override (below)       |
+| `ws`                       | 8.23.4        | `websockets/ws`        | MIT        | `ethers`' WebSocket client, held by an override (below)       |
 
-`pnpm-workspace.yaml` overrides two transitive packages with these exact versions, each above an advisory of the version they resolved to: `vite` 8.3.1, which Vitest takes as a peer, had six advisories against its development server (among them GHSA-587h-7wmj-h5pm), which `vitest run` does not start; `ws` 8.23.1, which `ethers` 6.18.0 pins exactly, has GHSA-rx28-c24h-x234 (memory exhaustion through retained buffers) and GHSA-w7p6-25gg-jppr (an uncaught exception while parsing frames), and the tests open no WebSocket.
+`pnpm-workspace.yaml` overrides two transitive packages with these exact versions, each above an advisory of the version they resolved to: `vite` 8.3.1, which Vitest takes as a peer, had six advisories against its development server (among them GHSA-587h-7wmj-h5pm), which `vitest run` does not start; `ws` 8.23.1, which `ethers` 6.18.0 pins exactly, has four advisories that 8.23.4 fixes, GHSA-rx28-c24h-x234 (memory exhaustion through retained buffers), GHSA-w7p6-25gg-jppr (an uncaught exception while parsing frames), GHSA-8862-65x6-997w (decompression that goes on past the payload limit) and GHSA-25qv-j4h4-x525 (quadratic time on many small buffered chunks), and the tests open no WebSocket.
 
 ## Complete locked Rust metadata closure
 
