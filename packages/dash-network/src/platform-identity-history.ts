@@ -17,6 +17,7 @@ import {
   type OutPoint,
 } from "@dashevo/evo-sdk";
 import { PlatformIdentifier } from "./platform-identifier.js";
+import { canonicalTransitionHash } from "./platform-transition-hash.js";
 
 const EXPLORER_PAGE_SIZE = 100;
 const EXPLORER_MAX_PAGES = 10_000;
@@ -114,9 +115,10 @@ function aliasView(value: unknown): IdentityAliasHistory {
 }
 
 function transactionEvent(value: Record<string, unknown>): IdentityActivityEvent {
-  const transactionHash = text(value.hash);
+  // Canonical, so that a transaction and its transfer legs group whatever case each was written in.
+  const transactionHash = canonicalTransitionHash(value.hash);
   if (transactionHash === null)
-    throw new Error("Platform Explorer returned a transaction without a hash.");
+    throw new Error("Platform Explorer returned a transaction without a valid hash.");
   return {
     transactionHash,
     type: text(value.type) ?? "UNKNOWN",
@@ -190,9 +192,9 @@ function transferMovement(
   value: Record<string, unknown>,
   identifier: string,
 ): { transactionHash: string; movement: IdentityTransferMovement; event: IdentityActivityEvent } {
-  const transactionHash = text(value.txHash);
+  const transactionHash = canonicalTransitionHash(value.txHash);
   if (transactionHash === null)
-    throw new Error("Platform Explorer returned a transfer without a transaction hash.");
+    throw new Error("Platform Explorer returned a transfer without a valid transaction hash.");
   const sender = text(value.sender);
   const recipient = text(value.recipient);
   const direction =

@@ -1,6 +1,7 @@
 import { provenCount } from "./proven-count.js";
 import { IDENTITY_CREATION_KINDS } from "./identity-transition-types.js";
 import { PlatformIdentifier } from "./platform-identifier.js";
+import { canonicalTransitionHash } from "./platform-transition-hash.js";
 import { trustedEvoSdk } from "./evo-sdk.js";
 import { PLATFORM_EXPLORER_ENDPOINTS, PLATFORM_EXPLORER_HTTP } from "./platform-explorer.js";
 import { EvoSDK, StateTransition, type Identity, type IdentityPublicKey } from "@dashevo/evo-sdk";
@@ -101,7 +102,7 @@ function decodeRegistrationTransaction(encodedTransition: string, expectedHash: 
     if (!IDENTITY_CREATION_KINDS.isAction(transition.actionType)) {
       throw new Error("The transition is not an Identity creation transition.");
     }
-    if (transition.hash(false).toUpperCase() !== expectedHash) {
+    if (canonicalTransitionHash(transition.hash(false)) !== expectedHash) {
       throw new Error("The indexed transition bytes do not match the requested transition hash.");
     }
     const transitionOwner = transition.ownerId;
@@ -338,8 +339,7 @@ export class DashPlatformIdentitySource {
       throw cause;
     }
     const transaction = explorerObject(value, "registration transaction");
-    const indexedHash =
-      typeof transaction.hash === "string" ? transaction.hash.toUpperCase() : null;
+    const indexedHash = canonicalTransitionHash(transaction.hash);
     const indexedType = typeof transaction.type === "string" ? transaction.type : null;
     const encodedTransition =
       typeof transaction.data === "string" && transaction.data.length > 0 ? transaction.data : null;

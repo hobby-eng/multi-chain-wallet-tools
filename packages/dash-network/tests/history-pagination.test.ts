@@ -134,7 +134,10 @@ describe("page-number explorer histories", () => {
         }
         const ids = await queryIds();
         expect(ids).toHaveLength(150);
-        expect(new Set(ids)).toEqual(new Set(Array.from({ length: 150 }, (_, i) => hash(i))));
+        // An Identity's activity names each transition by its canonical, upper-case hash.
+        const written = (i: number): string =>
+          kind === "identity" ? hash(i).toUpperCase() : hash(i);
+        expect(new Set(ids)).toEqual(new Set(Array.from({ length: 150 }, (_, i) => written(i))));
         expect(limits).toEqual([100, 100]);
       });
     }

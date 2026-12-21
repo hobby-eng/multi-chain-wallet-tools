@@ -1,3 +1,5 @@
+import { canonicalTransitionHash } from "./platform-transition-hash.js";
+
 /** Integrity checks for offset-paginated, auxiliary Explorer collections. */
 export class IdentityPageIntegrity {
   #seen = new Set<string>();
@@ -35,30 +37,11 @@ export class IdentityPageIntegrity {
     }
     const current = new Set<string>();
     for (const item of items) {
-      // The current transfer API does not expose a stable row ID. Compare the full
-      // movement across pages, never just its transaction hash. Identical legs in
-      // one page are retained; indistinguishable legs across pages are ambiguous.
-      const key =
-        this.kind === "transfers"
-          ? JSON.stringify([
-              item.txHash,
-              item.sender,
-              item.recipient,
-              item.amount,
-              item.type,
-              item.timestamp,
-              item.blockHash,
-            ])
-          : this.kind === "transactions"
-            ? item.hash
-            : item.identifier;
-      if (typeof key !== "string" || key.length === 0)
-        throw new Error(`Platform Explorer ${this.context} omitted a record identifier.`);
-      const identity = this.kind === "transactions" ? key.toLowerCase() : key;
-      if (this.#seen.has(identity) || (this.kind !== "transfers" && current.has(identity))) {
+      const key = this.#recordKey(item);
+      if (this.#seen.has(key) || (this.kind !== "transfers" && current.has(key))) {
         throw new Error(`Platform Explorer ${this.context} repeated a record across its history.`);
       }
-      current.add(identity);
+      current.add(key);
     }
     for (const key of current) this.#seen.add(key);
     this.#loaded += items.length;
@@ -71,5 +54,35 @@ export class IdentityPageIntegrity {
     ) {
       throw new Error(`Platform Explorer ${this.context} ended before its reported count.`);
     }
+  }
+
+  /**
+   * What tells two records apart: a resource's identifier, a transaction's hash, or a transfer's
+   * whole movement. Hashes are compared in their canonical form, so that a repeat written in the
+   * other letter case is still a repeat (AUD-042-FUN011).
+   */
+  #recordKey(item: Record<string, unknown>): string {
+    const unnamed = (): Error =>
+      new Error(`Platform Explorer ${this.context} returned a record without a valid identifier.`);
+    if (this.kind === "resources") {
+      if (typeof item.identifier !== "string" || item.identifier.length === 0) throw unnamed();
+      return item.identifier;
+    }
+    const hash = canonicalTransitionHash(this.kind === "transfers" ? item.txHash : item.hash);
+    if (hash === null) throw unnamed();
+    // The current transfer API does not expose a stable row ID. Compare the full
+    // movement across pages, never just its transaction hash. Identical legs in
+    // one page are retained; indistinguishable legs across pages are ambiguous.
+    return this.kind === "transfers"
+      ? JSON.stringify([
+          hash,
+          item.sender,
+          item.recipient,
+          item.amount,
+          item.type,
+          item.timestamp,
+          item.blockHash,
+        ])
+      : hash;
   }
 }

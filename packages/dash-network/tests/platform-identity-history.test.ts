@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { queryPlatformIdentityHistory } from "../src/platform-identity-history.js";
+import { PlatformIdentityHistoryFixture } from "@ckd/test-support/platform-identity-history-fixture.js";
 
 const identityId = "HhNWsiTQfpJwnqenTFVUG8JqNwAeccWmAYW2vjEvNNXY";
 const hash = "A".repeat(64);
@@ -323,5 +324,97 @@ describe("Platform Identity Explorer history", () => {
         queryPlatformIdentityHistory(identityId, "mainnet", 1, undefined, explorer(withdrawals)),
       ).rejects.toThrow(/HTTP 404/u);
     });
+  });
+});
+
+// Platform Explorer may write one transition hash in either letter case. The legs of one transfer
+// and its transaction group into one event wherever their pages put them, and a movement repeated
+// on a later page in the other case is refused instead of counted twice (AUD-042-FUN011).
+describe("transition hashes in either letter case", () => {
+  const OTHER = "7Abgap7TqGRJo1fNVbNEWkUzb9BcjPNL4mYjWrxh2gws";
+  const TIME = "2026-09-02T00:00:00.000Z";
+  const SHARED = "A".repeat(64);
+  /** A synthetic transfer of `amount` credits, out of the Identity or into it. */
+  const leg = (txHash: string, amount: string, outgoing: boolean, identifier: string) => ({
+    txHash,
+    type: "IDENTITY_CREDIT_TRANSFER",
+    amount,
+    sender: outgoing ? identifier : OTHER,
+    recipient: outgoing ? OTHER : identifier,
+    timestamp: TIME,
+    blockHash: "D".repeat(64),
+  });
+  /** 99 transfers into the Identity, each with its own hash, ahead of the transfer under test. */
+  const fillers = (identifier: string) =>
+    Array.from({ length: 99 }, (_, index) =>
+      leg(`B${index.toString(16).padStart(63, "0")}`, "1", false, identifier),
+    );
+
+  /** The history of an Identity whose transfers are `transfers`, read 100 to a page. */
+  async function read(
+    transfers: (identifier: string) => Record<string, unknown>[],
+    transactionHash = SHARED,
+  ) {
+    const fixture = new PlatformIdentityHistoryFixture();
+    const rows = transfers(fixture.identifier);
+    Object.assign(fixture.info, { totalTxs: 1, totalTransfers: rows.length });
+    fixture.collections.set("transactions", [
+      {
+        hash: transactionHash,
+        type: "IDENTITY_CREDIT_TRANSFER",
+        status: "SUCCESS",
+        timestamp: TIME,
+        blockHeight: 99,
+        blockHash: "D".repeat(64),
+        gasUsed: "40",
+      },
+    ]);
+    fixture.collections.set("transfers", rows);
+    const history = await queryPlatformIdentityHistory(
+      fixture.identifier,
+      "mainnet",
+      200,
+      undefined,
+      fixture.fetch,
+    );
+    return history.activity.find(({ transactionHash: found }) => found === SHARED);
+  }
+
+  it("groups the legs of one transfer on two pages whose hashes differ in case", async () => {
+    const event = await read((identifier) => [
+      ...fillers(identifier),
+      leg(SHARED, "70", true, identifier),
+      leg(SHARED.toLowerCase(), "20", false, identifier),
+    ]);
+    expect(event).toMatchObject({ direction: "self", netAmountCredits: -50n, status: "SUCCESS" });
+    expect(event?.transfers).toHaveLength(2);
+  });
+
+  it("groups a transaction written in lower case with its legs", async () => {
+    const event = await read(
+      (identifier) => [leg(SHARED, "70", true, identifier), leg(SHARED, "20", false, identifier)],
+      SHARED.toLowerCase(),
+    );
+    expect(event).toMatchObject({ direction: "self", netAmountCredits: -50n, status: "SUCCESS" });
+    expect(event?.transfers).toHaveLength(2);
+  });
+
+  it("keeps transfers with different hashes apart", async () => {
+    const event = await read((identifier) => [
+      leg(SHARED, "70", true, identifier),
+      leg("C".repeat(64), "20", false, identifier),
+    ]);
+    expect(event).toMatchObject({ direction: "outgoing", netAmountCredits: -70n });
+    expect(event?.transfers).toHaveLength(1);
+  });
+
+  it("refuses a movement repeated on the next page in the other case", async () => {
+    await expect(
+      read((identifier) => [
+        leg(SHARED, "70", true, identifier),
+        ...fillers(identifier),
+        leg(SHARED.toLowerCase(), "70", true, identifier),
+      ]),
+    ).rejects.toThrow(/repeated a record/u);
   });
 });

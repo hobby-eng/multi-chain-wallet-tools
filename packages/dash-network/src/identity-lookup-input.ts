@@ -10,6 +10,7 @@ import {
 } from "@ckd/secret-boundary/public-input-guard.js";
 import { validateCoreAddress, validatePlatformAddress } from "./address-forms.js";
 import { PlatformIdentifier } from "./platform-identifier.js";
+import { canonicalTransitionHash } from "./platform-transition-hash.js";
 
 const HEX_IDENTIFIER_PATTERN = /^[0-9a-f]{64}$/u;
 const EXPLICIT_BLS_PUBLIC_KEY_PATTERN = /^bls:\s*(?:0x)?([0-9a-f]{96})$/iu;
@@ -90,10 +91,10 @@ export function normalizeIdentityLookupInput(value: string): NormalizedIdentityL
       wipe(bytes);
     }
   }
-  const registrationTransactionHash = trimmed
-    .match(EXPLICIT_REGISTRATION_TRANSACTION_PATTERN)?.[1]
-    ?.toUpperCase();
-  if (registrationTransactionHash !== undefined) {
+  const registrationTransactionHash = canonicalTransitionHash(
+    trimmed.match(EXPLICIT_REGISTRATION_TRANSACTION_PATTERN)?.[1],
+  );
+  if (registrationTransactionHash !== null) {
     return {
       kind: "registration-transaction",
       label: "Identity registration transition hash",

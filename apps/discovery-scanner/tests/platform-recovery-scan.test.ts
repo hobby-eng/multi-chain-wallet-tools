@@ -94,12 +94,15 @@ describe("Platform answers in a recovery scan", () => {
         else if (url.includes("/transfers"))
           body = {
             resultSet: [
+              // Each transfer names its transition by hash, as Platform Explorer sends it.
               {
+                txHash: "A1".repeat(32),
                 recipient: identifier,
                 sender: "BBQQBHYeZsnZRVbNFegRSRA8dBRHiiTxN4sgCsaU9VWu",
                 amount: "900",
               },
               {
+                txHash: "A2".repeat(32),
                 recipient: "CCQQBHYeZsnZRVbNFegRSRA8dBRHiiTxN4sgCsaU9VWu",
                 sender: identifier,
                 amount: "300",
