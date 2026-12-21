@@ -1,8 +1,9 @@
 import { DESCRIPTOR_FRAGMENTS, HASHLOCK_KINDS } from "./descriptor-fragments.js";
 import { assertHashlockDigest } from "./miniscript-arguments.js";
 import { descriptorChecksum } from "@ckd/core/descriptor-checksum.js";
-import { materializeDescriptorKey, validateDescriptorPublicKey } from "@ckd/core/descriptor-key.js";
+import { validateDescriptorPublicKey } from "@ckd/core/descriptor-key.js";
 import { CONSENSUS_LIMITS, RelativeSequence } from "./consensus-limits.js";
+import { derivedPublicKey, repeatedPublicKeys } from "./descriptor-key-identity.js";
 import { analyzeMusigDescriptor } from "./musig-descriptor.js";
 import {
   compiledDescriptorOutput,
@@ -21,7 +22,6 @@ import {
   hashAlgorithm,
   keySteps,
   matchingClose,
-  miniscriptAnalysis,
   relativeLock,
   shortenedKey,
   splitTopLevel,
@@ -298,6 +298,9 @@ export class DescriptorDecoder {
       rows.push({ label: `Key expression ${index + 1}`, value: shortenedKey(key) }),
     );
 
+    // The Miniscript analysis of a script or leaf is part of the compiled output, made from the
+    // keys this output derives. Made from the written expressions, it took X/<0;1>/* and X/0/*
+    // for two keys on the branch where they are one (AUD-041-FUN001).
     if (type === "tr" || type === "rawtr") {
       const close = matchingClose(payload, payload.indexOf("("));
       const argumentsList = splitTopLevel(payload.slice(payload.indexOf("(") + 1, close));
@@ -305,20 +308,34 @@ export class DescriptorDecoder {
         label: "Taproot key path",
         value: argumentsList[0] === undefined ? "Missing" : shortenedKey(argumentsList[0]),
       });
-      if (argumentsList[1] !== undefined) {
-        treeLeaves(argumentsList[1]).forEach((leaf, index) => {
-          const analysis = miniscriptAnalysis(leaf, true);
-          if (analysis !== null)
-            rows.push({ label: `Tapscript analysis ${index + 1}`, value: analysis });
-        });
-      }
-    } else if (type === "wsh" || type === "sh") {
-      const open = payload.indexOf("(");
-      const inner = payload.slice(open + 1, matchingClose(payload, open));
-      const analysis = miniscriptAnalysis(inner);
-      if (analysis !== null) rows.push({ label: "Miniscript analysis", value: analysis });
     }
     return rows;
+  }
+  /**
+   * A row for each public key that two or more key expressions give, on the branch shown and, for
+   * a multipath descriptor, on the other branch as well, so that a key repeated on one branch is
+   * seen from both.
+   */
+  #repeatedKeyRows(rows: DescriptorRow[], keyExpressions: readonly string[]): void {
+    const { payload, type } = this.#source;
+    const { network, multipathChoice, wildcardIndex } = this.#options;
+    const branches: (0 | 1)[] = payload.includes("<")
+      ? [multipathChoice, multipathChoice === 0 ? 1 : 0]
+      : [multipathChoice];
+    const xOnly = type === "tr" || type === "rawtr";
+    for (const repeated of repeatedPublicKeys(
+      keyExpressions,
+      network,
+      branches,
+      wildcardIndex,
+      xOnly,
+    )) {
+      const names = repeated.keys.map((place) => `Key ${place}`);
+      rows.push({
+        label: "Repeated public key",
+        value: `${names.slice(0, -1).join(", ")} and ${names.at(-1) ?? ""} give the same public key at branch / index ${repeated.branch} / ${wildcardIndex}: ${repeated.publicKey}`,
+      });
+    }
   }
   #keyRows(rows: DescriptorRow[]): void {
     const options = this.#options;
@@ -352,17 +369,16 @@ export class DescriptorDecoder {
         },
         {
           label: `Key ${index + 1} · derived public key`,
-          value: /^[0-9a-fA-F]{64}$/u.test(bareKey)
-            ? bareKey.toLowerCase()
-            : materializeDescriptorKey(
-                key,
-                options.network,
-                options.multipathChoice,
-                options.wildcardIndex,
-              ),
+          value: derivedPublicKey(
+            key,
+            options.network,
+            options.multipathChoice,
+            options.wildcardIndex,
+          ),
         },
       );
     });
+    this.#repeatedKeyRows(rows, keyExpressions);
     if (parsedDescriptor !== null) {
       [...new Set(collectWrappers(parsedDescriptor))].forEach((wrapper) => {
         rows.push({
@@ -379,10 +395,12 @@ export class DescriptorDecoder {
     musigAnalysis: ReturnType<typeof analyzeMusigDescriptor>,
   ): void {
     musigAnalysis?.keys.forEach((key, index) => {
+      // Counted from the keys the participants derive: two written apart can give one key.
+      const distinct = new Set(key.sortedParticipantKeys).size;
       rows.push(
         {
           label: `MuSig2 aggregate ${index + 1}`,
-          value: `${key.participantCount} participants · ${key.aggregateCompressedKey}`,
+          value: `${key.participantCount} participant keys${distinct < key.participantCount ? `, ${distinct} distinct` : ""} · ${key.aggregateCompressedKey}`,
         },
         { label: `MuSig2 derivation ${index + 1}`, value: key.derivation },
         {

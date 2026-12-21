@@ -202,13 +202,25 @@ export function analyzeMusigDescriptor(
   return { keys, outputScript: bytesToHex(payment.script), address: payment.address };
 }
 
+/** A Taproot descriptor compiled at one branch and index. */
+export interface CompiledTaproot {
+  readonly script: Uint8Array;
+  readonly address: string;
+  /**
+   * The Miniscript analysis of each Tapscript leaf, in the order the tree lists the leaves, made
+   * from the x-only keys the leaf derives at this branch and index.
+   */
+  readonly leafAnalyses: readonly string[];
+}
+
 /** Expand keys before sorting/compiling, and preserve the exact binary tree. */
 export function compileTaprootDescriptor(
   payload: string,
   network: PsbtNetwork,
   wildcardIndex: number,
   branch: 0 | 1 = 0,
-): { script: Uint8Array; address: string } {
+): CompiledTaproot {
+  const leafAnalyses: string[] = [];
   function key(text: string): string {
     if (text.startsWith("musig("))
       return parseMusigExpression(text, network, wildcardIndex, branch).aggregateXOnlyKey;
@@ -259,9 +271,9 @@ export function compileTaprootDescriptor(
         treeHash(defined(nodes[1]), depth + 1),
       );
     }
-    return tapLeafHash(
-      compilePolicyMiniscript(fragment(text), { tapscript: true, context: "tapscript" }).script,
-    );
+    const leaf = compilePolicyMiniscript(fragment(text), { tapscript: true, context: "tapscript" });
+    leafAnalyses.push(leaf.analysis);
+    return tapLeafHash(leaf.script);
   }
   const type = payload.startsWith("rawtr(") ? "rawtr" : "tr";
   const open = payload.indexOf("(");
@@ -276,10 +288,11 @@ export function compileTaprootDescriptor(
     return {
       script: Uint8Array.of(0x51, 0x20, ...internal),
       address: profile.witnessAddress(1, internal),
+      leafAnalyses,
     };
   if (args[1] === undefined) {
     const payment = p2tr(internal, undefined, profile.signerNetwork);
-    return { script: payment.script, address: payment.address };
+    return { script: payment.script, address: payment.address, leafAnalyses };
   }
   // Compute the BIP341 commitment directly. The dependency's p2tr() helper
   // intentionally rejects recognized legacy scripts such as pkh() as leaves,
@@ -288,5 +301,6 @@ export function compileTaprootDescriptor(
   return {
     script: Uint8Array.of(0x51, 0x20, ...outputKey),
     address: profile.witnessAddress(1, outputKey),
+    leafAnalyses,
   };
 }

@@ -3,7 +3,7 @@ import { analyzeMiniscript, compileMiniscript } from "@bitcoinerlab/miniscript";
 import { hash160, hexToBytes } from "@ckd/core/crypto.js";
 import { validateMultisigConsensusLimits, type ScriptPolicyContext } from "./consensus-limits.js";
 import { assertMiniscriptArguments, assertMiniscriptKeys } from "./miniscript-arguments.js";
-import { notSaneReason, type NotSaneReason } from "./core-miniscript-rules.js";
+import { notSaneReason, sanityVerdict, type NotSaneReason } from "./core-miniscript-rules.js";
 
 interface CompiledMiniscript {
   readonly script: Uint8Array;
@@ -160,13 +160,15 @@ export function compilePolicyMiniscript(
   const compiled = compileMiniscript(miniscript, options);
   if (compiled.asm.length === 0) throw invalidMiniscript(compiled.error ?? "compilation failed");
   const tokens = compiled.asm.split(/\s+/u);
+  const notSane = notSaneReason(analysis);
   return {
     script: scriptFromMiniscriptAsm(compiled.asm),
     asm: normalizeMiniscriptAsm(compiled.asm),
-    notSane: notSaneReason(analysis),
+    notSane,
     opcodes: tokens.filter((token) => (OPCODES[token] ?? 0) > OP_16).length,
     analysis: [
-      analysis.issane ? "sane" : `not sane${analysis.error === null ? "" : ` (${analysis.error})`}`,
+      // Core's reason, not the analyzer's "sane: repeated public keys." in brackets.
+      sanityVerdict(notSane),
       analysis.nonMalleable ? "non-malleable satisfactions available" : "malleability warning",
       analysis.needsSignature ? "signature required" : "no signature required",
       analysis.timelockMix ? "mixed timelock units" : "compatible timelock units",

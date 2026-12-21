@@ -1,5 +1,4 @@
 import { DESCRIPTOR_FRAGMENTS } from "./descriptor-fragments.js";
-import { analyzeMiniscript } from "@bitcoinerlab/miniscript";
 import { CONSENSUS_LIMITS, RelativeSequence } from "./consensus-limits.js";
 import { findMatchingClose, fragmentBodies, splitTopLevelArguments } from "./balanced-syntax.js";
 
@@ -28,7 +27,6 @@ const POLICY_REFUSALS = {
   argument: "The descriptor policy has a missing or malformed argument.",
   tree: "Taproot tree requires exactly two children per branch.",
   depth: "The descriptor expression exceeds the supported analysis depth.",
-  analysis: "The Miniscript analysis could not be completed.",
 } as const;
 
 /** Input-free policy shape refusals; symbolic or incomplete path knowledge is returned as data. */
@@ -51,32 +49,6 @@ function argumentText(node: ExpressionNode, index = 0): string {
   const value = argumentAt(node, index);
   if (typeof value !== "string") throw new DescriptorPolicyError("argument");
   return value;
-}
-
-function hasDescriptorForm(value: ExpressionNode | string): boolean {
-  return (
-    typeof value !== "string" &&
-    (DESCRIPTOR_FRAGMENTS.has("descriptorOnly", value.name) || value.args.some(hasDescriptorForm))
-  );
-}
-
-/** Optional Miniscript analysis; descriptor-only forms return null, backend failures throw. */
-export function miniscriptAnalysis(miniscript: string, tapscript = false): string | null {
-  const parsed = expression(miniscript);
-  if (parsed !== null && hasDescriptorForm(parsed)) return null;
-  try {
-    const analysis = analyzeMiniscript(miniscript, { tapscript });
-    if (!analysis.valid) return null;
-    return [
-      analysis.issane ? "sane" : "not sane",
-      analysis.nonMalleable ? "non-malleable satisfactions available" : "malleability warning",
-      analysis.needsSignature ? "signature required" : "no signature required",
-      analysis.timelockMix ? "mixed timelock units" : "compatible timelock units",
-      analysis.hasDuplicateKeys ? "duplicate keys detected" : "no duplicate keys",
-    ].join(" · ");
-  } catch {
-    throw new DescriptorPolicyError("analysis");
-  }
 }
 
 /** Finds a descriptor's closing parenthesis; malformed delimiter pairs are refused. */
@@ -292,7 +264,8 @@ export function describeCondition(node: ExpressionNode): string {
 
   if (node.name === "musig") {
     const keys = node.args.filter((value): value is string => typeof value === "string");
-    return `MuSig2 aggregate key from ${keys.length} participants (${keys.map(describedKey).join("; ")}); cooperative spend uses one aggregate Schnorr signature`;
+    // A count of written keys: two of them can derive one key, so it names no number of signers.
+    return `MuSig2 aggregate key of ${keys.length} participant keys (${keys.map(describedKey).join("; ")}); cooperative spend uses one aggregate Schnorr signature`;
   }
   if (DESCRIPTOR_FRAGMENTS.has("descriptorKeys", node.name))
     return describeTaprootKey(argumentAt(node, 0));

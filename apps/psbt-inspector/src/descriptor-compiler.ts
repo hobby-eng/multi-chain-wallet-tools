@@ -15,7 +15,7 @@ import {
   treeLeaves,
   type ExpressionNode,
 } from "./descriptor-policy.js";
-import type { DescriptorCompiledOutput } from "./descriptor-types.js";
+import type { DescriptorCompiledOutput, DescriptorRow } from "./descriptor-types.js";
 import type { PsbtChain, PsbtNetwork } from "./psbt-types.js";
 import { InspectorNetworkProfile } from "./network-profile.js";
 import { defined } from "@ckd/core/defined.js";
@@ -87,10 +87,25 @@ interface CompiledScripts {
   readonly scriptPubKey: Uint8Array;
   readonly asm: string;
   readonly outputType: string;
+  /**
+   * The Miniscript analysis of the compiled script, read from the keys this output derives: two
+   * expressions written apart can give one key on the branch shown (AUD-041-FUN001).
+   */
+  readonly analyses: readonly DescriptorRow[];
+}
+
+/** The analysis row of a compiled wsh(), sh() or bare multisig script. */
+function miniscriptAnalysisRow(analysis: string): DescriptorRow {
+  return { label: "Miniscript analysis", value: analysis };
+}
+
+/** The analysis rows of the compiled Tapscript leaves, in the order the script tree lists them. */
+function tapscriptAnalysisRows(analyses: readonly string[]): DescriptorRow[] {
+  return analyses.map((value, index) => ({ label: `Tapscript analysis ${index + 1}`, value }));
 }
 
 /** The scripts of a single-key output (pk, pkh, wpkh, or a Taproot key path) of `concreteKey`. */
-function singleKeyScripts(type: string, concreteKey: string): CompiledScripts {
+function singleKeyScripts(type: string, concreteKey: string): Omit<CompiledScripts, "analyses"> {
   if (type === "pk") {
     const script = Uint8Array.of(concreteKey.length / 2, ...hexToBytes(concreteKey), 0xac);
     const asm = `<${concreteKey}> OP_CHECKSIG`;
@@ -135,7 +150,7 @@ function compiledOutput(
   type: string,
   chain: PsbtChain,
   network: PsbtNetwork,
-  { spendingScript, scriptPubKey, asm, outputType }: CompiledScripts,
+  { spendingScript, scriptPubKey, asm, outputType, analyses }: CompiledScripts,
   concretePayload: string,
 ): DescriptorCompiledOutput {
   // The output classifier reads a whole witness program, so OP_1 alone (raw(51)) is none and a
@@ -164,6 +179,7 @@ function compiledOutput(
         value: witness === null ? "Not applicable" : bytesToHex(witness.program),
       },
       { label: "Script size", value: `${spendingScript.length} bytes` },
+      ...analyses,
     ],
   };
 }
@@ -206,6 +222,7 @@ function concreteOutput(
   let asm: string;
   let concretePayload: string;
   let outputType: string;
+  let analyses: readonly DescriptorRow[] = [];
 
   if (type === "tr" || type === "rawtr") {
     const payment = compileTaprootDescriptor(payload, network, wildcardIndex, multipathChoice);
@@ -216,6 +233,7 @@ function concreteOutput(
         { label: "Address", value: payment.address },
         { label: "Output type", value: "P2TR" },
         { label: "Witness version", value: "1" },
+        ...tapscriptAnalysisRows(payment.leafAnalyses),
       ],
     };
   } else if (type === "multi" || type === "sortedmulti") {
@@ -236,6 +254,7 @@ function concreteOutput(
     asm = compiled.asm;
     concretePayload = concreteMiniscript;
     outputType = "Bare multisig";
+    analyses = [miniscriptAnalysisRow(compiled.analysis)];
   } else if (type === "wsh" || type === "sh") {
     const parsed = expression(argument);
     if (parsed === null) return null;
@@ -285,6 +304,7 @@ function concreteOutput(
     });
     spendingScript = compiled.script;
     asm = compiled.asm;
+    analyses = [miniscriptAnalysisRow(compiled.analysis)];
     if (
       spendingScript.length >
       (type === "sh"
@@ -329,7 +349,7 @@ function concreteOutput(
     type,
     chain,
     network,
-    { spendingScript, scriptPubKey, asm, outputType },
+    { spendingScript, scriptPubKey, asm, outputType, analyses },
     concretePayload,
   );
 }

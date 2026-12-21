@@ -31,6 +31,14 @@ interface SanityFacts {
   readonly timelockMix: boolean;
 }
 
+/**
+ * The verdict of a sanity check in Bitcoin Core's words: "sane", or "not sane: " and the reason
+ * Core gives when it refuses the policy. One wording for the analysis rows and the refusals.
+ */
+export function sanityVerdict(reason: NotSaneReason | null): string {
+  return reason === null ? "sane" : `not sane: ${NOT_SANE[reason]}`;
+}
+
 /** The first reason the compiler's facts give for a policy that is not sane; null when it is. */
 export function notSaneReason(facts: SanityFacts): NotSaneReason | null {
   if (facts.issane) return null;

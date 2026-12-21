@@ -3059,7 +3059,7 @@ The same bytes mean different things in each role, so tell the page which kind y
 
 #### Descriptor multipath branch and wildcard index
 
-A ranged descriptor stands for many addresses: `<0;1>` in a key path gives two branches, usually receive and change, and a trailing `*` a range of indexes. To decode one output, **Descriptor multipath branch** picks **First / receive** or **Second / change**, and **Descriptor wildcard index** replaces `*` with 0 to 2,147,483,647, the last unhardened [BIP32](#bip32-hierarchical-deterministic-wallets) index. Script and address follow that choice; the policy still describes the whole descriptor. Descriptors without `<0;1>` or `*`, and raw scripts, ignore both. So `wsh(sortedmulti(2,[…]xpub…/<0;1>/*,…))` with Second and 5 gives the sixth change address.
+A ranged descriptor stands for many addresses: `<0;1>` in a key path gives two branches, usually receive and change, and a trailing `*` a range of indexes. To decode one output, **Descriptor multipath branch** picks **First / receive** or **Second / change**, and **Descriptor wildcard index** replaces `*` with 0 to 2,147,483,647, the last unhardened [BIP32](#bip32-hierarchical-deterministic-wallets) index. Script, address and the Miniscript safety analysis follow that choice, since the analysis reads the keys derived there; the policy still describes the whole descriptor. A **Repeated public key** row names the key expressions that give one key on the branch shown, or for `<0;1>` on the other branch, such as `xpub…/<0;1>/*` and `xpub…/0/*` on the first branch. Descriptors without `<0;1>` or `*`, and raw scripts, ignore both. So `wsh(sortedmulti(2,[…]xpub…/<0;1>/*,…))` with Second and 5 gives the sixth change address.
 
 <a id="inspector-script-input"></a>
 

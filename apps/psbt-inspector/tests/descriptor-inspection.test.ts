@@ -246,7 +246,8 @@ describe("descriptor inspection", () => {
       label: "Relative lock 1",
       value: "52596 = 52596 blocks",
     });
-    expect(descriptor.rows).toContainEqual({
+    // The analysis of the compiled script, from the keys derived at branch 0 and index 0.
+    expect(descriptor.compiledOutput?.rows).toContainEqual({
       label: "Miniscript analysis",
       value:
         "sane · non-malleable satisfactions available · signature required · compatible timelock units · no duplicate keys",
@@ -270,7 +271,7 @@ describe("descriptor inspection", () => {
       "tr(musig(xpub6ERApfZwUNrhLCkDtcHTcxd75RbzS1ed54G1LkBUHQVHQKqhMkhgbmJbZRkrgZw4koxb5JaHWkY4ALHY2grBGRjaDMzQLcgJvLJuZZvRcEL,xpub68NZiKmJWnxxS6aaHmn81bvJeTESw724CRDs6HbuccFQN9Ku14VQrADWgqbhhTHBaohPX4CjNLf9fq9MYo6oDaPPLPxSb7gwQN3ih19Zm4Y)/0/*)",
     );
     expect(descriptor.summary).toContain("MuSig2 aggregate key");
-    expect(descriptor.spendingPaths[0]).toContain("MuSig2 aggregate key from 2 participants");
+    expect(descriptor.spendingPaths[0]).toContain("MuSig2 aggregate key of 2 participant keys");
     expect(descriptor.spendingPaths[0]).toContain("aggregate Schnorr signature");
     expect(descriptor.policyTree.join("\n")).toContain("musig: aggregate 2 keys");
     expect(descriptor.rows).toContainEqual({
@@ -340,7 +341,7 @@ describe("descriptor inspection", () => {
       `tr(${internal},multi_a(1,musig(${DASH_CORE_BIP67_VECTORS[0].keys.join(",")})))`,
     );
     expect(descriptor.spendingPaths[1]).toContain("1-of-1 signatures");
-    expect(descriptor.spendingPaths[1]).toContain("MuSig2 aggregate key from 2 participants");
+    expect(descriptor.spendingPaths[1]).toContain("MuSig2 aggregate key of 2 participant keys");
   });
 
   it("reads a musig() spend key inside sp() without an address and refuses sp() with a public scan key", () => {
