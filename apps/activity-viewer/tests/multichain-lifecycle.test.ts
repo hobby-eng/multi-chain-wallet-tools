@@ -1,163 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createActivityViewerView } from "../src/view.js";
-import { createBitcoinActivityAdapter } from "../src/activity-bitcoin.js";
-import { createEvmActivityAdapter } from "../src/activity-evm.js";
-import { createAccountActivityAdapter } from "../src/activity-account.js";
-import { accountCoin, accountStatesReader } from "@ckd/public-data-providers/account-coins.js";
-import { evmNetwork } from "@ckd/public-data-providers/evm-networks.js";
-import { installExternalActivity } from "../src/external-activity.js";
 import { clearAll } from "@ckd/test-support/clear-all.js";
-import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
-import { distinctViewerBatchInputs } from "../src/batch.js";
 import { BITCOIN_LOOKUP_FORM } from "../src/bitcoin-lookup-form.js";
-import type { OrchardBoundaryFields } from "../src/orchard-boundary-client.js";
-import { DomQueryFields } from "../src/query-fields.js";
 import { emptyPublicHistory as emptyHistory } from "@ckd/public-data-providers/history.js";
 import { ShieldedActivityLedger } from "@ckd/dash-network/activity.js";
 import { streamShieldedPages } from "@ckd/dash-network/shielded-stream-policy.js";
 import { normalizeViewingKey } from "@ckd/dash-network/viewing-key.js";
 import { orchardLoopback } from "./orchard-boundary-loopback.js";
+import { fixture, network, renderedSummaries, settle } from "./multichain-fixture.js";
 
-const network = vi.hoisted(() => ({
-  addressHistory: vi.fn(),
-  utxoAddresses: vi.fn(),
-  evmAccounts: vi.fn(),
-  accountStates: vi.fn(),
-}));
-vi.mock("@ckd/public-data-providers/multi-chain-service.js", () => ({
-  PublicMultiChainDataService: class {
-    addressHistory = network.addressHistory;
-    utxoAddresses = network.utxoAddresses;
-    evmAccounts = network.evmAccounts;
-  },
-}));
-
-class Control extends EventTarget {
-  readonly attributes = new Map<string, string>();
-  setAttribute(name: string, value: string): void {
-    this.attributes.set(name, value);
-  }
-  getAttribute(name: string): string | null {
-    return this.attributes.get(name) ?? null;
-  }
-  value = "";
-  disabled = false;
-  hidden = false;
-  textContent = "";
-  lastChild = { textContent: "" };
-  previousElementSibling = { textContent: "" };
-  options = [{ textContent: "" }, { textContent: "" }];
-  classList = { toggle: vi.fn(), add: vi.fn(), remove: vi.fn() };
-  append = vi.fn();
-  replaceChildren = vi.fn();
-  click(): void {
-    if (!this.disabled) this.dispatchEvent(new Event("click"));
-  }
-}
-/**
- * The view's boundary fields over this suite's page controls. It types public addresses only, so
- * every value is public and no Orchard key is prepared or scanned; the boundary's own routing is
- * tested over the loopback (orchard-boundary-loopback.ts) below.
- */
-function pageFields(single: Control, batch: Control): OrchardBoundaryFields {
-  const fields = new DomQueryFields(
-    single as unknown as HTMLInputElement,
-    batch as unknown as HTMLTextAreaElement,
-  );
-  const publicValue = (value: string) =>
-    value.trim() === "" ? null : { kind: "public" as const, value };
-  return Object.assign(fields, {
-    singleSummary: () =>
-      single.value.trim() === "" ? null : { kind: "public" as const, lookup: null },
-    batchSummary: () => ({
-      lines: distinctViewerBatchInputs(batch.value).length,
-      orchard: false,
-    }),
-    settle: async () => {},
-    onSubmit: () => {},
-    setQueryMode: () => {},
-    setConcealed: () => {},
-    selectDashType: () => {},
-    cancel: () => {},
-    release: () => {},
-    selfTest: async () => ({ passed: true, checks: [], message: "" }),
-    prepare: async (_network: string, _mode: string, scope: "single" | "batch") => ({
-      prepared: [],
-      refused: [],
-      single: scope === "single" ? publicValue(single.value) : null,
-      batch:
-        scope === "batch"
-          ? distinctViewerBatchInputs(batch.value).map(({ id, line, value }) => ({
-              kind: "public" as const,
-              value,
-              id,
-              line,
-            }))
-          : [],
-    }),
-    scanSingle: async () => {},
-    scanBatch: async () => ({ complete: true, snapshots: [] }),
-  }) as unknown as OrchardBoundaryFields;
-}
-
-/**
- * The page with Bitcoin, EVM and account coins besides Dash. `dashWipe` stands for the Dash queries'
- * Clear: registered first and handed over as the controller does (controller.ts), so that one
- * registry runs it and the external lookups' wipe as Clear all does.
- */
-function fixture(batchMode = false, boundary?: OrchardBoundaryFields, dashWipe?: () => void) {
-  const controls = new Map<string, Control>();
-  const element = (id: string): Control => {
-    if (!controls.has(id)) controls.set(id, new Control());
-    return controls.get(id)!;
-  };
-  const document = {
-    getElementById: element,
-    querySelector: (selector: string) =>
-      selector === '[data-query-mode="batch"].active'
-        ? batchMode
-          ? element("batch-active")
-          : null
-        : element(selector.replace(/^#/u, "")),
-    querySelectorAll: (selector: string) => [element(selector)],
-    body: element("body"),
-    createElement: () => new Control(),
-    dispatchEvent: () => true,
-  } as unknown as Document;
-  element("viewer-coin").value = "bitcoin";
-  element("viewer-network").value = "mainnet";
-  const view = createActivityViewerView(
-    document,
-    { fingerprint: "test" } as Parameters<typeof createActivityViewerView>[1],
-    boundary ?? pageFields(element("full-viewing-key"), element("viewer-batch-input")),
-  );
-  if (dashWipe !== undefined)
-    WipeRegistry.of(document).register(document, () => {
-      if (!view.clearHandedOver()) dashWipe();
-    });
-  installExternalActivity(document, view, [
-    createBitcoinActivityAdapter({
-      addressHistory: network.addressHistory,
-      utxoAddresses: network.utxoAddresses,
-    }),
-    createEvmActivityAdapter(
-      evmNetwork("ethereum"),
-      { accounts: network.evmAccounts },
-      { addressHistory: network.addressHistory },
-    ),
-    createEvmActivityAdapter(evmNetwork("gnosis"), { accounts: network.evmAccounts }),
-    ...["solana", "stellar", "near", "tron", "hedera", "ton"].map((id) =>
-      createAccountActivityAdapter(accountStatesReader(accountCoin(id)), {
-        states: network.accountStates,
-      }),
-    ),
-  ]);
-  view.setRunning(false, true, "core");
-  return { element, view, document };
-}
-const settle = async (): Promise<void> => {
-  await new Promise((resolve) => setTimeout(resolve, 0));
-};
 afterEach(() => vi.clearAllMocks());
 
 describe("shared Activity Viewer query ownership", () => {
@@ -263,7 +113,7 @@ describe("shared Activity Viewer query ownership", () => {
       resolveHistory({ ...emptyHistory("BTC", "satoshi", 8), status: "complete" });
       await settle();
       expect(element("viewer-results").hidden).toBe(true);
-      expect(element("viewer-summary").replaceChildren).not.toHaveBeenCalled();
+      expect(renderedSummaries(element)).toEqual([]);
       expect(view.isQueryRunning()).toBe(false);
       if (action === "clear-viewer") {
         expect(element("viewer-status").hidden).toBe(true);
@@ -284,7 +134,7 @@ describe("shared Activity Viewer query ownership", () => {
     element("viewer-form").dispatchEvent(new Event("submit", { cancelable: true }));
     await settle();
     expect(element("viewer-results").hidden).toBe(false);
-    expect(element("viewer-summary").replaceChildren).toHaveBeenCalledOnce();
+    expect(renderedSummaries(element)).toHaveLength(1);
     expect(view.canStartQuery()).toBe(true);
     expect(element("viewer-coin").disabled).toBe(false);
     expect(element("cancel-button").disabled).toBe(true);
@@ -325,7 +175,7 @@ it("counts Ethereum addresses once regardless of casing, while keeping distinct 
   await settle();
   expect(network.evmAccounts).toHaveBeenCalledTimes(2);
   expect(element("viewer-results-description").textContent).toBe("2 public addresses");
-  const cards = element("viewer-summary").replaceChildren.mock.calls[0]! as Control[];
+  const [cards = []] = renderedSummaries(element);
   expect(cards[0]!.append.mock.calls[0]![2].textContent).toBe("2 ETH");
 });
 
@@ -412,7 +262,7 @@ it("counts a Hedera account that two lookups reach once in the batch's current b
   element("viewer-form").dispatchEvent(new Event("submit", { cancelable: true }));
   await settle();
   expect(network.accountStates).toHaveBeenCalledTimes(3);
-  const cards = element("viewer-summary").replaceChildren.mock.calls[0]! as Control[];
+  const [cards = []] = renderedSummaries(element);
   // 14285 + 1 tinybar, not 14285 + 14285 + 14286.
   expect(cards[0]!.append.mock.calls[0]![2].textContent).toBe("0.00014286 HBAR");
   expect(element("viewer-result-help").textContent).toContain(
@@ -465,7 +315,7 @@ it("offers Gnosis on Mainnet only and loads its balance and nonce without a hist
     expect.anything(),
   );
   expect(network.addressHistory).not.toHaveBeenCalled();
-  const cards = element("viewer-summary").replaceChildren.mock.calls[0]! as Control[];
+  const [cards = []] = renderedSummaries(element);
   expect(cards[0]!.append.mock.calls[0]![2].textContent).toBe("1.5 xDAI");
   expect(element("viewer-completeness").textContent).toMatch(/not read for this network/u);
   element("viewer-coin").value = "ethereum";

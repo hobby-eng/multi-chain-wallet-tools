@@ -9,6 +9,7 @@ import { WipeRegistry } from "@ckd/ui/wipe-registry.js";
 import { requireQueryElement } from "@ckd/ui/dom.js";
 import type { FullSelfTestParts } from "@ckd/ui/full-self-test-control.js";
 import { adapterSelfTests } from "./adapter-self-tests.js";
+import { CANCELLED_DETAIL, stoppedDetail, type LookupDiagnostics } from "./diagnostics-panel.js";
 import {
   assertBatchWithinLimit,
   assertLookupTextSize,
@@ -46,6 +47,10 @@ export interface ExternalActivityHostView {
    * leaves the page alone then.
    */
   handOverClear(owns: () => boolean): void;
+  /** Retires the last query's results: the result panel, the batch's list and the diagnostics. */
+  clearResults(): void;
+  /** The diagnostics panel, as these lookups report to it: they count no requests. */
+  readonly lookupDiagnostics: LookupDiagnostics;
 }
 
 export interface AddressResult {
@@ -257,11 +262,6 @@ function externalElements(document: Document) {
     advancedModes: element("#viewer-advanced-modes"),
     capability: element("#viewer-capability-controls"),
     privacyChip: element("#viewer-privacy-chip"),
-    diagnosticMode: element("#diagnostic-mode"),
-    diagnosticSource: element("#diagnostic-source"),
-    diagnosticRequests: element("#diagnostic-requests"),
-    diagnosticProof: element("#diagnostic-proof"),
-    diagnosticDetail: element("#diagnostic-detail"),
   };
 }
 
@@ -274,10 +274,11 @@ type ExternalElements = ReturnType<typeof externalElements>;
 function presentCoin(
   document: Document,
   elements: ExternalElements,
-  fields: ViewerQueryFields,
+  host: Pick<ExternalActivityHostView, "fields" | "lookupDiagnostics">,
   selected: ExternalActivityAdapter | null,
   batchMode: boolean,
 ): void {
+  const { fields } = host;
   const { network, privacyChip } = elements;
   const mainnet = network.options[0];
   const testnet = network.options[1];
@@ -308,7 +309,7 @@ function presentCoin(
   }
   presentCoinInput(elements, fields, selected, batchMode);
   privacyText.textContent = " Public address lookup";
-  elements.diagnosticMode.textContent = `${selected.id} · ${network.value}`;
+  host.lookupDiagnostics.setMode(selected.id, network.value);
 }
 
 /** The label, placeholders, help and button text of `selected`'s fields. */
@@ -337,6 +338,7 @@ function presentCoinInput(
 function renderResults(
   document: Document,
   elements: ExternalElements,
+  diagnostics: LookupDiagnostics,
   metadata: ExternalActivityAdapter,
   loaded: readonly AddressResult[],
 ): void {
@@ -366,11 +368,10 @@ function renderResults(
       ...(item.transactions ?? []).map((record) => transactionCard(document, record, metadata)),
     ]),
   );
-  elements.diagnosticSource.textContent = [
-    ...new Set(loaded.map(({ history }) => history.source)),
-  ].join(" + ");
-  elements.diagnosticRequests.textContent = "Bounded provider requests";
-  elements.diagnosticProof.textContent = lookupProof(metadata, loaded);
+  diagnostics.finish(
+    [...new Set(loaded.map(({ history }) => history.source))].join(" + "),
+    lookupProof(metadata, loaded),
+  );
   elements.status.textContent = `${metadata.label} activity loaded: ${loadedNoun(loaded)}.`;
 }
 
@@ -504,6 +505,12 @@ class ExternalLookup {
     return this.#active !== null;
   }
 
+  /** Retires the last query's outcome: its results, its export and its diagnostics. */
+  retire(): void {
+    this.#host.clearResults();
+    this.#export.replace(null);
+  }
+
   /** Looks up the fields of `selected`'s coin in `mode` on the selected network, and shows them. */
   async run(selected: ExternalActivityAdapter, mode: QueryScope): Promise<void> {
     if (this.#active !== null) return;
@@ -529,8 +536,7 @@ class ExternalLookup {
     operation: { controller: AbortController; cleared: boolean },
   ): Promise<void> {
     this.#elements.error.hidden = true;
-    this.#elements.results.hidden = true;
-    this.#export.replace(null);
+    this.retire();
     const network = this.#elements.network.value as PublicDataNetwork;
     // The limit as submitted: the coin menu stays open while the input is read.
     const limitText =
@@ -562,7 +568,7 @@ class ExternalLookup {
         operation.controller.signal,
         options,
       );
-      renderResults(this.#document, this.#elements, selected, loaded);
+      renderResults(this.#document, this.#elements, this.#host.lookupDiagnostics, selected, loaded);
       this.#export.replace({
         coin: selected.id,
         asset: selected.asset,
@@ -574,9 +580,14 @@ class ExternalLookup {
       this.#elements.results.hidden = false;
     } catch (cause) {
       if (operation.cleared) return;
-      if (operation.controller.signal.aborted)
+      if (operation.controller.signal.aborted) {
         this.#elements.status.textContent = "Query cancelled.";
-      else this.#showError(cause instanceof Error ? cause.message : String(cause));
+        this.#host.lookupDiagnostics.fail(CANCELLED_DETAIL);
+        return;
+      }
+      const message = cause instanceof Error ? cause.message : String(cause);
+      this.#showError(message);
+      this.#host.lookupDiagnostics.fail(stoppedDetail(message));
     }
   }
 
@@ -592,8 +603,7 @@ class ExternalLookup {
       this.#active.controller.abort();
     }
     this.#host.fields.clear();
-    this.#export.replace(null);
-    this.#elements.results.hidden = true;
+    this.retire();
     this.#elements.error.hidden = true;
     this.#elements.status.hidden = true;
   }
@@ -686,14 +696,16 @@ class ExternalLookup {
     }
   }
 
-  /** Says what the lookup of `count` values of `selected`'s coin loads. */
+  /** Says what the lookup of `count` values of `selected`'s coin loads, and starts its diagnostics. */
   #announce(selected: ExternalActivityAdapter, count: number): void {
-    const { status, diagnosticDetail } = this.#elements;
+    const { status } = this.#elements;
     status.textContent = `Loading ${groupedCount(count)} ${selected.label} address${count === 1 ? "" : "es"}…`;
     status.hidden = false;
-    diagnosticDetail.textContent = selected.readsHistory
-      ? "Validating public addresses and loading current state plus confirmed lifetime history."
-      : `Validating public values and loading current ${stateRead(selected)}; address history is not read.`;
+    this.#host.lookupDiagnostics.start(
+      selected.readsHistory
+        ? "Validating public addresses and loading current state plus confirmed lifetime history."
+        : `Validating public values and loading current ${stateRead(selected)}; address history is not read.`,
+    );
   }
 }
 
@@ -739,13 +751,15 @@ export function installExternalActivity(
   );
   const queryMode = (): QueryScope =>
     document.querySelector('[data-query-mode="batch"].active') === null ? "single" : "batch";
+  // A coin, network or input mode changed: the last query's outcome goes with it, whichever coin
+  // left it (AUD-042-API009, AUD-042-UI009).
   const configure = (): void => {
     if (view.isQueryRunning()) return;
-    exports.replace(null);
+    lookup.retire();
     const selected = externalCoin();
     // Before Dash's own presentation, which presentCoin applies when Dash is selected.
     history.present(selected);
-    presentCoin(document, elements, view.fields, selected, queryMode() === "batch");
+    presentCoin(document, elements, view, selected, queryMode() === "batch");
     // A coin's key field shows while it is selected; switching away keeps the value until Clear.
     for (const fieldId of keyFields.keys())
       required(document, `#${fieldId}-block`).hidden = selected?.providerKey?.fieldId !== fieldId;
@@ -788,10 +802,7 @@ export function installExternalActivity(
     for (const field of keyFields.values()) field.clear();
     if (ownsPage()) lookup.clear();
   });
-  elements.coin.addEventListener("change", () => {
-    if (!view.isQueryRunning()) exports.replace(null);
-    queueMicrotask(configure);
-  });
+  elements.coin.addEventListener("change", () => queueMicrotask(configure));
   elements.network.addEventListener("change", () => queueMicrotask(configure));
   for (const button of document.querySelectorAll<HTMLButtonElement>("[data-query-mode]"))
     button.addEventListener("click", () => queueMicrotask(configure));

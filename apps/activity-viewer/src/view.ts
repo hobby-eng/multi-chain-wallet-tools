@@ -11,10 +11,11 @@ import {
 } from "@ckd/ui/passport-self-test.js";
 import { FullSelfTestControl, FullSelfTestParts } from "@ckd/ui/full-self-test-control.js";
 import type { BUILD_INFO } from "@ckd/build-info";
-import type { ViewerNetwork } from "@ckd/dash-network/types.js";
 import { createActivityRenderers, formatDate } from "./activity-renderers.js";
 import { createActivityResultsView } from "./activity-results-view.js";
 import { createCoreTransactionResultsView } from "./core-transaction-results-view.js";
+import { createDiagnostics } from "./diagnostics-panel.js";
+import { ResultPanel } from "./result-panel.js";
 import type { OrchardBoundaryFields } from "./orchard-boundary-client.js";
 import {
   ADVANCED_PRESENTATIONS,
@@ -79,14 +80,6 @@ function viewerElements(document: Document) {
     exportCsvButton: required<HTMLButtonElement>("viewer-export-csv"),
     exportXlsxButton: required<HTMLButtonElement>("viewer-export-xlsx"),
     exportJsonButton: required<HTMLButtonElement>("viewer-export-json"),
-    diagnosticState: required<HTMLElement>("diagnostic-state"),
-    diagnosticMode: required<HTMLElement>("diagnostic-mode"),
-    diagnosticSource: required<HTMLElement>("diagnostic-source"),
-    diagnosticRequests: required<HTMLElement>("diagnostic-requests"),
-    diagnosticProof: required<HTMLElement>("diagnostic-proof"),
-    diagnosticRemoteTime: required<HTMLElement>("diagnostic-remote-time"),
-    diagnosticTiming: required<HTMLElement>("diagnostic-timing"),
-    diagnosticDetail: required<HTMLElement>("diagnostic-detail"),
     selfTestStatus: required<HTMLElement>("viewer-crypto-self-test-status"),
     selfTestDetails: required<HTMLElement>("viewer-crypto-self-test-details"),
     selfTestSummary: required<HTMLElement>("viewer-self-test-summary"),
@@ -100,111 +93,9 @@ function viewerElements(document: Document) {
 
 type ViewerElements = ReturnType<typeof viewerElements>;
 
-/**
- * The diagnostics panel: a query's state, mode, source, requests, proof, remote time and timing.
- * `methods` are the view's; `reset` shows no query, for the mode `label` names.
- */
-function createDiagnostics(elements: ViewerElements) {
-  let queryStarted = 0;
-  let requestCount = 0;
-  let remoteDuration = 0;
-  let localDuration = 0;
-  const setState = (state: "idle" | "running" | "passed" | "failed", label: string): void => {
-    elements.diagnosticState.className = `diagnostic-state ${state}`;
-    elements.diagnosticState.textContent = label;
-  };
-  const showRequests = (): void => {
-    elements.diagnosticRequests.textContent = requestCount.toLocaleString();
-  };
-  const updateTiming = (): void => {
-    const total = Math.round(performance.now() - queryStarted);
-    elements.diagnosticTiming.textContent = `remote ${Math.round(remoteDuration)} ms · local ${Math.round(localDuration)} ms · total ${total} ms`;
-  };
-  const end = (state: "passed" | "failed", label: string, detail: string): void => {
-    updateTiming();
-    showRequests();
-    elements.diagnosticDetail.textContent = detail;
-    setState(state, label);
-  };
-  const methods = {
-    setDiagnosticMode(mode: ViewerMode | "auto" | "mixed", network: string): void {
-      elements.diagnosticMode.textContent = `${mode} · ${network}`;
-    },
-    startDiagnostics(
-      mode: ViewerMode | "auto" | "mixed",
-      network: ViewerNetwork,
-      source: string,
-    ): void {
-      queryStarted = performance.now();
-      requestCount = 0;
-      remoteDuration = 0;
-      localDuration = 0;
-      setState("running", "Running");
-      methods.setDiagnosticMode(mode, network);
-      elements.diagnosticSource.textContent = source;
-      elements.diagnosticRequests.textContent = "0";
-      elements.diagnosticProof.textContent = "Pending";
-      elements.diagnosticRemoteTime.textContent = "—";
-      elements.diagnosticTiming.textContent = "Running…";
-      elements.diagnosticDetail.textContent = "Input validation started.";
-    },
-    addRemoteDuration(duration: number): void {
-      remoteDuration += duration;
-    },
-    addLocalDuration(duration: number): void {
-      localDuration += duration;
-    },
-    recordRequest(): void {
-      requestCount += 1;
-      showRequests();
-    },
-    recordRequests(count: number): void {
-      requestCount += count;
-      showRequests();
-    },
-    setRequestCount(count: number): void {
-      requestCount = count;
-      showRequests();
-    },
-    setDiagnosticProof(value: string): void {
-      elements.diagnosticProof.textContent = value;
-    },
-    setDiagnosticRemoteTime(timestampMs: number | bigint | null): void {
-      elements.diagnosticRemoteTime.textContent = formatDate(timestampMs);
-    },
-    setDiagnosticSource(value: string): void {
-      elements.diagnosticSource.textContent = value;
-    },
-    setDiagnosticDetail(value: string): void {
-      elements.diagnosticDetail.textContent = value;
-    },
-    updateTiming,
-    finishDiagnostics(detail: string): void {
-      end("passed", "Complete", detail);
-    },
-    failDiagnostics(detail: string): void {
-      end("failed", "Stopped", detail);
-    },
-  };
-  const reset = (label: ViewerMode | "auto"): void => {
-    setState("idle", "Idle");
-    methods.setDiagnosticMode(label, elements.networkInput.value);
-    elements.diagnosticSource.textContent = "Not connected";
-    elements.diagnosticRequests.textContent = "0";
-    elements.diagnosticProof.textContent = "—";
-    elements.diagnosticRemoteTime.textContent = "—";
-    elements.diagnosticTiming.textContent = "—";
-    elements.diagnosticDetail.textContent =
-      "Enter an input and start a query. Failures are reported at the exact stage that stopped.";
-  };
-  return { methods, reset };
-}
-
-type ViewerDiagnostics = ReturnType<typeof createDiagnostics>;
-
 /** The page's error and status messages, its batch result buttons and its export buttons. */
 function createMessagesView(document: Document, elements: ViewerElements) {
-  const { errorBox, statusBox, results, batchResults, exportActions } = elements;
+  const { errorBox, statusBox, batchResults, exportActions } = elements;
   const exportButtons = [
     elements.exportCsvButton,
     elements.exportXlsxButton,
@@ -224,13 +115,6 @@ function createMessagesView(document: Document, elements: ViewerElements) {
       errorBox.hidden = true;
       statusBox.textContent = "";
       statusBox.hidden = true;
-    },
-    clearResults(): void {
-      results.hidden = true;
-      batchResults.hidden = true;
-      batchResults.replaceChildren();
-      elements.summary.replaceChildren();
-      elements.activityList.replaceChildren();
     },
     renderBatchResults(
       options: readonly ViewerBatchResultOption[],
@@ -493,15 +377,10 @@ function applyRunning(
   elements.cancelButton.disabled = !running;
 }
 
-/** Empties the page's results, batch list and messages. */
-function clearPage(elements: ViewerElements): void {
-  for (const element of [elements.summary, elements.activityList, elements.batchResults])
-    element.replaceChildren();
-  for (const element of [elements.batchResults, elements.results, elements.errorBox])
-    element.hidden = true;
-  elements.errorBox.textContent = "";
-  elements.statusBox.textContent = "";
-  elements.statusBox.hidden = true;
+/** What the modes' controls need of the rest of the page: its messages and the diagnostics. */
+interface ModeViewPage {
+  clearMessages(): void;
+  setDiagnosticMode(mode: string, network: string): void;
 }
 
 /**
@@ -513,7 +392,7 @@ function createModeView(
   document: Document,
   elements: ViewerElements,
   fields: OrchardBoundaryFields,
-  diagnostics: ViewerDiagnostics,
+  page: ModeViewPage,
   queryReady: (ready: boolean) => void,
 ) {
   let queryRunning = false;
@@ -537,7 +416,7 @@ function createModeView(
       concealment,
       presentation(inputState(elements, fields, concealment, queryMode)),
     );
-    diagnostics.methods.setDiagnosticMode(auto ? "auto" : mode, elements.networkInput.value);
+    page.setDiagnosticMode(auto ? "auto" : mode, elements.networkInput.value);
   };
   const setRunning = (value: boolean, selfTestPassed: boolean, mode: ViewerMode): void => {
     queryRunning = value;
@@ -592,8 +471,8 @@ function createModeView(
       const keysOnly = detectionMode === "advanced" && mode === "shielded";
       concealment.conceal(keysOnly, keysOnly);
       concealment.resetButtons();
-      clearPage(elements);
-      diagnostics.reset(detectionMode === "auto" ? "auto" : mode);
+      page.clearMessages();
+      // The diagnostics' mode line is the input mode's, which updateInputMode writes.
       updateInputMode(mode);
     },
     clearQueryInput(): void {
@@ -640,7 +519,9 @@ export function createActivityViewerView(
   const activityResults = createActivityResultsView(resultElements);
   const transactionResults = createCoreTransactionResultsView(resultElements);
   new ReleasePassport(document, "viewer-").populate(buildInfo);
-  const diagnostics = createDiagnostics(elements);
+  const diagnostics = createDiagnostics(document);
+  const resultPanel = new ResultPanel(document, diagnostics.reset);
+  const messages = createMessagesView(document, elements);
   const selfTests = createSelfTestView(document, elements);
   // Clear all is the Dash queries' until the external lookups take it over (handOverClear).
   let clearOwnedElsewhere = (): boolean => false;
@@ -672,10 +553,24 @@ export function createActivityViewerView(
     detectionModeButtons: elements.detectionModeButtons,
     ...activityResults,
     ...transactionResults,
-    ...createMessagesView(document, elements),
+    ...messages,
+    /** Retires the last query's results: the result panel, the batch's list and the diagnostics. */
+    clearResults: (): void => resultPanel.clear(),
     ...diagnostics.methods,
-    ...createModeView(document, elements, fields, diagnostics, (ready) =>
-      selfTests.setFullSelfTestReady(ready),
+    setDiagnosticRemoteTime(timestampMs: number | bigint | null): void {
+      diagnostics.setRemoteTime(formatDate(timestampMs));
+    },
+    /** The diagnostics, as the lookups of the coins besides Dash report to them. */
+    lookupDiagnostics: diagnostics.lookups,
+    ...createModeView(
+      document,
+      elements,
+      fields,
+      {
+        clearMessages: () => messages.clearMessages(),
+        setDiagnosticMode: diagnostics.methods.setDiagnosticMode,
+      },
+      (ready) => selfTests.setFullSelfTestReady(ready),
     ),
     ...selfTests,
   };

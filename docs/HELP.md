@@ -2796,7 +2796,7 @@ Starts the lookup; the label follows the coin and type, such as **Detect type an
 
 ### Query and scan diagnostics
 
-Stays visible during and after every query, so a failure shows where it stopped. **State** reads Idle, Running, then passed or failed; **Mode / network** shows the type or coin and network, such as `auto · mainnet`; **Remote source** names the provider; **Requests / pages** counts requests or pool pages; **Height / protocol** gives the platform height and protocol version of a Dash proof; **Remote time** and **Timing** give the provider's time and the remote, local and total milliseconds. The line below names the current or failed stage.
+Stays visible during and after every query, so a failure shows where it stopped. **State** reads Idle, Running, then passed or failed; **Mode / network** shows the type or coin and network, such as `auto · mainnet`; **Remote source** names the provider; **Requests / pages** counts requests or pool pages, and reads Not measured for the coins besides Dash, whose lookups count none; **Height / protocol** gives the platform height and protocol version of a Dash proof; **Remote time** and **Timing** give the provider's time and the remote, local and total milliseconds, or only the total where remote time is not measured. The line below names the current or failed stage. Each lookup, a coin or network change and Clear all start the panel afresh.
 
 ### Query settings
 
@@ -2830,7 +2830,7 @@ The coin of the lookup, Bitcoin by default (Multi-Chain Edition only), with EVM 
 
 #### Network (Viewer)
 
-Mainnet or Testnet of the chosen coin. Testnet exists only for Bitcoin, Dash and Ethereum (Sepolia) and is disabled for other coins. An address of the other network is refused.
+Mainnet or Testnet of the chosen coin. Testnet exists only for Bitcoin, Dash and Ethereum (Sepolia) and is disabled for other coins. An address of the other network is refused. Changing the coin or the network removes the previous lookup's results, diagnostics and export.
 
 <a id="viewer-key-capability"></a>
 

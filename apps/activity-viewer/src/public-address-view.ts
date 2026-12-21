@@ -3,8 +3,10 @@ import { ReleasePassport } from "@ckd/ui/release-passport.js";
 import { requireQueryElement } from "@ckd/ui/dom.js";
 import { installArrowKeys, markRadio } from "@ckd/ui/tabs.js";
 import type { BUILD_INFO } from "@ckd/build-info";
+import { createDiagnostics } from "./diagnostics-panel.js";
 import type { ExternalActivityHostView } from "./external-activity.js";
 import { DomQueryFields } from "./query-fields.js";
+import { ResultPanel } from "./result-panel.js";
 import {
   PassportSelfTest,
   SELF_TEST_TEXT,
@@ -78,10 +80,14 @@ export function createPublicAddressActivityView(
   ClearButtons.install(document, { clearAll: "#clear-viewer" });
 
   new ReleasePassport(document, "viewer-").populate(buildInfo);
+  const diagnostics = createDiagnostics(document);
+  const results = new ResultPanel(document, diagnostics.reset);
 
   return {
     fields,
     fullSelfTestParts,
+    clearResults: () => results.clear(),
+    lookupDiagnostics: diagnostics.lookups,
     // Without Dash the external lookups are the page's only Clear: nothing to hand over.
     handOverClear: () => undefined,
     canStartQuery: () => !running && !fullSelfTest.running,

@@ -15,6 +15,7 @@ import type {
   OrchardSelfTestOutcome,
 } from "./orchard-boundary-protocol.js";
 import { createActivityBatchController } from "./batch-controller.js";
+import { CANCELLED_DETAIL, stoppedDetail } from "./diagnostics-panel.js";
 import { createViewerExportController } from "./export-controller.js";
 import { scopeText } from "./orchard-boundary-client.js";
 import type { ViewerExportState } from "./export.js";
@@ -331,6 +332,8 @@ class ActivityViewerController {
     );
     view.networkInput.addEventListener("change", () => {
       this.#routeFields();
+      // The last query's outcome belongs to the network that gave it (AUD-042-UI009).
+      this.#retireResult();
       view.updateInputMode(this.#viewerMode);
     });
     view.setDetectionMode(this.#detectionMode, this.#viewerMode);
@@ -403,14 +406,14 @@ class ActivityViewerController {
     const view = this.#view;
     if (this.#cancellationRequested) {
       view.setStatus("Query cancelled.");
-      view.failDiagnostics("Cancelled by the user. No additional results were applied.");
+      view.failDiagnostics(CANCELLED_DETAIL);
       return;
     }
     const message = cause instanceof Error ? cause.message : String(cause);
     if (isPrivateMaterialError(cause)) view.clearQueryInput();
     view.showError(message);
     view.setStatus("");
-    view.failDiagnostics(`Stopped during the current stage. Error: ${message}`);
+    view.failDiagnostics(stoppedDetail(message));
   }
 
   #cancel(): void {
@@ -425,9 +428,18 @@ class ActivityViewerController {
     this.#resetRevision++;
     this.#cancellationRequested = true;
     this.#single.abort();
-    this.#setExportState(null);
-    this.#batch.reset();
+    this.#retireResult();
     this.#view.resetViewer(this.#viewerMode);
+  }
+
+  /**
+   * Retires the last query's outcome, the fields aside: its results and the batch's selection, its
+   * export and its diagnostics.
+   */
+  #retireResult(): void {
+    this.#batch.reset();
+    this.#setExportState(null);
+    this.#view.clearResults();
   }
 
   /**
