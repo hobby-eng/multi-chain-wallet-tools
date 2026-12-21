@@ -40,6 +40,15 @@ export class DerivationErrorText {
     "The derivation worker or a wallet panel could not be released normally.";
 
   /**
+   * The text of refused derivation controls, in both wallet workspaces: the refusal's own words,
+   * which the page's admission (DerivationInput) builds from a field's label and limits, never
+   * from what was typed.
+   */
+  static ofControls(cause: unknown): string {
+    return cause instanceof Error ? cause.message : "Invalid derivation controls.";
+  }
+
+  /**
    * Translate stable codes across transport; supplied diagnostics never enter the page. A protocol
    * may add the texts of its own input refusals (CoinAdapter.inputMessages).
    */

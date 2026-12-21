@@ -70,3 +70,16 @@ it("checks a range ending at the exact protocol maximum", () => {
     expect.objectContaining({ code: "input.integer.invalid" }),
   );
 });
+
+it("counts the indexes left from a start index, or the whole range from none", () => {
+  const adapter = {
+    ...getCoinAdapter("bitcoin-taproot"),
+    limits: { startMax: 999, accountMax: 7 },
+  };
+  expect(
+    [0, 998, 999, 1000, -1, 1.5, Number.NaN].map((start) =>
+      DerivationInput.maximumCount(adapter, start),
+    ),
+  ).toEqual([1000, 2, 1, 1000, 1000, 1000, 1000]);
+  expect(DerivationInput.maximumCount(getCoinAdapter("dash-core"), 2147483647)).toBe(1);
+});

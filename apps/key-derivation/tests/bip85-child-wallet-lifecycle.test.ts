@@ -9,6 +9,7 @@ import {
   type CoinDerivationInput,
 } from "@ckd/coins/registry.js";
 import { mnemonicToSeed } from "@ckd/core/bip39.js";
+import { MAX_BIP32_INDEX } from "@ckd/core/bip32-limits.js";
 import { Bip85 } from "@ckd/core/bip85.js";
 import type { Bip85RequestOptions } from "@ckd/core/bip85-parameters.js";
 import { getRuntimeCoinAdapter } from "@ckd/coins/runtime-registry.js";
@@ -18,6 +19,7 @@ import { FakeRecoveryWorker } from "./fake-recovery-worker.js";
 import { installBip85ChildWallet } from "../src/ui/bip85-child-wallet-feature.js";
 import { installBip85Feature } from "../src/ui/bip85-feature.js";
 import { AccountDescriptorFixture } from "@ckd/test-support/account-descriptor-fixture.js";
+import { DeriverViewFixture } from "@ckd/test-support/deriver-view.js";
 import { updateSecretVisibility } from "../src/ui/results.js";
 
 const PHRASE =
@@ -258,6 +260,92 @@ it("refuses an oversized child range before any seed or native worker is allocat
   expect(f.page.require("bip85-wallet-error").textContent).toContain("limited to 200");
   f.child.clear();
 });
+
+/** A number field's validity as a browser judges it: a whole number from its min to its max. */
+function withinLimits(field: HTMLInputElement): boolean {
+  const value = Number(field.value);
+  return Number.isInteger(value) && value >= Number(field.min) && value <= Number(field.max);
+}
+
+/** Types a start index and a number of results into the child wallet, as a person edits them. */
+function enterRange(f: ReturnType<typeof fixture>, start: string, count: string): void {
+  for (const [field, value] of [
+    [f.controls.start, start],
+    [f.controls.count, count],
+  ] as const) {
+    field.value = value;
+    field.dispatchEvent(new Event("input"));
+  }
+  f.child.cancelScheduledRefresh();
+}
+
+// The child wallet's limit holds alike in its number field, its preview and its Derive: 200 rows
+// per branch, fewer where the derivation type's range ends sooner (AUD-043-UI003).
+it.each([
+  [0, 199, "200", "m/44'/5'/0'/0/0…198"],
+  [0, 200, "200", "m/44'/5'/0'/0/0…199"],
+  [0, 201, "200", "The embedded child-wallet view is limited to 200 results per branch."],
+  [MAX_BIP32_INDEX, 1, "1", "m/44'/5'/0'/0/2147483647"],
+  [MAX_BIP32_INDEX, 2, "1", "Enter valid integer controls to preview the path."],
+] as const)(
+  "holds a Dash Core child wallet from index %i with %i result(s) to its max of %s",
+  async (start, count, max, preview) => {
+    const f = fixture();
+    f.controls.coin.value = "dash";
+    f.controls.coin.dispatchEvent(new Event("change"));
+    enterRange(f, String(start), String(count));
+    expect(f.child.adapter()?.id).toBe("dash-core");
+    const admitted = preview.startsWith("m/");
+    expect([f.controls.count.max, withinLimits(f.controls.count)]).toEqual([max, admitted]);
+    expect(f.controls.preview.textContent).toBe(preview);
+    // Dash Core's CoinJoin paths show no row past the limit either.
+    expect(f.page.require("bip85-wallet-coinjoin-help").text).not.toMatch(/…200\b/u);
+    const pending = f.child.derive();
+    if (admitted) {
+      FakeRecoveryWorker.latest.reply({ type: "ready" });
+      expect(FakeRecoveryWorker.latest.postMessage.mock.calls[0]?.[0]).toMatchObject({
+        type: "derive",
+        adapterId: "dash-core",
+        input: { start },
+      });
+      f.child.clear();
+      await pending;
+    } else {
+      await pending;
+      expect([f.createUrl.mock.calls.length, f.seeds.length, f.sourceReads()]).toEqual([0, 0, 0]);
+      expect(f.page.require("bip85-wallet-error").hidden).toBe(false);
+      f.child.clear();
+    }
+  },
+);
+
+it("leaves the main wallet's Number of results its derivation type's limit (AUD-043-UI003)", () => {
+  const { view } = new DeriverViewFixture();
+  const dash = getCoinAdapter("dash-core");
+  view.configureControls(dash);
+  expect(view.controls.count.max).toBe(String(MAX_BIP32_INDEX + 1));
+  view.controls.start.value = String(MAX_BIP32_INDEX);
+  view.updatePathPreview(dash);
+  expect(view.controls.count.max).toBe(String(MAX_BIP32_INDEX + 1));
+});
+
+// Derive refuses the child's settings with the refusal's own text, as the main wallet does with
+// the same settings (main-derivation.test.ts), and allocates nothing (AUD-043-UI003).
+it.each([
+  [String(MAX_BIP32_INDEX), "2", "The requested index range exceeds 2147483647."],
+  ["", "1", "Start index must be an integer from 0 to 2147483647."],
+])(
+  "answers a child Derive from start %j with %s result(s) with the refusal's text",
+  async (start, count, text) => {
+    const f = fixture();
+    enterRange(f, start, count);
+    await f.child.derive();
+    const error = f.page.require("bip85-wallet-error");
+    expect([error.hidden, error.textContent]).toEqual([false, text]);
+    expect([f.createUrl.mock.calls.length, f.seeds.length, f.sourceReads()]).toEqual([0, 0, 0]);
+    f.child.clear();
+  },
+);
 
 it("hides the child wallet's Derived line with its rows, so a later refusal stands alone (R69 L-1)", async () => {
   const f = fixture();

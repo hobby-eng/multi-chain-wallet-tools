@@ -169,3 +169,20 @@ it.each(["silent-payment"] as const)(
     expect(setup.view.deriveButton.textContent).toBe("");
   },
 );
+
+// A refused setting shows its own text and derives nothing; the child wallet's Derive shows the
+// same texts (bip85-child-wallet-lifecycle.test.ts, AUD-043-UI003).
+it.each([
+  ["2147483647", "2", "The requested index range exceeds 2147483647."],
+  ["", "1", "Start index must be an integer from 0 to 2147483647."],
+])(
+  "answers a Derive from start %j with %s result(s) with the refusal's text",
+  async (start, count, text) => {
+    const setup = fixture();
+    setup.view.controls.start.value = start;
+    setup.view.controls.count.value = count;
+    await setup.operation.run();
+    expect([setup.view.errorRoot.hidden, setup.view.errorRoot.textContent]).toEqual([false, text]);
+    expect(setup.seeds).toEqual([]);
+  },
+);

@@ -3,10 +3,13 @@ import { SecretToggle } from "@ckd/ui/secret-toggle.js";
 import { AccountExportController } from "./account-export-controller.js";
 import type { CoinAdapter } from "@ckd/coins/registry.js";
 import { CoinFamilyCatalog, tokenNetworkVariant } from "@ckd/coins/registry-base.js";
+import { DerivationInput } from "@ckd/coins/derivation-input.js";
 import type { DerivationResult, ResultField } from "@ckd/core/types.js";
+import { IntegerInput } from "@ckd/core/validation.js";
 import { displayedFields, inspectSelectedRows } from "@ckd/export/formatter.js";
 import {
   configureControls,
+  DerivationControlsView,
   markSelectedProtocolTab,
   offerFeatureOption,
   populateCoinSelect,
@@ -42,6 +45,12 @@ import type { ResultExportContext } from "./result-export-controller.js";
 import type { Bip85ChildWalletOptions } from "./bip85-child-wallet-types.js";
 import { EmbeddedDerivation, EmbeddedDerivationError } from "@ckd/coins/embedded-derivation.js";
 export type { Bip85ChildWalletOptions } from "./bip85-child-wallet-types.js";
+
+/**
+ * The child operation's refusal of more rows per branch than it derives, on Derive and in the
+ * preview.
+ */
+const ROW_LIMIT_TEXT = `The embedded child-wallet view is limited to ${EmbeddedDerivation.maximumRows} results per branch.`;
 
 /** Owns the embedded child wallet and its native bindings; derivation stays in the shared owner. */
 export class Bip85ChildWallet {
@@ -420,9 +429,36 @@ export class Bip85ChildWallet {
     this.#adapter = next;
     this.#clearResults();
     configureControls(next, this.#controls, this.#registry);
+    this.#limitRows(next, this.#controls);
     this.#syncSilentPayment();
     this.#showCoinNotes(this.#options.getAdapterFamilyId(next));
     this.#scheduleRefresh();
+  };
+  /** The child operation's admission of its fields, for its preview and for Derive alike. */
+  readonly #admit = (
+    adapter: CoinAdapter,
+    controls: DerivationControls,
+  ): DerivationControlValues => {
+    const input = readControls(adapter, controls);
+    EmbeddedDerivation.admit(input.count);
+    return input;
+  };
+  /**
+   * Holds Number of results to what the child operation derives, after the shared controls set the
+   * derivation type's limits (AUD-043-UI003): at most the type's indexes left from the start index
+   * and the view's rows. A number past the view's rows shows the operation's refusal in place of
+   * the preview.
+   */
+  readonly #limitRows = (adapter: CoinAdapter, controls: DerivationControls): void => {
+    const start = IntegerInput.wholeNumber(controls.start.value);
+    const left = DerivationInput.maximumCount(adapter, start);
+    controls.count.max = String(EmbeddedDerivation.maximumCount(left));
+    try {
+      this.#admit(adapter, controls);
+    } catch (cause) {
+      if (cause instanceof EmbeddedDerivationError)
+        DerivationControlsView.refusePathPreview(adapter, controls, ROW_LIMIT_TEXT);
+    }
   };
   /** A note of the workspace about one coin (data-coin-family-note) shows while that coin is chosen. */
   readonly #showCoinNotes = (familyId: string): void => {
@@ -471,6 +507,7 @@ export class Bip85ChildWallet {
         if (this.#adapter === null || this.#controls === null) return;
         this.#clearResults();
         updatePathPreview(this.#adapter, this.#controls);
+        this.#limitRows(this.#adapter, this.#controls);
         this.#scheduleRefresh();
       };
       // Some browsers only emit change for selects and checkboxes. Debouncing keeps
@@ -494,14 +531,13 @@ export class Bip85ChildWallet {
     }
     let input: DerivationControlValues;
     try {
-      input = readControls(requestedAdapter, requestedControls);
-      EmbeddedDerivation.admit(input.count);
+      input = this.#admit(requestedAdapter, requestedControls);
     } catch (cause) {
       if (this.#error !== null) {
         this.#error.textContent =
           cause instanceof EmbeddedDerivationError
-            ? `The embedded child-wallet view is limited to ${EmbeddedDerivation.maximumRows} results per branch.`
-            : DerivationErrorText.of(cause);
+            ? ROW_LIMIT_TEXT
+            : DerivationErrorText.ofControls(cause);
         this.#error.hidden = false;
       }
       return;

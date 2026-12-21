@@ -80,7 +80,7 @@ export class DerivationInput {
       limits.minimumCount,
       limits.start + 1,
     );
-    if (count - 1 > limits.start - start)
+    if (count > DerivationInput.maximumCount(adapter, start))
       throw new DerivationInputError("derivation.input.range", limits.start);
     return {
       network: DerivationInput.network(fields.network),
@@ -97,6 +97,16 @@ export class DerivationInput {
         ? {}
         : { text: DerivationInput.#text(adapter.textControls, fields.text) }),
     };
+  }
+
+  /**
+   * The most results one branch of `adapter` takes from index `start`: the indexes left up to the
+   * type's last one, or all of the type's indexes while `start` is none of them (NaN for a field
+   * that holds no whole number).
+   */
+  static maximumCount(adapter: CoinAdapter, start: number): number {
+    const last = DerivationInput.limits(adapter).start;
+    return Number.isSafeInteger(start) && start >= 0 && start <= last ? last - start + 1 : last + 1;
   }
 
   /** The network control's value, admitted alone: mainnet or testnet. */
@@ -141,7 +151,7 @@ export class DerivationInput {
           ? adapter.defaults.account
           : Math.min(shared?.account ?? base.account, limits.account),
       start,
-      count: Math.min(shared?.count ?? base.count, limits.start - start + 1),
+      count: Math.min(shared?.count ?? base.count, DerivationInput.maximumCount(adapter, start)),
     };
   }
 }

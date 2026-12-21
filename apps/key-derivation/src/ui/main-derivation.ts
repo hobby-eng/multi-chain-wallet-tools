@@ -122,7 +122,7 @@ export class MainDerivation {
     try {
       input = readControls(adapter, view.controls);
     } catch (cause) {
-      view.showError(cause instanceof Error ? cause.message : "Invalid derivation controls.");
+      view.showError(DerivationErrorText.ofControls(cause));
       return;
     }
     if (!options.policy.authorize(input, automatic)) return;

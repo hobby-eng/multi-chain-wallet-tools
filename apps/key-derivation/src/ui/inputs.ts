@@ -407,11 +407,24 @@ export class DerivationControlsView {
         );
       }
     } catch {
-      controls.preview.textContent = "Enter valid integer controls to preview the path.";
-      if (adapter.coinJoin !== undefined) {
-        controls.coinJoinHelp.textContent =
-          "Enter valid integer controls to preview the Dash Mobile CoinJoin · DIP9 paths.";
-      }
+      DerivationControlsView.refusePathPreview(adapter, controls);
+    }
+  }
+
+  /**
+   * Shows `text` in place of the path preview, and the CoinJoin paths' own refusal in place of
+   * theirs, for controls that derive nothing. The child wallet passes the refusal of its own row
+   * limit (AUD-043-UI003).
+   */
+  static refusePathPreview(
+    adapter: CoinAdapter,
+    controls: DerivationControls,
+    text = "Enter valid integer controls to preview the path.",
+  ): void {
+    controls.preview.textContent = text;
+    if (adapter.coinJoin !== undefined) {
+      controls.coinJoinHelp.textContent =
+        "Enter valid integer controls to preview the Dash Mobile CoinJoin · DIP9 paths.";
     }
   }
 }

@@ -10,3 +10,9 @@ it("admits the existing embedded-view endpoints and refuses invalid counts", () 
       expect.objectContaining({ code: "derivation.embedded.count" }),
     );
 });
+
+it("takes the fewer of the indexes left and the view's rows", () => {
+  expect([1, 199, 200, 201, 2147483648].map(EmbeddedDerivation.maximumCount)).toEqual([
+    1, 199, 200, 200, 200,
+  ]);
+});
