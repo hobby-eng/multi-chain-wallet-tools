@@ -55,7 +55,6 @@ describe("account public/private descriptor exports", () => {
           expect(bundle).toBeDefined();
           const oracle = HDNodeWallet.fromSeed(seed);
           expect(bundle.publicText).not.toMatch(/[xt]prv/);
-          expect(bundle.scannerText).not.toMatch(/[xt]prv/);
           expect(bundle.privateText).toContain(network === "mainnet" ? "xprv" : "tprv");
           for (const text of [bundle.publicText, bundle.privateText]) {
             const lines = text.split("\n");
@@ -89,8 +88,9 @@ describe("account public/private descriptor exports", () => {
           expect(family.derive({ ...options, branch: 1, start: 37 }).accountDescriptors).toEqual(
             bundle,
           );
-          assertWatchOnlyBatchInput(bundle.scannerText);
-          for (const line of bundle.scannerText.split("\n")) {
+          // The Scanner reads the public lines, which the Account export dialog gives raw.
+          assertWatchOnlyBatchInput(bundle.publicText);
+          for (const line of bundle.publicText.split("\n")) {
             const detected = family.name.startsWith("bitcoin")
               ? detectBitcoinWatchOnly(line, { auto: false })
               : detectDashWatchOnly(line, { auto: false });

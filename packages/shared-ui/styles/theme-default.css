@@ -86,12 +86,10 @@
   --surface-panel-4: #111820;
   --surface-panel-5: #111923;
   --surface-panel-6: linear-gradient(155deg, #111821, #0c1118);
-  --surface-panel-7: linear-gradient(100deg, rgba(44, 24, 27, 0.96), rgba(29, 20, 24, 0.92));
   --surface-panel-8: #111821;
   --surface-panel-9: linear-gradient(155deg, rgba(21, 29, 40, 0.98), rgba(13, 19, 27, 0.98));
   --surface-panel-10: linear-gradient(180deg, #05070a, #070b10);
   --surface-panel-11: linear-gradient(145deg, #211b12, #101720 48%, #0c1118);
-  --surface-panel-12: linear-gradient(135deg, #1c1a14, #111923);
   --surface-panel-13: linear-gradient(145deg, #101820, #0a1016);
   --surface-panel-14: #131b24;
   --surface-panel-16: linear-gradient(100deg, rgba(50, 39, 19, 0.96), rgba(30, 27, 22, 0.94));
@@ -259,9 +257,7 @@
   --fg-soft-15: #abb8c5;
   --fg-soft-16: #b5c0cc;
   --fg-soft-17: #9eabb9;
-  --fg-soft-18: #aeb7c1;
   --fg-soft-19: #bcc7d1;
-  --fg-soft-22: #bec9d4;
   --fg-soft-23: #b9c4d0;
   --fg-soft-24: #9eaab7;
   --fg-soft-25: #a6b4c1;
@@ -344,7 +340,6 @@
   --rule-accent-3: #6d5123;
   --rule-accent-4: #4a3c21;
   --rule-accent-5: #4a3d2b;
-  --rule-accent-6: #4c402c;
   --rule-accent-7: #4d3c22;
   --rule-accent-8: #544421;
   --rule-accent-9: #654a1e;
@@ -353,7 +348,6 @@
   --rule-accent-12: #7a581e;
   --rule-accent-13: #76551e;
   --rule-accent-14: #654924;
-  --rule-accent-15: #3b2c0f;
   --rule-bad: #68343a;
   --rule-bad-2: #67383d;
   --rule-bad-3: rgba(255, 107, 107, 0.36);

@@ -53,8 +53,6 @@ const FIELD_NAMES = [
   "toggleSensitiveValues",
   "toggleResultSecrets",
   "copyMnemonicButton",
-  "copyWatchOnlyButton",
-  "downloadWatchOnlyButton",
   "cancelDerivationButton",
   "expectedAddress",
   "searchStart",

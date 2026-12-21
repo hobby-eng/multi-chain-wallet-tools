@@ -101,7 +101,6 @@ function privateBatch(start: number): DerivationResult {
       accountPath: "m/test",
       publicText: "synthetic public",
       privateText: "synthetic private",
-      scannerText: "synthetic scanner",
       fileStem: "test",
     },
   };

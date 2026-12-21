@@ -61,12 +61,10 @@
   --surface-panel-4: var(--surface-panel);
   --surface-panel-5: var(--surface-panel);
   --surface-panel-6: var(--surface-panel);
-  --surface-panel-7: var(--surface-panel);
   --surface-panel-8: var(--surface-panel);
   --surface-panel-9: var(--surface-panel);
   --surface-panel-10: var(--surface-panel);
   --surface-panel-11: var(--surface-panel);
-  --surface-panel-12: var(--surface-panel);
   --surface-panel-13: var(--surface-panel);
   --surface-panel-14: var(--surface-panel);
   --surface-panel-16: var(--surface-panel);
@@ -214,9 +212,7 @@
   --fg-soft-15: var(--fg-soft);
   --fg-soft-16: var(--fg-soft);
   --fg-soft-17: var(--fg-soft);
-  --fg-soft-18: var(--fg-soft);
   --fg-soft-19: var(--fg-soft);
-  --fg-soft-22: var(--fg-soft);
   --fg-soft-23: var(--fg-soft);
   --fg-soft-24: var(--fg-soft);
   --fg-soft-25: var(--fg-soft);
@@ -295,7 +291,6 @@
   --rule-accent-3: var(--rule-accent);
   --rule-accent-4: var(--rule-accent);
   --rule-accent-5: var(--rule-accent);
-  --rule-accent-6: var(--rule-accent);
   --rule-accent-7: var(--rule-accent);
   --rule-accent-8: var(--rule-accent);
   --rule-accent-9: var(--rule-accent);
@@ -304,7 +299,6 @@
   --rule-accent-12: var(--rule-accent);
   --rule-accent-13: var(--rule-accent);
   --rule-accent-14: var(--rule-accent);
-  --rule-accent-15: var(--rule-accent);
   --rule-bad-2: var(--rule-bad);
   --rule-bad-3: var(--rule-bad);
   --rule-bad-4: var(--rule-bad);

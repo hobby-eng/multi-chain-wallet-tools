@@ -1,9 +1,6 @@
 import { addDescriptorChecksum } from "@ckd/core/descriptor-checksum.js";
 import type { AccountDescriptorExport } from "@ckd/core/types.js";
 
-/** The labels the Discovery Scanner reads in front of a Dash account's public key. */
-export type DashScannerPrefix = "dash-core-xpub" | "dash-legacy-xpub" | "dash-coinjoin-xpub";
-
 /** The key origin of a descriptor, [fingerprint/path] with h for hardened steps (BIP380). */
 export function descriptorOrigin(fingerprint: string, accountPath: string): string {
   return `[${fingerprint}${accountPath.slice(1).replaceAll("'", "h")}]`;
@@ -20,7 +17,6 @@ export function accountDescriptorExport(options: {
   publicKey: string;
   privateKey: string;
   fileStem: string;
-  scannerPrefix?: DashScannerPrefix;
 }): AccountDescriptorExport {
   const origin = descriptorOrigin(options.fingerprint, options.accountPath);
   const descriptors = (extendedKey: string): string =>
@@ -32,15 +28,10 @@ export function accountDescriptorExport(options: {
         return addDescriptorChecksum(body);
       })
       .join("\n");
-  const publicText = descriptors(options.publicKey);
   return {
     accountPath: options.accountPath,
-    publicText,
+    publicText: descriptors(options.publicKey),
     privateText: descriptors(options.privateKey),
-    scannerText:
-      options.scannerPrefix === undefined
-        ? publicText
-        : `${options.scannerPrefix}:${options.publicKey}`,
     fileStem: options.fileStem,
   };
 }

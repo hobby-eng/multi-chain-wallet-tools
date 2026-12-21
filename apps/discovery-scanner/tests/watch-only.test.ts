@@ -296,7 +296,8 @@ it.each(["h", "'"])(
         });
         const expectedAddress = derived.rows[0]!.basic.find(({ key }) => key === "address")!.value;
         const body = derived
-          .watchOnly!.text.split("#")[0]!
+          .accountDescriptors!.publicText.split("\n")
+          [branch]!.split("#")[0]!
           .replace(/\[[^\]]+\]/u, (origin) => origin.replaceAll("h", marker));
         const descriptor = `${body}#${descriptorChecksum(body)}`;
         const result = await scan(

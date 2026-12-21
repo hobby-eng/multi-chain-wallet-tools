@@ -109,8 +109,6 @@ function fixtureView(page: RecoveryTestPage, controls: ReturnType<typeof fixture
       "toggleSensitiveValues",
       "toggleResultSecrets",
       "copyMnemonicButton",
-      "copyWatchOnlyButton",
-      "downloadWatchOnlyButton",
       "cancelDerivationButton",
       "generate12Button",
       "generate15Button",

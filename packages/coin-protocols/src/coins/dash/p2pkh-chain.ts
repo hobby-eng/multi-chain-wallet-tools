@@ -16,8 +16,8 @@ import {
   type Bip32BatchOptions,
   type DerivationResult,
 } from "@ckd/core/types.js";
-import { accountDescriptorExport, type DashScannerPrefix } from "../../account-descriptors.js";
-import { withAccountBranch, type AccountBranch, type AccountLayout } from "../../account-branch.js";
+import { accountDescriptorExport } from "../../account-descriptors.js";
+import { withAccountBranch, type AccountLayout } from "../../account-branch.js";
 import type { DerivationPathProfile } from "../../derivation-path.js";
 
 /** What sets one Dash P2PKH chain apart. */
@@ -27,13 +27,8 @@ export interface DashP2pkhChain {
   readonly addressLabel: string;
   readonly paths: DerivationPathProfile;
   readonly summaryLabels?: AccountLayout["summaryLabels"];
-  /** The start of the descriptor file's name and of the Scanner's public-key label. */
+  /** The start of the descriptor file's name. */
   readonly fileStem: string;
-  readonly scannerPrefix: DashScannerPrefix;
-  readonly watchOnly?: (
-    chain: AccountBranch,
-    options: Bip32BatchOptions,
-  ) => DerivationResult["watchOnly"];
   readonly notices: readonly string[];
 }
 
@@ -78,7 +73,6 @@ export function deriveDashP2pkhChain(
         wipe(publicKeyHash);
       }
     });
-    const watchOnly = profile.watchOnly?.(chain, options);
     return {
       id: profile.id,
       title: profile.title(options.branch),
@@ -93,10 +87,8 @@ export function deriveDashP2pkhChain(
         publicKey: chain.account.publicExtendedKey,
         privateKey: chain.account.privateExtendedKey,
         fileStem: `${profile.fileStem}-${options.network}-account-${options.account}`,
-        scannerPrefix: profile.scannerPrefix,
       }),
       rows,
-      ...(watchOnly === undefined ? {} : { watchOnly }),
       notices: [...profile.notices],
     };
   });

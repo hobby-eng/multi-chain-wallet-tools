@@ -100,12 +100,6 @@ export class BitcoinPurposeProfile {
   get descriptorScript(): DescriptorScript {
     return this.#facts.descriptorScript;
   }
-
-  descriptorForKey(key: string): string {
-    return this.descriptorScript === "sh-wpkh"
-      ? `sh(wpkh(${key}))`
-      : `${this.descriptorScript}(${key})`;
-  }
 }
 
 /**

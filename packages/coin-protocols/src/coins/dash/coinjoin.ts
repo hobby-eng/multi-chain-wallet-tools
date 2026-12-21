@@ -25,7 +25,6 @@ const DASH_COINJOIN: DashP2pkhChain = {
     accountXpub: "DIP9 account xpub",
   },
   fileStem: "dash-coinjoin",
-  scannerPrefix: "dash-coinjoin-xpub",
   notices: [
     "DIP-0009 CoinJoin chain, separate from the standard BIP44 receive/change branches used by Dash Core. Legacy compressed-key P2PKH addresses only.",
   ],

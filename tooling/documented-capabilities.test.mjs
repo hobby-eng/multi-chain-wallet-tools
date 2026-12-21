@@ -7,8 +7,6 @@ import { helpSections } from "./help-document.mjs";
 import { githubSlug } from "./markdown-anchors.mjs";
 import { PSBT_INSPECTOR_COIN_IDS } from "./psbt-inspector-coins.mjs";
 import { PublicActivityReport } from "../apps/activity-viewer/src/export-public.ts";
-import { deriveBitcoin } from "../packages/coin-protocols/src/coins/bitcoin/index.ts";
-import { deriveDashLegacyMobile } from "../packages/coin-protocols/src/coins/dash/legacy-mobile.ts";
 import { deriveDashMultisig } from "../packages/coin-protocols/src/coins/dash/multisig.ts";
 import { DerivationInput } from "../packages/coin-protocols/src/coins/derivation-input.ts";
 import { COIN_ADAPTERS } from "../packages/coin-protocols/src/coins/registry.ts";
@@ -142,7 +140,7 @@ describe("the documented capabilities", () => {
   });
 
   // AUD-043-DOC003: the help gave Bitcoin, legacy mobile and the Dash multisig tabs a checksummed
-  // branch descriptor in the Watch-only export panel, which none of them shows.
+  // branch descriptor in a Watch-only export panel, which no result showed and which is now gone.
   it("name the Deriver's watch-only exports as the page shows them", () => {
     const help = helpByAnchor();
     const readme = read("apps/key-derivation/README.md");
@@ -155,28 +153,32 @@ describe("the documented capabilities", () => {
       .filter((name) => name !== "Close");
     expect(names).toContain("Raw descriptors · Scanner / other wallets");
     for (const name of names) expect(help.get("deriver-account-export")?.text).toContain(name);
-    // Synthetic seed bytes: only the exports' labels are read.
-    const options = { seed: new Uint8Array(64).fill(1), network: "mainnet", account: 0 };
-    const results = [
-      deriveDashMultisig({ ...options, branch: 0, start: 0, count: 1 }),
-      deriveBitcoin("legacy", { ...options, branch: 0, start: 0, count: 1 }),
-      deriveDashLegacyMobile({ ...options, branch: 0, start: 0, count: 1 }),
-    ];
+    // The multisig tabs' export is a field of the account card, named as the card names it.
+    // Synthetic seed bytes: only the field's label is read.
+    const seed = new Uint8Array(64).fill(1);
+    const cosigner = deriveDashMultisig({
+      seed,
+      network: "mainnet",
+      account: 0,
+      branch: 0,
+      start: 0,
+      count: 1,
+    });
     try {
-      // The multisig tabs' export is a field of the account card, named as the card names it.
-      const [cosigner, ...accounts] = results;
       const field = cosigner.basicSummary.find(({ key }) => key === cosigner.watchOnly?.fieldKey);
-      expect(help.get("deriver-watch-only-export")?.text).toContain(field?.label);
+      expect(help.get("deriver-account-summary")?.text).toContain(field?.label);
       expect(readme).toContain(field?.label);
-      // An account with descriptors exports through Account export; its branch export shows nowhere.
-      for (const { accountDescriptors, watchOnly } of accounts) {
-        expect(accountDescriptors).toBeDefined();
-        for (const text of [read("docs/HELP.md"), readme])
-          expect(text).not.toContain(watchOnly?.label);
-      }
     } finally {
-      for (const result of results) clearDerivationResult(result);
-      options.seed.fill(0);
+      clearDerivationResult(cosigner);
+      seed.fill(0);
     }
+    // The removed panel and the branch exports only it showed stay out of the documents.
+    expect(help.has("deriver-watch-only-export")).toBe(false);
+    for (const label of [
+      "Copy Bitcoin watch-only descriptor",
+      "Copy public scan key",
+      "Copy multisig cosigner xpub",
+    ])
+      for (const text of [read("docs/HELP.md"), readme]) expect(text).not.toContain(label);
   });
 });

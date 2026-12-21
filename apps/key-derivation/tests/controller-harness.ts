@@ -92,13 +92,11 @@ function harnessView(
     toggleResultSecrets: new TestControl(),
     copyMnemonicButton: new TestControl(),
     descriptorButtons: Object.fromEntries(
-      ["scanner", "publicCopy", "publicDownload", "privateCopy", "privateDownload"].map((key) => [
+      ["publicCopy", "publicDownload", "privateCopy", "privateDownload"].map((key) => [
         key,
         new TestControl(),
       ]),
     ),
-    copyWatchOnlyButton: new TestControl(),
-    downloadWatchOnlyButton: new TestControl(),
     cancelDerivationButton: new TestControl(),
     expectedAddress: new TestControl(),
     searchStart: new TestControl(),
@@ -226,7 +224,6 @@ export function streamResult(start: number): DerivationResult {
       accountPath: "m/0'",
       publicText: "synthetic public",
       privateText: "synthetic private",
-      scannerText: "synthetic scanner",
       fileStem: "synthetic",
     },
     rows: [start, start + 1].map((index) => ({

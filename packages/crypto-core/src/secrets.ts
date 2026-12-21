@@ -160,7 +160,7 @@ export class DerivationSecrets {
     cleanup.attempt(() => {
       const descriptors = result.accountDescriptors;
       if (descriptors !== undefined)
-        for (const key of ["privateText", "accountPath", "publicText", "scannerText", "fileStem"])
+        for (const key of ["privateText", "accountPath", "publicText", "fileStem"])
           properties.push({ target: descriptors, key });
     });
     cleanup.attempt(() => {

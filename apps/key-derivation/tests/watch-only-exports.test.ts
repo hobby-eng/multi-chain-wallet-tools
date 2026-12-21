@@ -1,8 +1,8 @@
 // Where each watch-only export of the Deriver appears and what its text holds, as docs/HELP.md
 // describes them (AUD-043-DOC003): the Account export dialog of the Bitcoin and Dash P2PKH accounts,
-// with both branches' descriptors as a Core command or as raw lines; the Dash multisig tabs' field of
-// one cosigner key with its origin, which is not the shared wallet's policy; and the Watch-only
-// export panel, which none of these tabs shows. Public test data: the phrase "abandon … about".
+// with both branches' descriptors as a Core command or as raw lines, and the Dash multisig tabs'
+// field of one cosigner key with its origin, which is not the shared wallet's policy. Public test
+// data: the phrase "abandon … about".
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { deriveBitcoin } from "@ckd/coins/bitcoin/index.js";
 import { deriveDashCoinJoin } from "@ckd/coins/dash/coinjoin.js";
@@ -40,14 +40,11 @@ function derived(
   }
 }
 
-/** Whether the main results show the Account export button and the Watch-only export panel. */
-function exportsShown(result: DerivationResult, adapterId: string) {
+/** Whether the main results show the Account export button for `result`. */
+function accountExportShown(result: DerivationResult, adapterId: string): boolean {
   const { view, page } = new DeriverViewFixture();
   view.updateBulkActions(result, new Set([0]), getCoinAdapter(adapterId), "basic", false);
-  return {
-    accountExport: !page.require("account-descriptor-export").hidden,
-    watchOnlyPanel: !page.require("watch-only-export").hidden,
-  };
+  return !page.require("account-descriptor-export").hidden;
 }
 
 /** A checksummed descriptor's body after checking its checksum. */
@@ -89,10 +86,7 @@ describe("the Account export dialog", () => {
     "gives %s's receive and change descriptors as raw lines the Scanner reads, or a Core command",
     (_name, adapterId, derive, script, path) => {
       const result = derived(derive);
-      expect(exportsShown(result, adapterId)).toEqual({
-        accountExport: true,
-        watchOnlyPanel: false,
-      });
+      expect(accountExportShown(result, adapterId)).toBe(true);
       const bundle = result.accountDescriptors;
       if (bundle === undefined) throw new Error(`${adapterId} has no account descriptors.`);
       const raw = new AccountExportChoice("publicCopy", "raw").text(bundle, false);
@@ -125,10 +119,7 @@ describe("the Dash multisig cosigner export", () => {
     "is %s's Origin-tagged cosigner account xpub field, one key with its origin",
     (adapterId, derive, path) => {
       const result = derived(derive);
-      expect(exportsShown(result, adapterId)).toEqual({
-        accountExport: false,
-        watchOnlyPanel: false,
-      });
+      expect(accountExportShown(result, adapterId)).toBe(false);
       // The account card shows the field with Copy and Save, as the main and child panels draw it.
       const { page } = new DeriverViewFixture();
       const [summary, list, notices] = ["summary", "list", "notices"].map((id) => page.add(id));

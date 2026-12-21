@@ -84,14 +84,10 @@ export class KeyDerivationView {
   readonly toggleSensitiveValues;
   readonly toggleResultSecrets;
   readonly copyMnemonicButton;
-  readonly copyWatchOnlyButton;
-  readonly downloadWatchOnlyButton;
   readonly descriptorButtons;
   readonly #descriptorPanel;
   readonly #descriptorDialog;
   readonly #descriptorDescription;
-  readonly watchOnlyPanel;
-  readonly watchOnlyDescription;
   readonly searchAddressButton;
   readonly #addressSearchPanel;
   readonly selfTestStatus;
@@ -210,8 +206,6 @@ export class KeyDerivationView {
     this.toggleSensitiveValues = this.required<HTMLButtonElement>("#toggle-sensitive-values");
     this.toggleResultSecrets = this.required<HTMLButtonElement>("#toggle-result-secrets");
     this.copyMnemonicButton = this.required<HTMLButtonElement>("#copy-mnemonic");
-    this.copyWatchOnlyButton = this.required<HTMLButtonElement>("#copy-watch-only");
-    this.downloadWatchOnlyButton = this.required<HTMLButtonElement>("#download-watch-only");
     this.descriptorButtons = {
       publicCopy: this.required<HTMLButtonElement>("#copy-public-descriptors"),
       publicDownload: this.required<HTMLButtonElement>("#download-public-descriptors"),
@@ -227,8 +221,6 @@ export class KeyDerivationView {
       this.#descriptorDialog.close(),
     );
     this.#descriptorDescription = this.required<HTMLElement>("#account-descriptor-description");
-    this.watchOnlyPanel = this.required<HTMLElement>("#watch-only-export");
-    this.watchOnlyDescription = this.required<HTMLElement>("#watch-only-description");
     this.searchAddressButton = this.addressSearch?.button ?? null;
     this.#addressSearchPanel = this.addressSearch?.panel ?? null;
     this.selfTestStatus = this.required<HTMLElement>("#crypto-self-test-status");
@@ -537,28 +529,6 @@ export class KeyDerivationView {
     for (const [action, button] of Object.entries(this.descriptorButtons)) {
       AccountExportController.updateButton(button, action, descriptors !== undefined, revealed);
     }
-    // A watch-only export that an account field already shows is saved from that field instead.
-    const watchOnly =
-      descriptors === undefined && result?.watchOnly?.fieldKey === undefined
-        ? result?.watchOnly
-        : undefined;
-    this.watchOnlyPanel.hidden = watchOnly === undefined;
-    this.copyWatchOnlyButton.disabled = watchOnly === undefined || !revealed;
-    this.downloadWatchOnlyButton.disabled = watchOnly === undefined || !revealed;
-    if (watchOnly === undefined) {
-      this.watchOnlyDescription.textContent = "";
-      return;
-    }
-    this.watchOnlyDescription.textContent = watchOnly.description;
-    // The panel heading already says "Watch-only export"; the full action name stays in the accessible label.
-    this.copyWatchOnlyButton.setAttribute("aria-label", watchOnly.label);
-    this.downloadWatchOnlyButton.setAttribute("aria-label", `Save ${watchOnly.fileName}`);
-    this.copyWatchOnlyButton.title = revealed
-      ? watchOnly.description
-      : `Press Show private keys first. ${watchOnly.description}`;
-    this.downloadWatchOnlyButton.title = revealed
-      ? `Save ${watchOnly.fileName}`
-      : `Press Show private keys before saving ${watchOnly.fileName}.`;
   };
   readonly setRecoverySourceVisibility = (revealed: boolean): void => {
     this.mnemonic.classList.toggle("concealed", !revealed);

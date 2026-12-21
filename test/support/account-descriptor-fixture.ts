@@ -11,7 +11,6 @@ export class AccountDescriptorFixture {
       accountPath: "m/44h/5h/0h",
       publicText: PUBLIC,
       privateText: PRIVATE,
-      scannerText: PUBLIC,
       fileStem: "synthetic-account",
     };
   }

@@ -89,17 +89,11 @@ function deriveDashMultisigMode(
           : []),
       ],
       summary: chain.summary,
+      // Save beside the cosigner's xpub writes it to a file of its own.
       watchOnly: {
-        label: "Copy multisig cosigner xpub",
-        description:
-          mode === "purpose48"
-            ? "Exports the origin-tagged Purpose48 account xpub used by the Multisig wallet utility. It cannot spend by itself, but it reveals this cosigner address graph."
-            : "Exports the origin-tagged account xpub extracted from the Dash Core pkh signer path. Combine it with the other cosigners in shared sh(sortedmulti(...)) descriptors.",
+        fieldKey: "descriptorAccountKey",
         text: `${descriptorAccountKey}\n`,
         fileName: `dash-multisig-${mode}-${options.network}-account-${options.account}-cosigner-xpub.txt`,
-        mimeType: "text/plain",
-        privacySensitive: true,
-        fieldKey: "descriptorAccountKey",
       },
       rows,
       notices: [

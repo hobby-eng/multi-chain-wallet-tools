@@ -104,17 +104,18 @@ describe("Bitcoin official application vectors", () => {
     }
   });
 
-  it("exports a checksummed ranged watch-only descriptor without private material", () => {
+  it("exports its checksummed ranged watch-only descriptors through the account export alone", () => {
     const result = derive("native-segwit");
-    const descriptor = result.watchOnly?.text ?? "";
-    expect(descriptor).toMatch(
-      /^wpkh\(\[[0-9a-f]{8}\/84h\/0h\/0h\]xpub[^/]+\/0\/\*\)#[a-z0-9]{8}$/u,
-    );
-    expect(descriptor).not.toContain("xprv");
-    expect(result.watchOnly?.privacySensitive).toBe(true);
-    expect(result.watchOnly?.fileName).toBe(
-      "bitcoin-native-segwit-mainnet-account-0-branch-0.descriptor.txt",
-    );
+    expect(result.watchOnly).toBeUndefined();
+    const lines = result.accountDescriptors?.publicText.split("\n") ?? [];
+    expect(lines).toHaveLength(2);
+    for (const [branch, line] of lines.entries())
+      expect(line).toMatch(
+        new RegExp(
+          `^wpkh\\(\\[[0-9a-f]{8}/84h/0h/0h\\]xpub[^/]+/${branch}/\\*\\)#[a-z0-9]{8}$`,
+          "u",
+        ),
+      );
   });
 
   it("matches an independent BIP32 implementation on every standard change branch", () => {

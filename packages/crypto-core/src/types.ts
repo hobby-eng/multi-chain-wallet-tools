@@ -40,19 +40,16 @@ export interface DerivedRow {
   groups?: ResultFieldGroup[];
 }
 
+/**
+ * The text file that Save beside an account field writes, such as a Dash multisig cosigner's
+ * origin-tagged account xpub. It cannot spend, but it exposes the wallet's addresses, so its text
+ * is wiped with the result.
+ */
 interface WatchOnlyExport {
-  label: string;
-  description: string;
+  /** The account field that shows this text, and beside which the page offers Save. */
+  fieldKey: string;
   text: string;
   fileName: string;
-  mimeType: "text/plain" | "application/json";
-  /** Watch-only material cannot spend, but exposes the wallet's address graph or activity. */
-  privacySensitive: true;
-  /**
-   * The account field that already shows this text: the page then offers Save beside that field
-   * and shows no separate watch-only panel, so the same key does not appear twice.
-   */
-  fieldKey?: string;
 }
 
 /** Separate explicit export; privateText grants account spending access and is never public report data. */
@@ -60,7 +57,6 @@ export interface AccountDescriptorExport {
   accountPath: string;
   publicText: string;
   privateText: string;
-  scannerText: string;
   fileStem: string;
 }
 

@@ -14,16 +14,6 @@ const DASH_LEGACY_MOBILE: DashP2pkhChain = {
     accountXpub: "Legacy mobile account xpub",
   },
   fileStem: "dash-legacy-mobile",
-  scannerPrefix: "dash-legacy-xpub",
-  watchOnly: (chain, options) => ({
-    label: "Copy public scan key",
-    description:
-      "Import this labelled public key into Discovery Scanner to scan this legacy mobile branch. It cannot spend, but exposes branch addresses and activity.",
-    text: `dash-legacy-xpub:${chain.branch.publicExtendedKey}`,
-    fileName: `dash-legacy-${options.network}-account-${options.account}-branch-${options.branch}.txt`,
-    mimeType: "text/plain",
-    privacySensitive: true,
-  }),
   notices: [
     "Historical Dash Wallet/DashSync mobile path m/account'/branch/index. Account 0 is the historical default. Use it only for recovery of wallets that predate the BIP44 mobile default.",
   ],

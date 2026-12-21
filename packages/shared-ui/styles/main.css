@@ -2011,31 +2011,6 @@ button.copied {
   min-width: 0;
   white-space: nowrap;
 }
-.watch-only-panel {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 22px;
-  border-color: var(--rule-accent-6);
-  background: var(--surface-panel-12);
-  padding: 18px 20px;
-}
-.watch-only-panel h3 {
-  margin: 3px 0 5px;
-  font-size: 16px;
-}
-.watch-only-panel p {
-  margin: 0;
-  max-width: 760px;
-  color: var(--fg-soft-18);
-  font-size: 12px;
-  line-height: 1.5;
-}
-.watch-only-kicker {
-  color: var(--accent);
-  font: 800 9.5px var(--mono);
-  letter-spacing: 0.13em;
-}
 .watch-only-actions {
   display: flex;
   flex: 0 0 auto;
@@ -2227,8 +2202,7 @@ footer p {
     grid-template-columns: 145px minmax(0, 1fr) auto;
   }
   .results-title,
-  .bulk-row,
-  .watch-only-panel {
+  .bulk-row {
     flex-direction: column;
     align-items: stretch;
   }
@@ -2377,7 +2351,6 @@ footer p {
   .danger-outline,
   .secret-toggle,
   .bulk-panel,
-  .watch-only-panel,
   .mode-toggle,
   .result-branch-tabs {
     display: none !important;

@@ -297,21 +297,6 @@ export class DerivationResultPanel {
       showError: (message) => view.showError(message),
       showStatus: (message) => view.showStatus(message),
     });
-    view.copyWatchOnlyButton.addEventListener("click", () => {
-      const watchOnly = results.current?.watchOnly;
-      if (watchOnly !== undefined)
-        void this.#exports.copyText(view.copyWatchOnlyButton, () => watchOnly.text, true);
-    });
-    view.downloadWatchOnlyButton.addEventListener("click", () => {
-      const watchOnly = results.current?.watchOnly;
-      if (watchOnly === undefined) return;
-      if (!this.#revealed) {
-        view.showError("Press Show private keys before downloading a watch-only export.");
-        return;
-      }
-      this.#options.downloadText(watchOnly.text, watchOnly.fileName, watchOnly.mimeType);
-      view.showStatus(WatchOnlySave.created(watchOnly.fileName));
-    });
     view.document.addEventListener("click", (event) => {
       const action = view.documentActionFrom(event.target);
       // Only the buttons of the main results read the main result: the BIP85 child wallet and

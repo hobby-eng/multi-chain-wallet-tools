@@ -9,7 +9,6 @@ const DASH_CORE: DashP2pkhChain = {
   addressLabel: "Dash Core address",
   paths: DASH_CORE_PATHS,
   fileStem: "dash-core",
-  scannerPrefix: "dash-core-xpub",
   notices: [],
 };
 

@@ -42,8 +42,6 @@ function fixture() {
     "toggleSensitiveValues",
     "toggleResultSecrets",
     "copyMnemonicButton",
-    "copyWatchOnlyButton",
-    "downloadWatchOnlyButton",
     "cancelDerivationButton",
     "expectedAddress",
     "searchStart",

@@ -40,12 +40,9 @@ export class DerivationResultFixture {
       summary: [secret()],
       notices: [],
       watchOnly: {
-        label: "Synthetic watch-only",
-        description: "Synthetic wallet graph",
+        fieldKey: "syntheticAccountKey",
         text: "synthetic privacy-sensitive export",
         fileName: "synthetic.txt",
-        mimeType: "text/plain",
-        privacySensitive: true,
       },
       accountDescriptors: AccountDescriptorFixture.create(),
       rows: [

@@ -158,7 +158,6 @@ describe("derivation result ownership", () => {
       accountPath: "m/0'",
       publicText: "synthetic public descriptor",
       privateText: "synthetic private descriptor",
-      scannerText: "synthetic scanner descriptor",
       fileStem: "synthetic",
     };
     const descriptors = fresh.accountDescriptors;
@@ -172,7 +171,6 @@ describe("derivation result ownership", () => {
     expect(freshField?.value).toBe("");
     expect(descriptors.privateText).toBe("");
     expect(descriptors.publicText).toBe("");
-    expect(descriptors.scannerText).toBe("");
     expect(owner.current).toBeNull();
     expect(owner.size).toBe(0);
     expect(owner.selected.size).toBe(0);
