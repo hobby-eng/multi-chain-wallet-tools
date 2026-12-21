@@ -269,14 +269,16 @@ type ExternalElements = ReturnType<typeof externalElements>;
 
 /**
  * The fields read as the public input of `selected`, or, without one, as Dash's: the network menu,
- * the labels, help and button text of the coin, and the Dash controls shown or hidden.
+ * the labels, help and button text of the coin, and the Dash controls shown or hidden. Dash starts
+ * in Auto detection when `entered` from another coin; a network or input-mode change keeps the type
+ * the person chose (AUD-042-UI004).
  */
 function presentCoin(
   document: Document,
   elements: ExternalElements,
   host: Pick<ExternalActivityHostView, "fields" | "lookupDiagnostics">,
   selected: ExternalActivityAdapter | null,
-  batchMode: boolean,
+  { batchMode, entered }: { readonly batchMode: boolean; readonly entered: boolean },
 ): void {
   const { fields } = host;
   const { network, privacyChip } = elements;
@@ -292,7 +294,7 @@ function presentCoin(
   if (selected === null) {
     testnet.disabled = false;
     elements.detectionTabs.hidden = false;
-    document.querySelector<HTMLButtonElement>('[data-detection-mode="auto"]')?.click();
+    if (entered) document.querySelector<HTMLButtonElement>('[data-detection-mode="auto"]')?.click();
     fields.refresh();
     return;
   }
@@ -751,6 +753,8 @@ export function installExternalActivity(
   );
   const queryMode = (): QueryScope =>
     document.querySelector('[data-query-mode="batch"].active') === null ? "single" : "batch";
+  // The coin the page was last presented for; none before the first presentation.
+  let presentedCoin: string | null = null;
   // A coin, network or input mode changed: the last query's outcome goes with it, whichever coin
   // left it (AUD-042-API009, AUD-042-UI009).
   const configure = (): void => {
@@ -759,7 +763,12 @@ export function installExternalActivity(
     const selected = externalCoin();
     // Before Dash's own presentation, which presentCoin applies when Dash is selected.
     history.present(selected);
-    presentCoin(document, elements, view, selected, queryMode() === "batch");
+    const coin = elements.coin.value;
+    presentCoin(document, elements, view, selected, {
+      batchMode: queryMode() === "batch",
+      entered: coin !== presentedCoin,
+    });
+    presentedCoin = coin;
     // A coin's key field shows while it is selected; switching away keeps the value until Clear.
     for (const fieldId of keyFields.keys())
       required(document, `#${fieldId}-block`).hidden = selected?.providerKey?.fieldId !== fieldId;

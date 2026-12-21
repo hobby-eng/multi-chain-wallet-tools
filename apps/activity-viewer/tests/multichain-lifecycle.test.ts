@@ -151,6 +151,31 @@ describe("shared Activity Viewer query ownership", () => {
   });
 });
 
+it("presses Auto only when Dash is entered from another coin, keeping a chosen type (AUD-042-UI004)", async () => {
+  const { element } = fixture();
+  await settle();
+  let autoClicks = 0;
+  element('[data-detection-mode="auto"]').addEventListener("click", () => {
+    autoClicks += 1;
+  });
+  const change = (id: string, value: string): Promise<void> => {
+    element(id).value = value;
+    element(id).dispatchEvent(new Event("change"));
+    return settle();
+  };
+  await change("viewer-coin", "dash");
+  expect(autoClicks).toBe(1);
+  // A network change and an input-mode click leave the type the person chose, Auto or Advanced.
+  await change("viewer-network", "testnet");
+  element("[data-query-mode]").click();
+  await settle();
+  await change("viewer-network", "mainnet");
+  expect(autoClicks).toBe(1);
+  await change("viewer-coin", "bitcoin");
+  await change("viewer-coin", "dash");
+  expect(autoClicks).toBe(2);
+});
+
 it("counts Ethereum addresses once regardless of casing, while keeping distinct accounts", async () => {
   const { element } = fixture(true);
   await settle();
