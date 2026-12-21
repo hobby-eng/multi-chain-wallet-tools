@@ -233,7 +233,8 @@ export class BatchSession {
   /**
    * Connects the source `create` makes when the batch `needed` it (`name` names it), counting the
    * time as remote time. Returns what gives the source to an input: it throws the connection's
-   * failure, so that only the inputs that need the source fail.
+   * failure, so that only the inputs that need the source fail. A batch cancelled before the source
+   * starts ends here, with no connection (AUD-042-API004).
    */
   async sourceFor<Source extends { connect(): Promise<void> }>(
     needed: boolean,
@@ -244,6 +245,8 @@ export class BatchSession {
       return () => {
         throw new Error(`${name} is unavailable.`);
       };
+    // Outside the try: the cancellation ends the batch instead of failing the inputs one by one.
+    this.options.checkCancellation();
     const startedAt = performance.now();
     try {
       const source = create();

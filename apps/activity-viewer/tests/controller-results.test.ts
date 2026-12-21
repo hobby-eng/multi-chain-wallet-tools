@@ -1,6 +1,7 @@
 // The Dash controller's results, cancellation and exports (controller-fixture.ts): what a query left
-// on the page goes when the network changes (AUD-042-UI009), and a Single Orchard scan is offered
-// for export only once it ends (AUD-042-API002).
+// on the page goes when the network changes (AUD-042-UI009), a Single Orchard scan is offered for
+// export only once it ends (AUD-042-API002), and a mixed batch opens no source after Cancel
+// (AUD-042-API004).
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { streamShieldedPages } from "@ckd/dash-network/shielded-stream-policy.js";
 import type { NormalizedViewingKey } from "@ckd/dash-network/viewing-key.js";
@@ -200,4 +201,65 @@ describe("a Single Orchard scan's previews", () => {
     expect(view.setExportAvailable).not.toHaveBeenCalledWith(true);
     await expectNothingToExport(view, controls, dependencies);
   });
+});
+
+describe("a mixed batch's sources", () => {
+  it.each([true, false])(
+    "open no Identity connection once Cancel comes during the Platform one (Cancel: %s)",
+    async (cancel) => {
+      vi.stubGlobal("window", testWindow());
+      const { view, controls } = testView();
+      let releasePlatform: () => void = () => {};
+      const platformConnected = new Promise<void>((resolve) => {
+        releasePlatform = resolve;
+      });
+      const connects = { platform: 0, identity: 0 };
+      const dependencies = testDependencies(
+        KEY,
+        async () => ({ complete: true, terminalPosition: 0n }),
+        undefined,
+        {
+          DashPlatformAddressSource: class {
+            async connect(): Promise<void> {
+              connects.platform += 1;
+              await platformConnected;
+            }
+            query = vi.fn();
+          },
+          DashPlatformIdentitySource: class {
+            async connect(): Promise<void> {
+              connects.identity += 1;
+            }
+            query = vi.fn();
+          },
+        },
+      );
+      // Placeholders that cross the boundary as DPNS names; the page's fake reads each as its type.
+      vi.mocked(dependencies.detectViewerInput).mockImplementation((value) => ({
+        mode: value.replace("-value.dash", "") as "platform" | "identity",
+        value,
+        explicit: false,
+      }));
+      vi.mocked(dependencies.normalizeIdentityLookupInput).mockReturnValue({
+        kind: "dpns-name",
+        label: "DPNS name",
+        dpnsName: "alice.dash",
+      });
+      createController(view, dependencies).start();
+      await started(view);
+      controls.batchQueryMode.click();
+      await view.fields.settle();
+      controls.batchInput.value = "platform-value.dash\nidentity-value.dash";
+      controls.form.submit();
+      await vi.waitFor(() => expect(connects.platform).toBe(1));
+      if (cancel) controls.cancelButton.click();
+      releasePlatform();
+      await vi.waitFor(() => expect(view.setRunning).toHaveBeenLastCalledWith(false, true, "core"));
+      expect(connects.identity).toBe(cancel ? 0 : 1);
+      if (!cancel) return;
+      expect(vi.mocked(view.setStatus).mock.calls.at(-1)).toEqual(["Query cancelled."]);
+      expect(view.renderBatchResults).not.toHaveBeenCalled();
+      expect(view.setExportAvailable).not.toHaveBeenCalledWith(true);
+    },
+  );
 });
