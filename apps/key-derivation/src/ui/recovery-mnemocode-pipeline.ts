@@ -66,6 +66,7 @@ export function readBackupPlan(context: RecoveryFeatureContext): MnemoCodeBackup
     form: isEncodedFormat(form) ? form : MNEMOCODE_EMBROIDERY.value,
     split: split === undefined ? undefined : { threshold: split.threshold, count: split.count },
     shareForm: isShareFormat(shareForm) ? shareForm : undefined,
+    wholeCopy: document.querySelector<HTMLInputElement>("#mnemocode-split-copy")?.checked === true,
     repair: isEncodedFormat(form) ? chosenRepairWords(repair, mode, form) : undefined,
     words: linked ?? typedWords(),
   });

@@ -33,6 +33,8 @@ export interface BackupChoices {
   readonly split: ShareSet | undefined;
   /** The form of the shares of a split of codes. */
   readonly shareForm: ShareFormat | undefined;
+  /** Whether a split of codes also gives the complete backup, in `form`. */
+  readonly wholeCopy?: boolean;
   readonly repair: RepairWords;
   /** The words of the phrase, where they are known: typed, or the count of a linked phrase. */
   readonly words: number | undefined;
@@ -85,26 +87,34 @@ export class MnemoCodeBackupPlan {
     return this.#choices.split === undefined;
   }
 
-  /** "Phrase → MnemoCode Seedshift → #RRGGBB colors · 2 of 3 shares", then each of `extras`. */
+  /**
+   * What the backup is written as, for the route and for the line that it is made alike
+   * (AUD-044-UI004): the representation, or the shares of a split of codes in the split's own form,
+   * with the representation of the complete copy beside them.
+   */
+  get #written(): readonly string[] {
+    const { split, wholeCopy } = this.#choices;
+    const form = formName(this.form);
+    if (split === undefined) return [form];
+    const shares = `${split.threshold} of ${split.count} shares`;
+    const { shareForm } = this;
+    if (this.embroidery || shareForm === undefined) return [form, shares];
+    const copy = wholeCopy === true ? [`complete backup in ${form}`] : [];
+    return [SHARE_FORMAT_NAMES[shareForm], shares, ...copy];
+  }
+
+  /** "Phrase → MnemoCode Seedshift → Compact UR · 2 of 3 shares", then each of `extras`. */
   summary(extras: readonly string[]): string {
-    const { mode, split } = this.#choices;
-    const form =
-      split === undefined
-        ? formName(this.form)
-        : `${formName(this.form)} · ${split.threshold} of ${split.count} shares`;
-    return ["Phrase", MNEMOCODE_MODE_TITLES[mode], form, ...extras].join(" → ");
+    const written = this.#written.join(" · ");
+    return ["Phrase", MNEMOCODE_MODE_TITLES[this.mode], written, ...extras].join(" → ");
   }
 
   /** The line that says the backup is made: "Backup made · MnemoCode Seedshift · … · 12 words". */
   get madeLine(): string {
-    const { mode, split } = this.#choices;
-    // Shares of codes are written in the split's own form.
-    const shareForm = this.embroidery ? undefined : this.shareForm;
     return [
       "Backup made",
-      MNEMOCODE_MODE_TITLES[mode],
-      shareForm === undefined ? formName(this.form) : SHARE_FORMAT_NAMES[shareForm],
-      ...(split === undefined ? [] : [`${split.threshold} of ${split.count} shares`]),
+      MNEMOCODE_MODE_TITLES[this.mode],
+      ...this.#written,
       ...(this.words === undefined ? [] : [`${this.words} words`]),
     ].join(" · ");
   }

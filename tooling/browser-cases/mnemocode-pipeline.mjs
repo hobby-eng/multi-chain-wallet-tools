@@ -91,8 +91,19 @@ export class MnemoCodePipelineCase {
     await page.locator("#mnemocode-split-form").selectOption("unicode");
     assert.equal(
       await summary(page),
-      "Phrase → MnemoCode Seedshift → Mapped Unicode code points · 2 of 3 shares → + heirs sheet",
+      "Phrase → MnemoCode Seedshift → Unicode codes · 2 of 3 shares → + heirs sheet",
     );
+    // Shares in another form, then a complete copy beside them in the representation: the route
+    // names what will be written, as the line of the made backup does (AUD-044-UI004).
+    await page.locator("#mnemocode-split-form").selectOption("ur");
+    assert.match(await summary(page), /→ Compact UR · 2 of 3 shares → /u);
+    await page.locator("#mnemocode-split-copy").check();
+    assert.match(
+      await summary(page),
+      /→ Compact UR · 2 of 3 shares · complete backup in Mapped Unicode code points → /u,
+    );
+    await page.locator("#mnemocode-split-copy").uncheck();
+    await page.locator("#mnemocode-split-form").selectOption("unicode");
     assert.equal(await page.locator("#mnemocode-encode-repair-field").isVisible(), false);
     assert.match(await heirsLine(page), /Shamir shares, 2 of 3, as Unicode codes, .* 12 words\./u);
     // A later answer of stage 3 follows through to the summary and the sheet's line.
