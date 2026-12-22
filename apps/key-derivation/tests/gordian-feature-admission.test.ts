@@ -13,7 +13,7 @@ vi.mock("@ckd/recovery-envelope-wasm/recovery_envelope_wasm_bg.wasm", () => ({
     ),
   ),
 }));
-import { entropyToEnglishMnemonic } from "@ckd/core/bip39.js";
+import { entropyToEnglishMnemonic, mnemonicToSeed } from "@ckd/core/bip39.js";
 import {
   deriveGordianRecipientKeys,
   recoverProtectedGordianSeedEnvelopeBundle,
@@ -52,8 +52,11 @@ it.each([
 const ZERO_PHRASE = `${"abandon ".repeat(11)}about`;
 const ENVELOPE_PASSWORD = "public-envelope-test-password";
 
-/** The real linked-source owner over the Envelope's own phrase slot, as the workspace composes it. */
-function linkedEnvelope(linked: { passphrase: string } | null) {
+/**
+ * The real linked-source owner over the Envelope's own phrase slot, as the workspace composes it;
+ * `expire` ends the link as an edit of the linked phrase does.
+ */
+function linkedEnvelopePage(linked: { passphrase: string } | null) {
   const fixture = new RecoveryFeatureFixture();
   const { page } = fixture;
   const slot = recoveryFeature.phraseSlot!;
@@ -71,16 +74,23 @@ function linkedEnvelope(linked: { passphrase: string } | null) {
   page.require("envelope-source").value = ZERO_PHRASE;
   page.require("envelope-included-passphrase").value = "typed-protected-passphrase";
   page.require("envelope-password").value = ENVELOPE_PASSWORD;
+  let live = true;
   if (linked !== null)
     links.use(
       {
         label: "Public vector phrase",
-        read: () => ({ mnemonic: ZERO_PHRASE, passphrase: linked.passphrase }),
+        read: () => (live ? { mnemonic: ZERO_PHRASE, passphrase: linked.passphrase } : null),
       },
       slot.target,
     );
-  return page;
+  const expire = (): void => {
+    live = false;
+    links.expire();
+  };
+  return { page, expire };
 }
+
+const linkedEnvelope = (linked: { passphrase: string } | null) => linkedEnvelopePage(linked).page;
 
 /**
  * The records the Create result shows once its Show button is pressed: concealed, a record holds no
@@ -151,3 +161,35 @@ it.each([
     expect(page.require("envelope-restore-result").textContent).toBe(shown);
   },
 );
+
+const recipientKey = (phrase: string, passphrase: string): string =>
+  deriveGordianRecipientKeys(mnemonicToSeed(phrase, passphrase)).publicKey;
+const MANUAL_PHRASE = `${"zoo ".repeat(11)}wrong`;
+/** The refusal of an ended link, as the linked card says it too. */
+const SOURCE_CHANGED = "The linked source changed or was cleared. Choose the source again.";
+
+// A manually entered recipient reads its own phrase and passphrase alone, whatever the state of the
+// link to the wallet that is backed up (AUD-044-FUN001); the current wallet still needs a live link.
+it.each([
+  { link: "absent", mode: "manual", expected: recipientKey(MANUAL_PHRASE, "recipient") },
+  { link: "fresh", mode: "manual", expected: recipientKey(MANUAL_PHRASE, "recipient") },
+  { link: "expired", mode: "manual", expected: recipientKey(MANUAL_PHRASE, "recipient") },
+  { link: "absent", mode: "current", expected: recipientKey(ZERO_PHRASE, "typed") },
+  { link: "fresh", mode: "current", expected: recipientKey(ZERO_PHRASE, "linked") },
+  { link: "expired", mode: "current", expected: "" },
+])("derives a $mode recipient beside a link that is $link", ({ link, mode, expected }) => {
+  const { page, expire } = linkedEnvelopePage(link === "absent" ? null : { passphrase: "linked" });
+  if (link === "absent") page.require("envelope-bip39-passphrase").value = "typed";
+  if (link === "expired") expire();
+  page.require("envelope-recipient-source").value = mode;
+  page.require("envelope-recipient-mnemonic").value = MANUAL_PHRASE;
+  page.require("envelope-recipient-manual-passphrase").value = "recipient";
+  page.require("derive-envelope-recipient").dispatchEvent(new Event("click"));
+  expect(page.require("envelope-public-keys").value).toBe(expected);
+  if (expected === "")
+    expect(page.require("envelope-recipient-result").textContent).toBe(SOURCE_CHANGED);
+  // Creating an envelope of an expired link still refuses its source.
+  if (link !== "expired") return;
+  page.require("create-envelope").dispatchEvent(new Event("click"));
+  expect(page.require("envelope-create-result").textContent).toBe(SOURCE_CHANGED);
+});

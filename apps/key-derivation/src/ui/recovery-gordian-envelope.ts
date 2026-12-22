@@ -199,19 +199,30 @@ export class GordianEnvelopeFeature {
       entropy?.fill(0);
     }
   };
+  /**
+   * The recipient's wallet: the one entered for the recipient, or the linked or typed one that is
+   * backed up. The link is read only for the latter: ended, it stops no recipient entered by hand
+   * (AUD-044-FUN001).
+   */
+  readonly #recipientWallet = (): { mnemonic: string; passphrase: string } => {
+    if (this.#recipientSource.value === "manual")
+      return {
+        mnemonic: required<HTMLTextAreaElement>("#envelope-recipient-mnemonic").value,
+        passphrase: required<HTMLInputElement>("#envelope-recipient-manual-passphrase").value,
+      };
+    return (
+      this.#context.linkedValue("gordian-envelope") ?? {
+        mnemonic: required<HTMLTextAreaElement>("#envelope-source").value,
+        passphrase: required<HTMLInputElement>("#envelope-bip39-passphrase").value,
+      }
+    );
+  };
   readonly #deriveRecipient = () => {
     const current = this.#recipient.begin();
     let seed: Uint8Array | null = null;
     try {
       this.#context.jobs.assertReady();
-      const linked = this.#context.linkedValue("gordian-envelope");
-      const manual = this.#recipientSource.value === "manual";
-      const mnemonic = manual
-        ? required<HTMLTextAreaElement>("#envelope-recipient-mnemonic").value
-        : (linked?.mnemonic ?? required<HTMLTextAreaElement>("#envelope-source").value);
-      const passphrase = manual
-        ? required<HTMLInputElement>("#envelope-recipient-manual-passphrase").value
-        : (linked?.passphrase ?? required<HTMLInputElement>("#envelope-bip39-passphrase").value);
+      const { mnemonic, passphrase } = this.#recipientWallet();
       seed = this.#context.mnemonicToSeed(mnemonic, passphrase);
       const keys = deriveGordianRecipientKeys(seed);
       const recipients = required<HTMLTextAreaElement>("#envelope-public-keys");
