@@ -92,8 +92,8 @@ class MultisigWallet {
     );
     this.#scheme.addEventListener("change", () => this.#offerPaths());
     this.#offerPaths();
-    // The display mode and the rows' selection boxes change how the built wallet is shown, not
-    // what it was built from: their `change` is no edit of the panel's inputs (R64 M-1).
+    // What a person does in the built wallet changes how it is shown, not what it was built from:
+    // it is no edit of the panel's inputs (R64 M-1).
     this.#output.dataset.resultInteraction = "";
     this.#inputs = new InputRevision(required("#multisig-panel"), () => this.#revoke());
     this.#inputs.bindPageLifetime();
@@ -328,7 +328,6 @@ class MultisigWallet {
     if (this.#result === undefined) return;
     renderResults(this.#summary, this.#list, this.#notices, this.#result, {
       mode: this.#mode.mode,
-      selected: new Set<number>(),
       secretsRevealed: this.#revealed,
       windowStart: this.#windowStart,
       windowSize: RESULT_WINDOW,
@@ -336,7 +335,6 @@ class MultisigWallet {
         this.#windowStart = start;
         this.#render();
       },
-      onSelectionChange: () => undefined,
       canSignMessage: () => false,
       onSignMessage: () => undefined,
       encryptedBip38: new Map(),

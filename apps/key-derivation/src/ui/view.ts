@@ -403,7 +403,7 @@ export class KeyDerivationView {
   };
   readonly renderCurrent = (
     result: DerivationResult,
-    options: ResultsRenderOptions,
+    options: ResultsRenderOptions & Required<Pick<ResultsRenderOptions, "selected">>,
     branchStates: ReadonlyMap<ResultBranch, BranchResultState>,
     activeBranch: ResultBranch,
     adapter: CoinAdapter,

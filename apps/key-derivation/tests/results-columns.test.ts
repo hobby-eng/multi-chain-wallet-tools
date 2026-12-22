@@ -78,6 +78,8 @@ const MISSING = "—";
 /** How a test shows a result: its BIP38 values, its window and whether private keys are shown. */
 interface Shown {
   encryptedBip38?: ReadonlyMap<number, string>;
+  /** Whether the host acts on a selection of rows. */
+  selection?: boolean;
   window?: { start: number; size: number };
   revealed?: boolean;
 }
@@ -86,7 +88,12 @@ interface Shown {
 function render(
   result: DerivationResult,
   mode: "basic" | "advanced",
-  { encryptedBip38 = new Map(), window = { start: 0, size: 50 }, revealed = false }: Shown = {},
+  {
+    encryptedBip38 = new Map(),
+    window = { start: 0, size: 50 },
+    revealed = false,
+    selection = true,
+  }: Shown = {},
 ): RecoveryTestElement {
   const page = new PassiveQrPage();
   Object.assign(page, {
@@ -100,14 +107,13 @@ function render(
   const [summary, list, notices] = [page.add("summary"), page.add("list"), page.add("notices")];
   const options: ResultsRenderOptions = {
     mode,
-    selected: new Set(),
     secretsRevealed: revealed,
     windowStart: window.start,
     windowSize: window.size,
     canSignMessage: () => false,
     encryptedBip38,
     onSignMessage() {},
-    onSelectionChange() {},
+    ...(selection ? { selected: new Set<number>(), onSelectionChange() {} } : {}),
     onWindowChange() {},
   };
   const document = page.asDocument();
@@ -161,6 +167,31 @@ describe("the Basic results table", () => {
     const [none, first] = cells(list);
     expect(none?.map(({ text }) => text)).toEqual([MISSING, "synthetic-other-0"]);
     expect(first?.map(({ text }) => text)).toEqual(["synthetic-address-1", "synthetic-other-1"]);
+  });
+
+  it("offers no selection where the host has no action for one (AUD-044-UI005)", () => {
+    const boxes = (list: RecoveryTestElement) => list.querySelectorAll("[data-select-row]").length;
+    const rows = () => synthetic([addressRow(0), addressRow(1)]);
+    const grouped = () =>
+      synthetic([
+        {
+          ...addressRow(0),
+          groups: [{ key: "cosigner-1", title: "Cosigner 1", basic: [], advanced: [] }],
+        },
+      ]);
+    expect([boxes(render(rows(), "basic")), boxes(render(grouped(), "basic"))]).toEqual([2, 1]);
+    const list = render(rows(), "basic", { selection: false });
+    expect(headers(list)).toEqual(["Path", "Address", "Other form"]);
+    for (const [result, mode] of [
+      [rows(), "basic"],
+      [rows(), "advanced"],
+      [grouped(), "basic"],
+      [grouped(), "advanced"],
+    ] as const) {
+      const plain = render(result, mode, { selection: false });
+      expect(boxes(plain)).toBe(0);
+      expect(plain.text).not.toContain("Select this result");
+    }
   });
 
   it("keeps the columns of rows that share their fields", () => {

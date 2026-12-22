@@ -26,12 +26,17 @@ export function bip38EncryptedField(value: string): ResultField {
 /** Display facts and owner-bound callbacks borrowed for one rendered result. */
 export interface ResultsRenderOptions {
   mode: DisplayMode;
-  selected: ReadonlySet<number>;
+  /** The rows ticked, where the host takes a selection (onSelectionChange). */
+  selected?: ReadonlySet<number>;
   secretsRevealed: boolean;
   windowStart: number;
   windowSize: number;
   onWindowChange(start: number): void;
-  onSelectionChange(index: number, selected: boolean): void;
+  /**
+   * Takes a row's tick for the host's own actions, such as an export of the selected rows. A host
+   * without one offers no boxes to tick (AUD-044-UI005).
+   */
+  onSelectionChange?(index: number, selected: boolean): void;
   /** Whether the address field `addressKey` of the result's rows has a signing action. */
   canSignMessage(addressKey: string): boolean;
   onSignMessage(index: number, address: string, addressKey: string): void;
@@ -205,34 +210,37 @@ export class ResultRendering {
     return cell;
   }
 
-  static #selectionCheckbox(
+  /** The box that selects a row, in a host that takes a selection; none in another. */
+  static #selectionBoxes(
     derivedIndex: number,
-    checked: boolean,
-    onChange: (checked: boolean) => void,
+    options: ResultsRenderOptions,
     label = `Select result ${derivedIndex}`,
-  ): HTMLInputElement {
+  ): readonly HTMLInputElement[] {
+    const select = options.onSelectionChange?.bind(options);
+    if (select === undefined) return [];
     const checkbox = ResultRendering.#element("input");
     checkbox.type = "checkbox";
-    checkbox.checked = checked;
+    checkbox.checked = options.selected?.has(derivedIndex) === true;
     checkbox.dataset.selectRow = String(derivedIndex);
     checkbox.setAttribute("aria-label", label);
-    checkbox.addEventListener("change", () => onChange(checkbox.checked));
-    return checkbox;
+    checkbox.addEventListener("change", () => select(derivedIndex, checkbox.checked));
+    return [checkbox];
   }
 
-  /** A card's checkbox with its label: a row with key groups is selected with all of its keys. */
-  static #rowSelection(derived: DerivedRow, options: ResultsRenderOptions): HTMLLabelElement {
-    const selection = ResultRendering.#element("label", "row-selection");
-    const checkbox = ResultRendering.#selectionCheckbox(
-      derived.index,
-      options.selected.has(derived.index),
-      (checked) => options.onSelectionChange(derived.index, checked),
+  /** A card's box with its label: a row with key groups is selected with all of its keys. */
+  static #rowSelection(
+    derived: DerivedRow,
+    options: ResultsRenderOptions,
+  ): readonly HTMLLabelElement[] {
+    const label =
       derived.groups === undefined
         ? `Select result ${derived.index}`
-        : `Select ${derived.title} and all of its keys`,
-    );
-    selection.append(checkbox, document.createTextNode(" Select this result"));
-    return selection;
+        : `Select ${derived.title} and all of its keys`;
+    return ResultRendering.#selectionBoxes(derived.index, options, label).map((checkbox) => {
+      const selection = ResultRendering.#element("label", "row-selection");
+      selection.append(checkbox, document.createTextNode(" Select this result"));
+      return selection;
+    });
   }
 
   /**
@@ -294,20 +302,15 @@ export class ResultRendering {
     const fragment = document.createDocumentFragment();
     for (const derived of rows) {
       const row = ResultRendering.#element("tr");
-      const selectionCell = ResultRendering.#element("td", "select-column");
-      selectionCell.append(
-        ResultRendering.#selectionCheckbox(
-          derived.index,
-          options.selected.has(derived.index),
-          (checked) => {
-            options.onSelectionChange(derived.index, checked);
-          },
-        ),
-      );
+      for (const checkbox of ResultRendering.#selectionBoxes(derived.index, options)) {
+        const selectionCell = ResultRendering.#element("td", "select-column");
+        selectionCell.append(checkbox);
+        row.append(selectionCell);
+      }
       const pathCell = ResultRendering.#element("td", "path-column value", derived.path);
       pathCell.title = derived.path;
       pathCell.setAttribute("aria-label", `Derivation path ${derived.path}`);
-      row.append(selectionCell, pathCell);
+      row.append(pathCell);
       ResultRendering.#appendFieldCells(row, derived, fieldKeys, options);
       fragment.append(row);
     }
@@ -359,7 +362,7 @@ export class ResultRendering {
     const right = ResultRendering.#element("div", "card-right");
     right.append(
       ResultRendering.#groupsBadge(derived.groups ?? []),
-      ResultRendering.#rowSelection(derived, options),
+      ...ResultRendering.#rowSelection(derived, options),
     );
     head.append(identity, right);
 
@@ -392,7 +395,7 @@ export class ResultRendering {
     if (address !== undefined)
       right.append(ResultRendering.#element("div", "address", address.value));
     if (derived.groups !== undefined) right.append(ResultRendering.#groupsBadge(derived.groups));
-    right.append(ResultRendering.#rowSelection(derived, options));
+    right.append(...ResultRendering.#rowSelection(derived, options));
     head.append(identity, right);
 
     const body = ResultRendering.#element("div", "address-body");
@@ -586,10 +589,9 @@ export class ResultRendering {
       const table = ResultRendering.#element("table", "basic-results-table");
       const head = ResultRendering.#element("thead");
       const headerRow = ResultRendering.#element("tr");
-      headerRow.append(
-        ResultRendering.#element("th", "select-column", "Use"),
-        ResultRendering.#element("th", "path-column", "Path"),
-      );
+      if (options.onSelectionChange !== undefined)
+        headerRow.append(ResultRendering.#element("th", "select-column", "Use"));
+      headerRow.append(ResultRendering.#element("th", "path-column", "Path"));
       for (const field of columns) {
         const header = ResultRendering.#columnHeader(field);
         header.dataset.fieldKey = field.key;

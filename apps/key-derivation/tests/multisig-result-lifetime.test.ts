@@ -135,6 +135,28 @@ it("shows a built wallet's advanced details, and an edit still removes it (R64 M
   expect(list.children).toHaveLength(0);
 });
 
+it("offers no row selection, which the tab has no action for, in either mode (AUD-044-UI005)", async () => {
+  const { page, list, shown } = mount();
+  page.require("run-multisig").dispatchEvent(new Event("click"));
+  await settlePromises();
+  const addresses = () =>
+    list.querySelectorAll('[data-copy-field="address"]').map((copy) => copy.dataset.copyRow);
+  const concealed = () =>
+    list.querySelectorAll('[data-secret="true"]').map((copy) => copy.disabled);
+  for (const mode of ["basic", "advanced", "basic"] as const) {
+    ResultMode.of(document).set(mode);
+    expect(list.querySelectorAll("[data-select-row]")).toHaveLength(0);
+    // The change of mode keeps the wallet and what it hides.
+    expect(shown()).toMatchObject({ status: BUILT, hidden: false, cards: 3 });
+    expect(addresses()).toEqual(["0", "1", "2"]);
+    expect(concealed().every(Boolean)).toBe(true);
+  }
+  // A wallet built anew shows its rows without boxes too.
+  page.require("run-multisig").dispatchEvent(new Event("click"));
+  await settlePromises();
+  expect([shown().cards, list.querySelectorAll("[data-select-row]").length]).toEqual([3, 0]);
+});
+
 it.each(["blur", "hidden"] as const)(
   "hides a built wallet's private keys again on window %s (R65 L-1)",
   async (event) => {
