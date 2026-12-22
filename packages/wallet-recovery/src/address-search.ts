@@ -4,12 +4,13 @@ import { clearDerivationResult } from "@ckd/core/secrets.js";
 import { MAX_BATCH_SIZE } from "@ckd/core/bip32-limits.js";
 import { defined } from "@ckd/core/defined.js";
 import { LocalSearchAdmission } from "./local-search-admission.js";
-import type {
-  DerivationResult,
-  DerivedRow,
-  NetworkName,
-  ResultField,
-  ResultFieldGroup,
+import {
+  isAddressField,
+  type DerivationResult,
+  type DerivedRow,
+  type NetworkName,
+  type ResultField,
+  type ResultFieldGroup,
 } from "@ckd/core/types.js";
 import type { WalletMatcherTargetDetector } from "./matcher-types.js";
 
@@ -189,10 +190,11 @@ export function matchedTargetField(
   target: ResultTarget,
 ): ResultField | undefined {
   const { fieldKeys, address } = target;
-  return fields.find(({ key, role, value }) => {
+  return fields.find((field) => {
+    const { key, role, value } = field;
     if (fieldKeys === undefined ? role !== "paymentAddress" : !fieldKeys.includes(key))
       return false;
-    return role === "paymentAddress" || adapter.fieldRoles.addresses.includes(key)
+    return isAddressField(field, adapter.fieldRoles.addresses)
       ? sameAddress(adapter, value, address)
       : value.toLowerCase() === address.toLowerCase();
   });

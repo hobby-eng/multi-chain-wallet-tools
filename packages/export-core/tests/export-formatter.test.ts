@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { mnemonicToSeed } from "@ckd/core/bip39.js";
 import { injectiveDerivation } from "@ckd/coins/injective/index.js";
 import { getCoinAdapter } from "@ckd/coins/registry.js";
+import { getRuntimeCoinAdapter } from "@ckd/coins/runtime-registry.js";
 import { zcashDerivation } from "@ckd/coins/zcash/index.js";
 import type { DerivationResult } from "@ckd/core/types.js";
 import { field } from "@ckd/core/types.js";
@@ -358,5 +359,52 @@ describe("the addresses export of an Injective account", () => {
       ["Index", "Path", "Address"],
       ["0", "m/44'/60'/0'/0/0", INJ],
     ]);
+  });
+});
+
+// Copy addresses takes every payment address that the rows show: the other wallet contracts of a
+// TON key, which are other destinations, and the older forms of a Bitcoin Cash or Litecoin address,
+// which are the same one (AUD-044-API001). Simple mode adds none of the fields it hides.
+describe("the addresses export of a row with several payment addresses", () => {
+  const seed = mnemonicToSeed(
+    "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+    "",
+  );
+  const TON = ["Address (v4R2)", "Address (W5)", "Address (v3R2)"];
+
+  it.each([
+    ["ton-ledger", "ton-ledger", TON],
+    ["ton-trust", "ton-trust", TON],
+    // The Telegram wallet's key opens with W5, the contract that wallet deploys.
+    ["ton", "ton", ["Address (W5)", "Address (v4R2)", "Address (v3R2)"]],
+    ["usdt.ton.ton-ledger", "ton-ledger", TON],
+    ["bitcoin-cash", "bitcoin-cash", ["Address", "Legacy address (base58)"]],
+    [
+      "litecoin-nested-segwit",
+      "litecoin-nested-segwit",
+      ["Address", "Same address in the old 3… form"],
+    ],
+  ])("holds each one that %s shows, by its own label", async (id, host, labels) => {
+    const adapter = getCoinAdapter(id);
+    const rows = await getRuntimeCoinAdapter(host).derive({
+      seed: seed.slice(),
+      network: "mainnet",
+      account: 0,
+      branch: 0,
+      start: 0,
+      count: 1,
+    });
+    adapter.token?.label(rows);
+    const shown = displayedFields(rows.rows[0]!, "advanced").filter(({ label }) =>
+      labels.includes(label),
+    );
+    expect(shown.map(({ label }) => label)).toEqual(labels);
+    const copied = (mode: "basic" | "advanced", format: "plain" | "structured") =>
+      formatSelectedRows(adapter, rows, new Set([0]), mode, "addresses", format).text.split("\n");
+    expect(copied("advanced", "plain")).toEqual(shown.map(({ value }) => value));
+    expect(copied("advanced", "structured").slice(2)).toEqual(
+      shown.map(({ label, value }) => `${label}: ${value}`),
+    );
+    expect(copied("basic", "plain")).toEqual([shown[0]!.value]);
   });
 });

@@ -1,7 +1,7 @@
 import type { CoinAdapter } from "@ckd/coins/registry.js";
 import type { DerivationResult, DisplayMode, DerivedRow, ResultField } from "@ckd/core/types.js";
 import { Tsv } from "./tsv.js";
-import { DISPLAY_MODES, fieldColumns } from "@ckd/core/types.js";
+import { DISPLAY_MODES, fieldColumns, isAddressField } from "@ckd/core/types.js";
 
 const EXPORT_FORMATS = ["plain", "structured", "tsv"] as const;
 const EXPORT_ACTIONS = [
@@ -91,10 +91,15 @@ export function displayedFields(row: DerivedRow, mode: DisplayMode): ResultField
   return displayedFieldEntries(row, mode).map(({ field }) => field);
 }
 
-function roleKeys(adapter: CoinAdapter, action: ExportAction): Set<string> | null {
-  if (action === "addresses") return new Set(adapter.fieldRoles.addresses);
-  if (action === "publicKeys") return new Set(adapter.fieldRoles.publicKeys);
-  if (action === "privateKeys") return new Set(adapter.fieldRoles.privateKeys);
+/** What tells the fields of `action` from a row's others; null for an action that takes them all. */
+function fieldTest(
+  adapter: CoinAdapter,
+  action: ExportAction,
+): ((field: ResultField) => boolean) | null {
+  const { addresses, publicKeys, privateKeys } = adapter.fieldRoles;
+  if (action === "addresses") return (field) => isAddressField(field, addresses);
+  if (action === "publicKeys") return ({ key }) => publicKeys.includes(key);
+  if (action === "privateKeys") return ({ key }) => privateKeys.includes(key);
   return null;
 }
 
@@ -104,10 +109,9 @@ function fieldsForAction(
   mode: DisplayMode,
   action: ExportAction,
 ): DisplayedFieldEntry[] {
-  const keys = roleKeys(adapter, action);
-  return displayedFieldEntries(row, mode).filter(
-    ({ field }) => keys === null || keys.has(field.key),
-  );
+  const taken = fieldTest(adapter, action);
+  const entries = displayedFieldEntries(row, mode);
+  return taken === null ? entries : entries.filter(({ field }) => taken(field));
 }
 
 function fieldLabel({ field, groupTitle }: DisplayedFieldEntry): string {
@@ -181,7 +185,7 @@ export function* iterateSelectedRows(
   ExportChoice.action(action);
   ExportChoice.format(format);
   if (format === "plain") {
-    const targeted = roleKeys(adapter, action) !== null;
+    const targeted = fieldTest(adapter, action) !== null;
     let emitted = false;
     for (const item of selectedRowItems(adapter, result, selected, mode, action)) {
       if (emitted) yield targeted ? "\n" : "\n\n";

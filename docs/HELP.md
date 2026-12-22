@@ -1894,6 +1894,8 @@ Receive addresses (branch 0) and Change addresses (branch 1) when change is tick
 
 Tick rows, or use Select all, Select none and Invert selection; a counter shows how many are selected. Clipboard format offers structured text, plain values or TSV. Copy addresses, Copy public keys, Copy private keys, Copy selected, Copy all displayed fields and Save selected act on the selected rows. Simple mode exports only the fields it shows, and private values need private keys shown. Clipboard history may keep a copy.
 
+**Copy addresses** takes every payment address that the rows show. Advanced mode adds separate destinations, the addresses of a TON key's other wallet contracts and Cardano's enterprise address, and other forms of the same address: Injective's `0x…`, Bitcoin Cash's legacy address and Litecoin's old `3…` address. Structured text and TSV name each one; plain values keep the order shown.
+
 <a id="deriver-account-export"></a>
 
 #### Account export

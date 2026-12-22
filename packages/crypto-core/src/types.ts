@@ -169,6 +169,18 @@ function orderedColumns<Entry>(
 }
 
 /**
+ * Whether a row's field is one of the row's addresses: a payment address, in whatever form or for
+ * whatever wallet contract, or a field that the coin's own roles name (`named`), such as a
+ * masternode's owner and voting addresses. Copy addresses and the address search both read it.
+ */
+export function isAddressField(
+  field: Pick<ResultField, "key" | "role">,
+  named: readonly string[],
+): boolean {
+  return field.role === "paymentAddress" || named.includes(field.key);
+}
+
+/**
  * Whether a row's field names an address that the row's key may sign for: a public field that is
  * the row's address, whatever its role (a Cardano stake key's reward address), or another public
  * payment-address form of it. The page offers signing on such fields only (results.ts), and
