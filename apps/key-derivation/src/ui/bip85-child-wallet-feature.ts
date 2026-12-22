@@ -8,6 +8,7 @@ import type { DerivationResult, ResultField } from "@ckd/core/types.js";
 import { IntegerInput } from "@ckd/core/validation.js";
 import { displayedFields, inspectSelectedRows } from "@ckd/export/formatter.js";
 import {
+  applySharedDerivationControls,
   configureControls,
   DerivationControlsView,
   markSelectedProtocolTab,
@@ -23,6 +24,7 @@ import {
 } from "./inputs.js";
 import { DerivationStream } from "@ckd/coins/derivation-stream.js";
 import { DerivationErrorText } from "./derivation-error-text.js";
+import { AdapterSettingsStore } from "./adapter-settings.js";
 import { renderResults, updateSecretVisibility } from "./results.js";
 import { DerivationResults } from "@ckd/ui/derivation-results.js";
 import { Bip85ChildDerivation } from "./bip85-child-derivation.js";
@@ -80,6 +82,8 @@ export class Bip85ChildWallet {
   #accountExportDescription;
   #adapter: CoinAdapter | null;
   #controls: DerivationControls | null;
+  /** The settings kept from one coin or derivation type to the next, as the original wallet does. */
+  readonly #settings: AdapterSettingsStore;
   /**
    * The child's branches with each one's own selection and page, as the original wallet keeps
    * its own (DerivationResults): a row ticked off on Receive stays ticked on Change (AUD-040-FUN002).
@@ -129,6 +133,7 @@ export class Bip85ChildWallet {
     );
     this.#adapter = null;
     this.#controls = null;
+    this.#settings = new AdapterSettingsStore(options.getAdapterFamilyId);
     this.#branches.setMode(ResultMode.of(options.document).mode);
     this.#revision = 0;
     this.#includeSilentPayment = this.#element<HTMLInputElement>(
@@ -426,13 +431,28 @@ export class Bip85ChildWallet {
   };
   readonly #configure = (next: CoinAdapter): void => {
     if (this.#controls === null) return;
+    this.#rememberSettings(this.#controls);
     this.#adapter = next;
     this.#clearResults();
-    configureControls(next, this.#controls, this.#registry);
+    const { values, shared } = this.#settings.controlsFor(next);
+    configureControls(
+      next,
+      this.#controls,
+      this.#registry,
+      applySharedDerivationControls(next, values, shared),
+    );
     this.#limitRows(next, this.#controls);
     this.#syncSilentPayment();
     this.#showCoinNotes(this.#options.getAdapterFamilyId(next));
     this.#scheduleRefresh();
+  };
+  readonly #rememberSettings = (controls: DerivationControls): void => {
+    if (this.#adapter === null) return;
+    try {
+      this.#settings.remember(this.#adapter, this.#admit(this.#adapter, controls));
+    } catch {
+      // Settings that Derive refuses are not carried to another type.
+    }
   };
   /** The child operation's admission of its fields, for its preview and for Derive alike. */
   readonly #admit = (
@@ -724,8 +744,9 @@ export class Bip85ChildWallet {
     this.#refresh.cancel();
     this.#silentPayment?.cancelScheduledRefresh();
   };
-  /** Return optional child features to their initial unselected state. */
+  /** Return optional child features to their initial unselected state and forget kept settings. */
   readonly resetFeatures = () => {
+    this.#settings.clear();
     if (this.#includeSilentPayment !== null) this.#includeSilentPayment.checked = false;
     this.#selectSilentPayment(false);
     this.#syncSilentPayment();

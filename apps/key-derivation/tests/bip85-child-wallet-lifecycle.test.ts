@@ -319,6 +319,51 @@ it.each([
   },
 );
 
+/** Opens the child wallet's derivation type `id` by its tab. */
+function openType(f: ReturnType<typeof fixture>, id: string): void {
+  f.controls.protocolTabs.querySelector<HTMLButtonElement>(`[data-adapter-id="${id}"]`)!.click();
+  f.child.cancelScheduledRefresh();
+  expect(f.child.adapter()?.id).toBe(id);
+}
+
+// The child wallet keeps its settings from one derivation type to the next as the original wallet
+// does: a type without an account leaves the one chosen before (AUD-044-UI001).
+it.each([
+  ["mainnet", "dash-identity", "5"],
+  ["mainnet", "dash-masternode", "5"],
+  ["mainnet", "dash-platform", "5"],
+  ["testnet", "dash-identity", "1"],
+  ["testnet", "dash-masternode", "1"],
+])(
+  "keeps a Dash child wallet's %s account and range through a visit to %s",
+  (network, visited, coinType) => {
+    const f = fixture();
+    f.controls.coin.value = "dash";
+    f.controls.coin.dispatchEvent(new Event("change"));
+    for (const [field, value] of [
+      [f.controls.network, network],
+      [f.controls.account, "7"],
+    ] as const) {
+      field.value = value;
+      field.dispatchEvent(new Event("change"));
+    }
+    enterRange(f, "4", "1");
+    const path = `m/44'/${coinType}'/7'/0/4`;
+    expect(f.controls.preview.textContent).toBe(path);
+    openType(f, visited);
+    openType(f, "dash-core");
+    expect([f.controls.network.value, f.controls.account.value]).toEqual([network, "7"]);
+    expect(f.controls.preview.textContent).toBe(path);
+    // The account edited by the person is the one kept, account 0 included.
+    f.controls.account.value = "0";
+    f.controls.account.dispatchEvent(new Event("input"));
+    openType(f, visited);
+    openType(f, "dash-core");
+    expect(f.controls.preview.textContent).toBe(`m/44'/${coinType}'/0'/0/4`);
+    f.child.clear();
+  },
+);
+
 it("leaves the main wallet's Number of results its derivation type's limit (AUD-043-UI003)", () => {
   const { view } = new DeriverViewFixture();
   const dash = getCoinAdapter("dash-core");

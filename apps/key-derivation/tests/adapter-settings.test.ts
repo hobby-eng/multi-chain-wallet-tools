@@ -79,3 +79,47 @@ it("keeps a coin's shared range when a variant of one key is remembered", () => 
     count: 30,
   });
 });
+
+// Dash's Identity and Masternode types have no account: a visit to one carries over the network and
+// range chosen there, and leaves the account chosen on another type (AUD-044-UI001).
+it.each(["dash-identity", "dash-masternode"])(
+  "keeps the account chosen on Dash Core through a visit to %s",
+  (accountless) => {
+    const owner = new AdapterSettingsStore(getAdapterFamilyId);
+    const core = getCoinAdapter("dash-core");
+    const visited = getCoinAdapter(accountless);
+    const options = { includeChange: false, includeCoinJoin: false };
+    owner.remember(core, {
+      ...core.defaults,
+      network: "testnet",
+      account: 7,
+      start: 4,
+      count: 1,
+      ...options,
+    });
+    owner.remember(visited, {
+      ...visited.defaults,
+      network: "testnet",
+      start: 5,
+      count: 2,
+      ...options,
+    });
+    expect(owner.controlsFor(core).shared).toEqual({
+      network: "testnet",
+      account: 7,
+      start: 5,
+      count: 2,
+    });
+    // An account that a person then edits is the one kept.
+    owner.remember(core, { ...core.defaults, network: "testnet", account: 0, ...options });
+    owner.remember(visited, { ...visited.defaults, network: "testnet", ...options });
+    expect(owner.controlsFor(core).shared).toMatchObject({ network: "testnet", account: 0 });
+  },
+);
+
+it("shares no account of a type that has none", () => {
+  const owner = new AdapterSettingsStore(getAdapterFamilyId);
+  const identity = getCoinAdapter("dash-identity");
+  owner.remember(identity, { ...identity.defaults, includeChange: false, includeCoinJoin: false });
+  expect(owner.controlsFor(getCoinAdapter("dash-core")).shared).not.toHaveProperty("account");
+});

@@ -41,6 +41,7 @@ import { EvmNetworkCandidatesCase } from "./browser-cases/evm-network-candidates
 import { AccountCoinCandidatesCase } from "./browser-cases/account-coin-candidates.mjs";
 import { CoinJoinPartialCase } from "./browser-cases/coinjoin-partial.mjs";
 import { ProtocolNavigationCase } from "./browser-cases/protocol-navigation.mjs";
+import { DashAccountKeptCase } from "./browser-cases/dash-account-kept.mjs";
 import { RecoverySourceRoutingCase } from "./browser-cases/recovery-source-routing.mjs";
 import { MnemonicDiagnosticLifetimeCase } from "./browser-cases/mnemonic-diagnostic-lifetime.mjs";
 import assert from "node:assert/strict";
@@ -387,6 +388,13 @@ for (const browserName of (process.env.BROWSER_ENGINES ?? "chromium,firefox").sp
         execute: async (context, run) => {
           const page = await open(context, profile, "key-derivation", run);
           run.checks.push(await ProtocolNavigationCase.run(page));
+        },
+      });
+      cases.push({
+        name: "dash-account-kept",
+        execute: async (context, run) => {
+          const page = await open(context, profile, "key-derivation", run);
+          run.checks.push(await DashAccountKeptCase.run(page));
         },
       });
       cases.push({

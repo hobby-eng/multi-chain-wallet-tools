@@ -1,3 +1,4 @@
+import { DerivationInput } from "@ckd/coins/derivation-input.js";
 import type { CoinAdapter } from "@ckd/coins/registry.js";
 import type { DerivationControlValues, SharedDerivationControlValues } from "./inputs.js";
 
@@ -18,14 +19,11 @@ export class AdapterSettingsStore {
   remember(adapter: CoinAdapter, values: DerivationControlValues): void {
     const family = this.#familyId(adapter);
     this.#settingsByAdapter.set(adapter.id, { ...values });
-    // A protocol of one key has no range to share with its coin's other variants.
-    if (adapter.rangeControl !== false)
-      this.#sharedByCoin.set(family, {
-        network: values.network,
-        account: values.account,
-        start: values.start,
-        count: values.count,
-      });
+    // A variant without an account, a network or a range leaves the ones its coin last chose.
+    this.#sharedByCoin.set(family, {
+      ...this.#sharedByCoin.get(family),
+      ...DerivationInput.chosen(adapter, values),
+    });
     if (adapter.addressBranches !== undefined)
       this.#includeChangeByCoin.set(family, values.includeChange);
     if (adapter.coinJoin !== undefined)

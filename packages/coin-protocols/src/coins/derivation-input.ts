@@ -19,10 +19,9 @@ export interface DerivationFields {
   readonly text?: Readonly<Record<string, string>>;
 }
 
-/** Public settings carried between compatible protocol profiles. */
-export type SharedDerivationParameters = Pick<
-  DerivationParameters,
-  "network" | "account" | "start" | "count"
+/** Public settings carried between compatible protocol profiles; absent where none was chosen. */
+export type SharedDerivationParameters = Partial<
+  Pick<DerivationParameters, "network" | "account" | "start" | "count">
 >;
 
 /** A refused derivation setting, with no supplied field text in the error. */
@@ -131,6 +130,18 @@ export class DerivationInput {
         }),
       ),
     );
+  }
+
+  /**
+   * The settings of `values` that the profile lets a person choose, for the coin's other profiles
+   * to take over (shared): a profile without an account, a network or a range gives none of its own.
+   */
+  static chosen(adapter: CoinAdapter, values: DerivationParameters): SharedDerivationParameters {
+    return {
+      ...(adapter.networkControl ? { network: values.network } : {}),
+      ...(adapter.accountControl === false ? {} : { account: values.account }),
+      ...(adapter.rangeControl === false ? {} : { start: values.start, count: values.count }),
+    };
   }
 
   /** Preserve admitted shared settings while clamping to the target profile's index space. */
