@@ -49,7 +49,7 @@ export function deriveDashPlatform(options: Bip32BatchOptions): DerivationResult
   const keyClassPath = DASH_PLATFORM_PATHS.branchPath(options);
   using keyClass = Bip32Key.take(root.node.derive(keyClassPath));
   const { fields: summary } = bip32SummaryFields(root.node, keyClass.node, keyClassPath, {
-    accountPath: "DIP17 account path",
+    accountPath: "DIP17 key-class path",
     accountXprv: "DIP17 key-class xprv",
     accountXpub: "DIP17 key-class xpub",
   });

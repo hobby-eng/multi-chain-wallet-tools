@@ -1,6 +1,9 @@
+import { HDKey } from "@scure/bip32";
 import { describe, expect, it } from "vitest";
 import { deriveDashPlatform } from "../src/coins/dash/platform.js";
 import { mnemonicToSeed } from "@ckd/core/bip39.js";
+import { bytesToHex } from "@ckd/core/crypto.js";
+import { getDashNetwork } from "@ckd/core/networks.js";
 import { rowValue, TEST_MNEMONIC } from "@ckd/test-support/helpers.js";
 
 describe("Dash Platform DIP17/DIP18 official vectors", () => {
@@ -51,6 +54,35 @@ describe("Dash Platform DIP17/DIP18 official vectors", () => {
     );
     expect(rowValue(result, "address")).toBe("dash1kpkeye606ez89g7lelp7hnldwwpt76va0v3j6x28");
   });
+
+  // The summary's path runs through the hardened key class, one level below the account, and its
+  // extended keys are that class's (AUD-044-UI006): the account stays, the class changes. The
+  // addresses are ethers' BIP32 keys under DIP18's encoding.
+  it.each([
+    ["mainnet", 5, 0, "dash1kpv7u562ccudacgt9udzex269nhh575m5cwp8jge"],
+    ["mainnet", 5, 1, "dash1kzqeg5mkmuwsxycsv8pspfglh7svhtvctsg3jhz9"],
+    ["testnet", 1, 0, "tdash1krsp9zwc46xry9e709w6w0g8ltn9cx632qusmdqe"],
+    ["testnet", 1, 1, "tdash1kq5y95ffulsyn66s5n59wqvj8x8na7v7qu76nwyk"],
+  ] as const)(
+    "labels the %s summary path by its key class (coin type %i, class %i)",
+    (network, coinType, branch, address) => {
+      const seed = mnemonicToSeed(TEST_MNEMONIC);
+      const result = deriveDashPlatform({ seed, network, account: 7, branch, start: 4, count: 1 });
+      seed.fill(0);
+      const summary = (key: string) => result.summary.find((entry) => entry.key === key);
+      const path = `m/9'/${coinType}'/17'/7'/${branch}'`;
+      expect(summary("accountPath")).toMatchObject({ label: "DIP17 key-class path", value: path });
+      expect(summary("accountXpub")?.label).toBe("DIP17 key-class xpub");
+      expect(result.rows[0]?.path).toBe(`${path}/4`);
+      // The class's xpub derives the row's key, so the labelled path is the xpub's own.
+      const child = HDKey.fromExtendedKey(
+        summary("accountXpub")!.value,
+        getDashNetwork(network).versions,
+      ).deriveChild(4);
+      expect(bytesToHex(child.publicKey!)).toBe(rowValue(result, "publicKey"));
+      expect(rowValue(result, "address")).toBe(address);
+    },
+  );
 
   it.each([-1, 2, 17, 0x7fffffff])(
     "rejects undefined DIP17 payment key class %s at the library boundary",
