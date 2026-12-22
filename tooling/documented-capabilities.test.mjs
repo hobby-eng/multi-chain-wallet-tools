@@ -157,6 +157,22 @@ describe("the documented capabilities", () => {
       expect(text).not.toMatch(/Make pattern|Create record\b/u);
   });
 
+  // AUD-044-DOC003: only an export that holds a private value waits for Show private keys.
+  it("say which selected-row exports need the private keys shown", () => {
+    const readme = read("apps/key-derivation/README.md");
+    const paragraph = readme.split("\n\n").find((text) => text.includes("Copy addresses"));
+    expect(paragraph).toContain(
+      "**Copy addresses** and **Copy public keys** work while they stay hidden",
+    );
+    expect(paragraph).toMatch(
+      /Only an export that holds a private value needs \*\*Show private keys\*\*/u,
+    );
+    expect(readme).not.toContain("Selected-row exports require sensitive values to be shown");
+    expect(helpByAnchor().get("deriver-export")?.text).toContain(
+      "private values need private keys shown",
+    );
+  });
+
   it("name the Deriver's watch-only exports as the page shows them", () => {
     const help = helpByAnchor();
     const readme = read("apps/key-derivation/README.md");

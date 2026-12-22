@@ -47,6 +47,8 @@ function fixture() {
   addresses.dataset.bulk = "addresses";
   const privateKeys = native.page.add("fixture-private-copy", "button");
   privateKeys.dataset.bulk = "privateKeys";
+  const selected = native.page.add("fixture-selected-copy", "button");
+  selected.dataset.bulk = "selected";
   const unknown = native.page.add("fixture-unknown-copy", "button");
   unknown.dataset.bulk = "synthetic unknown action";
   const update = (revealed: boolean, selected: ReadonlySet<number> = new Set([0])) =>
@@ -62,6 +64,7 @@ function fixture() {
     page: native.page,
     addresses,
     privateKeys,
+    selected,
     unknown,
     update,
     reads: () => reads,
@@ -73,12 +76,15 @@ afterEach(() => vi.unstubAllGlobals());
 it("uses public/private field roles without reading values while updating native export controls", () => {
   const setup = fixture();
   setup.update(false);
+  // Public only, private only and both: only an export with a private value waits for the reveal.
   expect(setup.addresses.disabled).toBe(false);
   expect(setup.privateKeys.disabled).toBe(true);
+  expect(setup.selected.disabled).toBe(true);
   expect(setup.unknown.disabled).toBe(true);
   expect(setup.view.errorRoot.textContent).toBe("Choose a supported result export action.");
   setup.update(true);
-  expect(setup.privateKeys.disabled).toBe(false);
+  for (const button of [setup.addresses, setup.privateKeys, setup.selected])
+    expect(button.disabled).toBe(false);
   setup.update(true, new Set());
   expect(setup.addresses.disabled).toBe(true);
   expect(setup.privateKeys.disabled).toBe(true);
