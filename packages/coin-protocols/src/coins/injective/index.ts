@@ -1,6 +1,6 @@
 import { bech32 } from "@scure/base";
 import { BIP32_MAINNET_VERSIONS } from "@ckd/core/networks.js";
-import { field } from "@ckd/core/types.js";
+import { paymentAddressField } from "@ckd/core/types.js";
 import { bip44CoinAddresses, bip44CoinDerivation, type Bip44CoinKeys } from "../bip44-coin.js";
 import { evmAddressOfKey, keccakAccount } from "../keccak-account.js";
 import { EVM_ADDRESS_FIELD } from "../registry-base.js";
@@ -17,7 +17,11 @@ export const INJECTIVE_KEYS: Bip44CoinKeys = {
     const accountBytes = keccakAccount(publicKey);
     return {
       address: bech32.encode(INJECTIVE_HRP, bech32.toWords(accountBytes)),
-      details: [field(EVM_ADDRESS_FIELD, "EVM address (EIP-55)", evmAddressOfKey(publicKey))],
+      // A payment address of its own, which a sender on the EVM side needs: with a QR code of the
+      // address alone, since Injective's wallets share no payment URI (AUD-044-UI003).
+      details: [
+        paymentAddressField(EVM_ADDRESS_FIELD, "EVM address (EIP-55)", evmAddressOfKey(publicKey)),
+      ],
     };
   },
 };

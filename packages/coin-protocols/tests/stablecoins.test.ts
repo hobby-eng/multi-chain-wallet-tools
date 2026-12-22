@@ -6,7 +6,8 @@
 import { describe, expect, it } from "vitest";
 import { hexToBytes } from "@ckd/core/crypto.js";
 import { clearDerivationResult } from "@ckd/core/secrets.js";
-import type { DerivationResult } from "@ckd/core/types.js";
+import type { DerivationResult, ResultField } from "@ckd/core/types.js";
+import { paymentQrPayload } from "@ckd/ui/payment-qr.js";
 import { DerivationBranches } from "../src/coins/derivation-branches.js";
 import { DerivationStream } from "../src/coins/derivation-stream.js";
 import {
@@ -334,6 +335,14 @@ describe("stablecoin results", () => {
       expect(addressOf(result).value).toMatch(/^inj1/u);
       expect(result.notices[0]).toContain("chain ID 1776");
       expect(result.notices[0]).toContain("needs its 0x EVM address");
+      // Both forms are payment addresses, so each has a QR code of the address alone: Injective's
+      // wallets share no payment URI (AUD-044-UI003).
+      const payloads = (fields: readonly ResultField[] | undefined) =>
+        (fields ?? []).flatMap((field) => paymentQrPayload(field) ?? []);
+      const [inj, evm] = [result.rows[0]!.basic[0]!.value, result.rows[0]!.basic[1]!.value];
+      expect(payloads(result.rows[0]?.basic)).toEqual([inj, evm]);
+      expect(payloads(plain.rows[0]?.basic)).toEqual([inj]);
+      expect(payloads(plain.rows[0]?.advanced)).toEqual([evm]);
     } finally {
       if (!(plain instanceof Promise)) clearDerivationResult(plain);
       clearDerivationResult(result);

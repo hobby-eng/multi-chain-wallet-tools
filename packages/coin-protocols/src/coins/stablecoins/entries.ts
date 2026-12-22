@@ -51,9 +51,8 @@ function tokenNote(symbol: string, network: StablecoinNetwork, hostName: string)
 }
 
 /**
- * Moves the account's 0x form from Advanced to Basic mode, right after its address. The field keeps
- * its key, which the host's field roles name as an address, so the token's entry searches and
- * exports it as the host does.
+ * Moves the account's 0x form from Advanced to Basic mode, right after its address. It stays the
+ * payment address that the host made it, so the token's entry searches, exports and draws it so.
  */
 function showEvmAddress(basic: ResultField[], advanced: ResultField[]): void {
   const at = advanced.findIndex(({ key }) => key === EVM_ADDRESS_FIELD);

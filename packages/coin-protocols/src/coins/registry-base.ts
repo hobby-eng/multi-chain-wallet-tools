@@ -225,8 +225,8 @@ export function hexAddressesEqual(derived: string, expected: string): boolean {
 }
 
 /**
- * The key of the field that shows the 0x form of an account coin with an EVM side (Injective)
- * beside its own address: the same account, which a sender on the EVM side pays.
+ * The key of the payment address field that shows the 0x form of an account coin with an EVM side
+ * (Injective) beside its own address: the same account, which a sender on the EVM side pays.
  */
 export const EVM_ADDRESS_FIELD = "evmAddress";
 
