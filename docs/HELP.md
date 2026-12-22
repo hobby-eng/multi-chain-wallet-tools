@@ -1024,7 +1024,7 @@ Encode can add 3 or 6 repair words to English words, word numbers or Unicode cod
 
 ###### Also show the masked phrase after Seedshift as English words
 
-Off by default, for Seedshift. Ticked, Create record, Split and Embroidery also show the masked phrase as English words, the valid phrase of a decoy wallet, which still needs the dates. It is never written to a record or share file. Where the codes are English words already, they are not shown twice. Keep the words apart from the dates.
+Off by default, for Seedshift. Ticked, the result also shows the masked phrase as English words, beside one copy, the shares or a pattern alike: the valid phrase of a decoy wallet, which still needs the dates. It is never written to a record or share file. Where the codes are English words already, they are not shown twice. Keep the words apart from the dates.
 
 <a id="deriver-mnemocode-dates"></a>
 
@@ -1118,7 +1118,7 @@ Unticked, the cards show an invented person and company, kept until the phrase c
 
 ###### Cross-stitch pattern (PDF)
 
-Choose **6 · Embroidery** as Encode's Representation: its picture, fabric and size come before the dates, and **Make pattern** takes the place of **Create record**. It hides the phrase, masked with the dates or, with Direct, as it is, in the legend of a cross-stitch pattern made from your picture (PNG, JPEG or WebP, up to 40 MiB and 60 megapixels); the legend does not say which. Choose the fabric (Aida 11, 14, 16 or 18, or linen 28) and the size (a sheet from A6 to A2, or a width), up to 800 stitches high; a flat picture of a few colours cannot hold a phrase. **Split into Shamir shares** makes one pattern per share, 2 to 16. **Make pattern** runs in a worker. The result saves the PDF, the legend line as text and as a QR code image (`cross-stitch-legend.png`, or `share-N-pattern.pdf` and `share-N-qr.png` for each share). See [Embroidery](https://github.com/hobby-eng/mnemocode#embroidery).
+Choose **6 · Embroidery** as Encode's Representation: its picture, fabric and size come before the dates, and **Encode** makes a pattern in place of the codes. It hides the phrase, masked with the dates or, with Direct, as it is, in the legend of a cross-stitch pattern made from your picture (PNG, JPEG or WebP, up to 40 MiB and 60 megapixels); the legend does not say which. Choose the fabric (Aida 11, 14, 16 or 18, or linen 28) and the size (a sheet from A6 to A2, or a width), up to 800 stitches high; a flat picture of a few colours cannot hold a phrase. A share set chosen in **Shamir shares** makes one pattern per share, 2 to 16. The pattern is made in a worker, which **Cancel** stops. The result saves the PDF, the legend line as text and as a QR code image (`cross-stitch-legend.png`, or `share-N-pattern.pdf` and `share-N-qr.png` for each share). See [Embroidery](https://github.com/hobby-eng/mnemocode#embroidery).
 
 <a id="deriver-mnemocode-heirs"></a>
 

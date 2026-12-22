@@ -141,6 +141,22 @@ describe("the documented capabilities", () => {
 
   // AUD-043-DOC003: the help gave Bitcoin, legacy mobile and the Dash multisig tabs a checksummed
   // branch descriptor in a Watch-only export panel, which no result showed and which is now gone.
+  // AUD-044-DOC002: Encode has one button for codes, shares and a pattern alike.
+  it("name MnemoCode Encode's one button, for a cross-stitch pattern and its split too", () => {
+    const page = read("apps/key-derivation/src/index.html");
+    const button = /<button\s+id="mnemocode-create-backup"[^>]*>\s*([^<]+?)\s*<\/button>/u.exec(
+      page,
+    );
+    expect(button?.[1]).toBe("Encode");
+    const pattern = helpByAnchor().get("deriver-mnemocode-stitch")?.text ?? "";
+    expect(pattern).toContain(`**${button?.[1]}** makes`);
+    expect(pattern).toContain("chosen in **Shamir shares** makes one pattern per share");
+    const documents = ["docs/HELP.md", "apps/key-derivation/README.md", "README.md"].map(read);
+    // Codex32's section has a "Create records" button of its own.
+    for (const text of [page, ...documents])
+      expect(text).not.toMatch(/Make pattern|Create record\b/u);
+  });
+
   it("name the Deriver's watch-only exports as the page shows them", () => {
     const help = helpByAnchor();
     const readme = read("apps/key-derivation/README.md");

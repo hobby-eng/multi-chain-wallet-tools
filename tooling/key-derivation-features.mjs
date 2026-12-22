@@ -198,8 +198,8 @@ function notesOfBuild(features) {
   );
   if (!split)
     notes.push([
-      /applies to Create record, Split and Embroidery/u,
-      "applies to Create record and Embroidery",
+      /applies to one copy, shares and Embroidery alike/u,
+      "applies to one copy and Embroidery alike",
     ]);
   return notes;
 }

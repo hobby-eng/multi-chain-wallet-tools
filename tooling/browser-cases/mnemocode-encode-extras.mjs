@@ -25,7 +25,7 @@ const tab = (page, name) =>
   page.locator(`[data-operation-tab][aria-controls="mnemocode-${name}-panel"]`).click();
 
 export class MnemoCodeEncodeExtrasCase {
-  /** Encode's dates field is the last choice, above Create record, at the page's width. */
+  /** Encode's dates field is the last choice, above the Encode button, at the page's width. */
   static async datesLast(context, profile, run, openWithLinkedPhrase) {
     const { page } = await openWithLinkedPhrase(context, profile, run, "mnemocode");
     await tab(page, "create");
@@ -43,7 +43,7 @@ export class MnemoCodeEncodeExtrasCase {
     assert.ok(dates < (await top("#mnemocode-create-backup")));
     assert.equal(run.requests.length, 0);
     run.checks.push(
-      "MnemoCode Encode asks the Seedshift dates last: below the mode, the representation, the repair words and the masked words, above Create record.",
+      "MnemoCode Encode asks the Seedshift dates last: below the mode, the representation, the repair words and the masked words, above the Encode button.",
     );
   }
 

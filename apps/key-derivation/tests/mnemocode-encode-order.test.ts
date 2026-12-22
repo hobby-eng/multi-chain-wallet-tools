@@ -16,7 +16,7 @@ function at(id: string): number {
   return found[0]!.index;
 }
 
-it("asks Encode's Seedshift dates after every other choice and before Create record", () => {
+it("asks Encode's Seedshift dates after every other choice and before the Encode button", () => {
   const dates = at("mnemocode-encode-dates-field");
   for (const before of [
     "mnemocode-encode-mode",

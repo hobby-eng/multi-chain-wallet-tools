@@ -225,13 +225,13 @@ describe("coin- and feature-named page text in selective builds (R65 L-4, R66 L-
       "Protect the phrase first.",
       "The split and the pattern above use these dates too.",
       "Make a new backup from an existing one without typing its seed phrase. First read the old backup and confirm its phrase; then use the same Encode, share and backup-check options as a new backup.",
-      "Off by default; it applies to Create record, Split and Embroidery",
+      "Off by default; it applies to one copy, shares and Embroidery alike",
     ]);
     const cards = ["--coins", "bitcoin", "--features", "derive,mnemocode,mnemocode-cards"];
     expect(recoveryNotes(page("multi-chain", cards)).slice(2)).toEqual([
       "The cards, the pattern and the sheet for heirs above use these dates too.",
       "Make a new backup from an existing one without typing its seed phrase. First read the old backup and confirm its phrase; then use the same Encode, card and backup-check options as a new backup.",
-      "Off by default; it applies to Create record and Embroidery",
+      "Off by default; it applies to one copy and Embroidery alike",
     ]);
     const alone = ["--coins", "bitcoin", "--features", "derive,mnemocode"];
     expect(recoveryNotes(page("multi-chain", alone)).slice(2, 4)).toEqual([
@@ -246,7 +246,7 @@ describe("coin- and feature-named page text in selective builds (R65 L-4, R66 L-
       "Protect the phrase first, for example by putting the container phrase of an MHFE backup here instead of the seed phrase.",
       "The split, the cards, the pattern and the sheet for heirs above use these dates too.",
       "Make a new backup from an existing one without typing its seed phrase. First read the old backup and confirm its phrase; then use the same Encode, share, card and backup-check options as a new backup.",
-      "Off by default; it applies to Create record, Split and Embroidery",
+      "Off by default; it applies to one copy, shares and Embroidery alike",
     ]);
   });
 });

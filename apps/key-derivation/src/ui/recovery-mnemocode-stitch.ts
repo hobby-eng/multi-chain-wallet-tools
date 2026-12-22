@@ -102,7 +102,7 @@ export class MnemoCodeStitchSection {
       this.#fabric.append(
         new Option(`${fabric.name} · ${stitchFabricNote(fabric)}`, fabric.option),
       );
-    // The picture is used later, by Make pattern, so the chooser names the file chosen.
+    // The picture is used later, by Encode, so the chooser names the file chosen.
     new FileChoice(this.#picture, "Choose a picture: PNG, JPEG or WebP", { showName: true });
     // A pattern shown for other inputs would be mistaken for the current one.
     const fields = [
