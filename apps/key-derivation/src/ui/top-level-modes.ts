@@ -2,7 +2,13 @@ import { installArrowKeys, markTab } from "@ckd/ui/tabs.js";
 
 declare const __CKD_HAS_RECOVERY__: boolean;
 
-export function installTopLevelModes(): Readonly<{ setMode(mode: "derive" | "recovery"): void }> {
+/**
+ * The page's two modes, Generate & Derive first; `recoveryShown` runs each time Recover & Back Up
+ * opens, once its panels are in view.
+ */
+export function installTopLevelModes(
+  recoveryShown?: () => void,
+): Readonly<{ setMode(mode: "derive" | "recovery"): void }> {
   const deriveTab = document.querySelector<HTMLButtonElement>("#derive-generate-mode");
   const recoveryTab = document.querySelector<HTMLButtonElement>("#recovery-backup-mode");
   const derivePanels = [...document.querySelectorAll<HTMLElement>(".derive-only")];
@@ -21,6 +27,7 @@ export function installTopLevelModes(): Readonly<{ setMode(mode: "derive" | "rec
     for (const element of derivePanels) element.style.display = recovery ? "none" : "";
     for (const element of recoveryPanels) element.hidden = !recovery;
     document.body.dataset.walletMode = mode;
+    if (recovery) recoveryShown?.();
   };
   setMode("derive");
   deriveTab.addEventListener("click", () => setMode("derive"));

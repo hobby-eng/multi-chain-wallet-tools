@@ -7,6 +7,7 @@ import { installRecoveryWorkspace } from "../src/ui/recovery-workspace.js";
 import { PasswordField } from "../src/ui/recovery-mhfe-fields.js";
 import { fullSelfTestParts } from "../src/ui/full-self-test.js";
 import { RecoveryUiSelfTest } from "../src/ui/recovery-ui-self-test.js";
+import { onPanelShown } from "../src/ui/recovery-panel-shown.js";
 import { PHRASE_ONLY_NOTE } from "../src/ui/recovery-feature.js";
 import { keyDown, settlePromises } from "./fake-recovery-page.js";
 import { installControllerFixture } from "./fake-deriver-controller.js";
@@ -256,5 +257,30 @@ describe("AUD-028-UI001 actual workspace keyboard tabs", () => {
     );
     expect(tabs.every((tab) => tab.tabIndex === -1)).toBe(true);
     expect(harness.panels.every((panel) => panel.hidden)).toBe(true);
+  });
+});
+
+// A panel is told each time it comes into view, so that MHFE starts its checks as the first or the
+// only tab too (AUD-044-UI002); nothing is told while the workspace is hidden.
+describe("a recovery panel coming into view", () => {
+  it("is told on the workspace's opening for the selected tab, and on each click or arrow key", () => {
+    const harness = workspaceHarness();
+    const { page } = harness;
+    const shown: number[] = [];
+    harness.panels.forEach((panel, index) =>
+      onPanelShown(panel as unknown as HTMLElement, () => shown.push(index)),
+    );
+    expect(shown).toEqual([]);
+    harness.workspace.shown();
+    harness.workspace.shown();
+    expect(shown).toEqual([0, 0]);
+    page.require("workspace-tab-1").click();
+    keyDown(page.require("workspace-tab-1"), "ArrowRight");
+    expect(shown).toEqual([0, 0, 1, 2]);
+    harness.workspace.shown();
+    expect(shown).toEqual([0, 0, 1, 2, 2]);
+    page.require("workspace-tab-0").disabled = true;
+    page.require("workspace-tab-0").dispatchEvent(new Event("click"));
+    expect(shown).toHaveLength(5);
   });
 });

@@ -57,7 +57,10 @@ function page(resultsHidden: boolean) {
       return [];
     },
   });
-  return { modes: installTopLevelModes(), deriveTab, form, results, recovery, body };
+  /** What of the recovery workspace was in view each time the page said that it opened. */
+  const opened: boolean[] = [];
+  const modes = installTopLevelModes(() => opened.push(recovery.shown));
+  return { modes, deriveTab, recoveryTab, form, results, recovery, body, opened };
 }
 
 describe("top-level Key Derivation modes", () => {
@@ -88,6 +91,16 @@ describe("top-level Key Derivation modes", () => {
     modes.setMode("derive");
     expect([results.hidden, results.style.display, results.shown]).toEqual([false, "", true]);
     expect(recovery.shown).toBe(false);
+  });
+
+  it("says each time that Recover & Back Up opens, by its tab or by a page action, once it is in view (AUD-044-UI002)", () => {
+    const { modes, deriveTab, recoveryTab, opened } = page(true);
+    expect(opened).toEqual([]);
+    recoveryTab.click();
+    deriveTab.click();
+    expect(opened).toEqual([true]);
+    modes.setMode("recovery");
+    expect(opened).toEqual([true, true]);
   });
 
   it("leaves results cleared in Recover & Back Up hidden in Generate & Derive (R68 M-1)", () => {

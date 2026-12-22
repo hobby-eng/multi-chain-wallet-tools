@@ -202,6 +202,29 @@ const variants = [
     },
   },
   {
+    // MHFE as the only recovery tab starts as the workspace opens, without a click on its tab
+    // (AUD-044-UI002).
+    id: "deriver-mhfe-alone",
+    script: "apps/key-derivation/scripts/build-key-derivation-html.mjs",
+    args: ["--coins", "bitcoin", "--features", "derive,mhfe"],
+    selfTest: "#crypto-self-test-status.passed",
+    fingerprint: "#build-fingerprint",
+    inspect: async (page) => {
+      const choices = page.locator("#mhfe-repair-count option");
+      assert.match((await choices.allTextContents()).join(), /^Loading MHFE repair choices/u);
+      await page.locator("#recovery-backup-mode").click();
+      await page.locator("#mhfe-panel").waitFor({ state: "visible" });
+      await page.waitForFunction(
+        () => document.querySelectorAll("#mhfe-repair-count option").length === 5,
+      );
+      assert.equal(await page.locator("#mhfe-panel").evaluate((panel) => panel.inert), false);
+      const ready = await choices.allTextContents();
+      await page.locator("#derive-generate-mode").click();
+      await page.locator("#recovery-backup-mode").click();
+      assert.deepEqual(await choices.allTextContents(), ready, "a second opening changes nothing");
+    },
+  },
+  {
     // Ethereum alone embeds no WebAssembly: the Deriver's policy then refuses to compile any.
     id: "deriver-without-webassembly",
     script: "apps/key-derivation/scripts/build-key-derivation-html.mjs",

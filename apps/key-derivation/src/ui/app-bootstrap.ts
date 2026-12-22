@@ -51,7 +51,7 @@ export function startKeyDerivationApp(
   new ThemeSwitch().install(document);
   // Clear all in the top bar and each tab's Clear.
   ClearButtons.install(document);
-  const modes = installTopLevelModes();
+  const modes = installTopLevelModes(() => recovery.shown());
   const handoff = new RecoveryDeriverHandoff(document, () => modes.setMode("derive"));
   // The seeds other than BIP39's that the build's variants read (Cardano's), for the Matcher too.
   const { phraseSeedReaders }: { phraseSeedReaders?: PhraseSeedReaders } = derivationFeatures;
@@ -70,6 +70,7 @@ export function startKeyDerivationApp(
           throw new Error("Recover & Back Up is not included in this build.");
         },
         offerSource() {},
+        shown() {},
         setCryptoEnabled() {},
         jobs: undefined,
       };

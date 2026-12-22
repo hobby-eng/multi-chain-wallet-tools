@@ -7,6 +7,7 @@ import type { RecoverySourceReceiver } from "./recovery-source-link.js";
 import { selectedRecoveryFeatures } from "./recovery-feature-selection.js";
 import { RecoveryJobGate, bindJobGate } from "./recovery-job-gate.js";
 import { LinkedSources } from "./recovery-linked-sources.js";
+import { announceShownPanels } from "./recovery-panel-shown.js";
 import { openTabsAtStart } from "./recovery-tab-start.js";
 import { installTabs } from "@ckd/ui/tabs.js";
 import { required, type RecoveryFeatureContext } from "./recovery-workspace-shared.js";
@@ -28,6 +29,8 @@ type RecoveryWorkspaceOptions = Pick<
 /** What the page uses of Recover & Back Up: its linked sources and its one-heavy-job gate. */
 export interface RecoveryWorkspace extends RecoverySourceReceiver {
   readonly jobs: HeavyJobs;
+  /** The page opened the workspace: the panel of the selected tab comes into view. */
+  shown(): void;
   onSelfTestFailure(listener: (cause: unknown) => void): void;
 }
 
@@ -42,6 +45,9 @@ export function installRecoveryWorkspace(options: RecoveryWorkspaceOptions): Rec
     required<HTMLElement>("#recovery-busy"),
   );
   installTabs(document, "[data-recovery-tab]", "[data-recovery-panel]");
+  const shown = announceShownPanels([
+    ...document.querySelectorAll<HTMLButtonElement>("[data-recovery-tab]"),
+  ]);
   openTabsAtStart(required<HTMLElement>("#recovery-workspace"), "[data-recovery-tab]");
   for (const method of document.querySelectorAll<HTMLElement>(".backup-method")) {
     installTabs(method, "[data-operation-tab]", "[data-operation-panel]");
@@ -83,6 +89,7 @@ export function installRecoveryWorkspace(options: RecoveryWorkspaceOptions): Rec
       jobs.setReady(enabled);
     },
     jobs,
+    shown,
     onSelfTestFailure: (listener) => failureListeners.push(listener),
   };
 }

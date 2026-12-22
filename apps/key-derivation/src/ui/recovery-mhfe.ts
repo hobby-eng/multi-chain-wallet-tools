@@ -16,6 +16,7 @@ import { MhfeSelfTestTab } from "./recovery-mhfe-self-test.js";
 import { timeRange } from "./recovery-mhfe-status.js";
 import { MhfeWalletsTab } from "./recovery-mhfe-wallets.js";
 import { installMhfeWordHints } from "./recovery-mhfe-word-hints.js";
+import { onPanelShown } from "./recovery-panel-shown.js";
 import {
   installMnemonicSourceDiagnostic,
   installSecretToggle,
@@ -57,18 +58,16 @@ function renderSpeedNotice(engine: MhfeEngine): void {
 
 function installMhfe(context: RecoveryFeatureContext): void {
   const engine = new MhfeEngine();
-  new MhfePanelParameters(required<HTMLElement>("#mhfe-panel"), engine);
+  const panel = required<HTMLElement>("#mhfe-panel");
+  new MhfePanelParameters(panel, engine);
   renderSpeedNotice(engine);
-  // MHFE checks its classes when its panel is first opened, before any of its fields opens.
+  // MHFE checks its classes when its panel first comes into view, before any of its fields opens.
   const panelCheck = new MhfePanelCheck(
     engine,
-    required<HTMLElement>("#mhfe-panel"),
+    panel,
     required<HTMLElement>("#mhfe-self-check-status"),
   );
-  required<HTMLButtonElement>('[data-recovery-tab][aria-controls="mhfe-panel"]').addEventListener(
-    "click",
-    () => void panelCheck.ensure(),
-  );
+  onPanelShown(panel, () => void panelCheck.ensure());
   installSecretToggle("#toggle-mhfe-source", "#mhfe-source", {
     subject: "recovery phrase",
     short: true,
@@ -83,7 +82,7 @@ function installMhfe(context: RecoveryFeatureContext): void {
   new MhfePasswordTab(context, engine);
   new MhfeSelfTestTab(context, engine);
   // Hints below every field of words, as mhfe gives them where it reads typed words.
-  installMhfeWordHints(engine, required<HTMLElement>("#mhfe-panel"));
+  installMhfeWordHints(engine, panel);
 }
 
 export const recoveryFeature: RecoveryFeature = {
