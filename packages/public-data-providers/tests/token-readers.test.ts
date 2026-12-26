@@ -477,6 +477,33 @@ describe("refused answers", () => {
     expect(found.transactionCount).toBe(103);
   });
 
+  // AUD-048-UI007: a movement is a transfer, however many of them one transaction makes.
+  it("counts the transfers, not their transactions, in the note of a history cut at its page limit", async () => {
+    const { history, recording } = await read("usdt-avalanche");
+    const page = recording.exchanges[2]?.response.body as {
+      result: { value: string; hash: string }[];
+    };
+    for (const each of [1, 2]) {
+      let next = 0;
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => {
+          const result = Array.from({ length: 100 }, () => {
+            const number = next++;
+            const hash = `0x${Math.floor(number / each)
+              .toString(16)
+              .padStart(64, "0")}`;
+            return { ...page.result[0], value: String(number + 1), hash };
+          });
+          return new Response(JSON.stringify({ ...page, result }));
+        }),
+      );
+      const found = await unpaced(history);
+      expect(found.status).toBe("partial");
+      expect(found.note).toContain("past the limit of 20 pages after 2000 transfers.");
+    }
+  });
+
   // AUD-036-FUN003: a transfer on two overlapping pages is one transfer, never counted twice.
   it("fails a Routescan history whose next page repeats a transfer", async () => {
     const { history, recording } = await read("usdt-avalanche");

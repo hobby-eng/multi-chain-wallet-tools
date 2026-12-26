@@ -89,9 +89,9 @@ export class TransferTotals {
     this.#fail = fail;
   }
 
-  /** How many transfers were added. */
+  /** How many transfers were added, several of one transaction each on its own. */
   get count(): number {
-    return this.#transactions.size;
+    return this.#events.size;
   }
 
   /** Adds `transfer`; a transfer whose event was added already fails the history. */
