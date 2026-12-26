@@ -635,6 +635,7 @@ describe("Activity Viewer controller with a mixed batch", () => {
       network: "testnet" as const,
       inputKind: "dpns-name" as const,
       inputLabel: "DPNS name",
+      lookupValue: "alice.dash",
       publicKeyHashHex: null,
       resolvedDpnsName: "alice.dash",
       resolvedDpnsDocumentId: null,

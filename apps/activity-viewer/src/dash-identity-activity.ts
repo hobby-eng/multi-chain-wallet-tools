@@ -1,6 +1,7 @@
 import type { PlatformIdentityHistoryResult } from "@ckd/dash-network/platform-identity-history.js";
 import type { ViewerNetwork } from "@ckd/dash-network/types.js";
 import type { ViewerSingleExportState } from "./export.js";
+import { noIdentityText } from "./identity-lookup-text.js";
 import type { ActivityViewerView } from "./view.js";
 
 interface DashIdentityActivityOptions {
@@ -37,7 +38,7 @@ export async function runDashIdentityActivity(
   options.view.setRequestCount(snapshot.requests);
   options.view.setStatus(
     snapshot.identities.length === 0
-      ? "Identity lookup proof verified. No matching Identity was found."
+      ? noIdentityText(snapshot)
       : `Verified ${snapshot.identities.length.toLocaleString()} Identity result(s). Loading synchronized indexed activity…`,
   );
   const histories: PlatformIdentityHistoryResult[] = [];
@@ -81,18 +82,22 @@ export async function runDashIdentityActivity(
   options.view.setDiagnosticSource(
     histories.some(({ history }) => history !== null)
       ? "Proof DAPI + Dash Platform Explorer"
-      : "Dash Platform DAPI proof",
+      : snapshot.proofs.length === 0
+        ? "Dash Platform DAPI"
+        : "Dash Platform DAPI proof",
   );
   options.view.setDiagnosticProof(
-    explorerHeights.length === 0
-      ? `DAPI ${highestProof}`
-      : `DAPI ${highestProof} · Explorer ${Math.max(...explorerHeights).toLocaleString()}`,
+    snapshot.proofs.length === 0
+      ? "No proof read"
+      : explorerHeights.length === 0
+        ? `DAPI ${highestProof}`
+        : `DAPI ${highestProof} · Explorer ${Math.max(...explorerHeights).toLocaleString()}`,
   );
   options.view.setDiagnosticRemoteTime(snapshot.proofs.at(-1)?.responseTimeMs ?? null);
   const historyFailures = histories.filter(({ error }) => error !== null).length;
   options.view.setStatus(
     snapshot.identities.length === 0
-      ? "Proof-verified lookup complete. No matching registered Identity exists."
+      ? `Lookup complete. ${noIdentityText(snapshot)}`
       : `Loaded ${snapshot.identities.length.toLocaleString()} proof-verified Identity result(s)${historyFailures === 0 ? " with synchronized indexed activity" : `; indexed history failed for ${historyFailures.toLocaleString()}`}.`,
   );
   options.view.finishDiagnostics(

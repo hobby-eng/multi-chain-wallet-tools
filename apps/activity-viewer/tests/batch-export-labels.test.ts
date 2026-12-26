@@ -71,6 +71,7 @@ const identity: ViewerSingleExportState = {
     network: "mainnet",
     inputKind: "dpns-name",
     inputLabel: "DPNS name",
+    lookupValue: "alice.dash",
     publicKeyHashHex: null,
     resolvedDpnsName: "alice.dash",
     resolvedDpnsDocumentId: null,

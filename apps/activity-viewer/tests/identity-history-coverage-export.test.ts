@@ -43,6 +43,7 @@ async function identityState(
       network: "mainnet",
       inputKind: "identity-id",
       inputLabel: "Base58 Identity ID",
+      lookupValue: fixture.identifier,
       publicKeyHashHex: null,
       resolvedDpnsName: null,
       resolvedDpnsDocumentId: null,

@@ -8,7 +8,11 @@ import { EvoSDK, StateTransition, type Identity, type IdentityPublicKey } from "
 import { hexToBytes, wipe } from "@ckd/core/crypto.js";
 import { ProviderHttpError, type FetchLike } from "./provider-http.js";
 import type { ViewerNetwork } from "./types.js";
-import type { IdentityLookupKind, NormalizedIdentityLookup } from "./identity-lookup-input.js";
+import {
+  identityLookupValue,
+  type IdentityLookupKind,
+  type NormalizedIdentityLookup,
+} from "./identity-lookup-input.js";
 import { defined } from "@ckd/core/defined.js";
 
 const MAX_NON_UNIQUE_IDENTITIES = 100;
@@ -66,14 +70,19 @@ export interface PlatformIdentitySnapshot {
 
 /**
  * One Identity lookup: what was typed, what it resolved to, the identities found (none, one, or
- * several for a public key hash that is not unique) and the metadata of every proof read.
+ * several for a public key hash that is not unique) and the metadata of every proof read. A DPNS
+ * name is resolved when DAPI names an Identity ID for it, and confirmed only by an Identity found
+ * there: a lookup whose Identity does not prove the name fails.
  */
 export interface PlatformIdentityLookupSnapshot {
   kind: "identity";
   network: ViewerNetwork;
   inputKind: IdentityLookupKind;
   inputLabel: string;
+  /** The validated public value looked up, found or not (identityLookupValue). */
+  lookupValue: string;
   publicKeyHashHex: string | null;
+  /** The looked-up DPNS name when it resolved to an Identity ID; null for a name that did not. */
   resolvedDpnsName: string | null;
   resolvedDpnsDocumentId: string | null;
   resolvedRegistrationTransactionHash: string | null;
@@ -420,8 +429,8 @@ export class DashPlatformIdentitySource {
       if (identity !== null) identities = [identity];
     } else if (input.kind === "dpns-name") {
       const resolved = await this.#resolveDpns(defined(input.dpnsName));
-      resolvedDpnsName = defined(input.dpnsName);
       if (resolved !== null) {
+        resolvedDpnsName = defined(input.dpnsName);
         const identity = await this.#identityById(resolved, undefined, proofs);
         if (identity !== null) identities = [identity];
       }
@@ -442,6 +451,7 @@ export class DashPlatformIdentitySource {
       network: this.#network,
       inputKind: input.kind,
       inputLabel: input.label,
+      lookupValue: identityLookupValue(input),
       publicKeyHashHex: input.publicKeyHashHex ?? null,
       resolvedDpnsName,
       resolvedDpnsDocumentId,

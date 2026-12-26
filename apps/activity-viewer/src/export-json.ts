@@ -31,6 +31,7 @@ function identityJsonData(state: Extract<ViewerSingleExportState, { mode: "ident
     query: {
       kind: snapshot.inputKind,
       label: snapshot.inputLabel,
+      value: snapshot.lookupValue,
       publicKeyHashHex: snapshot.publicKeyHashHex,
       resolvedDpnsName: snapshot.resolvedDpnsName,
       resolvedDpnsDocumentId: snapshot.resolvedDpnsDocumentId,

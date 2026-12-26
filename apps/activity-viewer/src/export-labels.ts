@@ -11,14 +11,14 @@ import {
 
 /**
  * The label an export names a lookup's query by: the address, the prefixed hash or the Identity
- * lookup it read, in full; an Orchard lookup by its key's capability alone.
+ * lookup's validated public value, in full and found or not; an Orchard lookup by its key's
+ * capability alone.
  */
 export function exportQueryLabel(state: ViewerSingleExportState): string {
   if (state.mode === "core" || state.mode === "platform") return state.snapshot.address;
   if (isCoreHashState(state))
     return `${CORE_HASH_PREFIXES[state.snapshot.lookup]}:${state.snapshot.hash}`;
-  if (state.mode === "identity")
-    return state.snapshot.resolvedDpnsName ?? state.snapshot.inputLabel;
+  if (state.mode === "identity") return state.snapshot.lookupValue;
   return `${state.snapshot.keyKind} viewing key`;
 }
 

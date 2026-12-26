@@ -10,6 +10,7 @@ import type { CoreAddressSnapshot } from "@ckd/dash-network/public-address.js";
 import type { ActivitySnapshot } from "@ckd/dash-network/types.js";
 import { formatDate, type createActivityRenderers } from "./activity-renderers.js";
 import { CoreActivityState } from "./core-activity-state.js";
+import { dpnsOutcomeText, noIdentityText } from "./identity-lookup-text.js";
 
 /** The page elements and renderers that present a lookup's result. */
 export interface ActivityResultsViewOptions {
@@ -225,7 +226,11 @@ export function createActivityResultsView(options: ActivityResultsViewOptions) {
         stat("Registered keys", allKeys.length.toLocaleString(), "⌁"),
         stat("Matched keys", matchedKeys.toLocaleString(), "✓"),
         stat("Verified DPNS names", verifiedNames.toLocaleString(), "@"),
-        stat("Highest proof height", proofHeight.toLocaleString(), "↥"),
+        stat(
+          "Highest proof height",
+          snapshot.proofs.length === 0 ? "None read" : proofHeight.toLocaleString(),
+          "↥",
+        ),
       );
       const historyWarnings = histories.flatMap(({ history }) => history?.historyWarnings ?? []);
       const failedHistories = histories.filter(({ error }) => error !== null);
@@ -249,19 +254,14 @@ export function createActivityResultsView(options: ActivityResultsViewOptions) {
         snapshot.publicKeyHashHex === null
           ? ""
           : ` Lookup registered-public-key HASH160 ${snapshot.publicKeyHashHex}.`;
-      const nameText =
-        snapshot.resolvedDpnsName === null
-          ? ""
-          : snapshot.resolvedDpnsDocumentId === null
-            ? ` DPNS ${snapshot.resolvedDpnsName} resolved and reverse-confirmed by proof.`
-            : ` DPNS ${snapshot.resolvedDpnsName} resolved with proof document ${snapshot.resolvedDpnsDocumentId}.`;
+      const nameText = dpnsOutcomeText(snapshot);
       const transactionText =
         snapshot.resolvedRegistrationTransactionHash === null
           ? ""
           : ` Registration transition ${snapshot.resolvedRegistrationTransactionHash} was decoded locally and its Identity owner was proof-verified.`;
       completeness.textContent =
         snapshot.identities.length === 0
-          ? `No matching registered Identity was present in the proof-verified state.${hashText}${nameText}${transactionText}`
+          ? `${noIdentityText(snapshot)}${hashText}${nameText}${transactionText}`
           : failedHistories.length > 0
             ? `DAPI verified ${snapshot.identities.length.toLocaleString()} Identity result(s). Indexed history failed for ${failedHistories.length.toLocaleString()} result(s); proof-verified state remains authoritative.${hashText}${nameText}${transactionText}`
             : disagreements.length > 0

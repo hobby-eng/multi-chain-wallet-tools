@@ -29,7 +29,7 @@ export function activityBatchResultLabel(
     return `${number} · ORCHARD · ${state.snapshot.keyKind.toUpperCase()} viewing key`;
   if (state.mode === "identity") {
     const identity = state.snapshot.identities[0];
-    const label = identity?.dpnsNames[0] ?? identity?.identifier ?? `No match · line ${input.line}`;
+    const label = identity?.dpnsNames[0] ?? identity?.identifier ?? "No match";
     return `${number} · IDENTITY · ${compactActivityLabel(label)}`;
   }
   if (isCoreHashState(state))

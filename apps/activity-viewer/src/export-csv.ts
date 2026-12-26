@@ -235,7 +235,8 @@ function identityRows(
       resourceName: state.snapshot.resolvedDpnsName,
       recordType: "query",
       recordId: state.snapshot.inputKind,
-      source: "Dash Platform DAPI proof",
+      source:
+        state.snapshot.proofs.length === 0 ? "Dash Platform DAPI" : "Dash Platform DAPI proof",
       status: state.snapshot.identities.length === 0 ? "not_found" : "verified",
       type: state.snapshot.inputKind,
       metadata: metadata([

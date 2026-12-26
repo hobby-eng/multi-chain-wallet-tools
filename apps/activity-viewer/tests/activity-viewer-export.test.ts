@@ -138,6 +138,7 @@ describe("viewer exports", () => {
         network: "mainnet",
         inputKind: "public-key-hash",
         inputLabel: "Public-key HASH160",
+        lookupValue: "ab".repeat(20),
         publicKeyHashHex: "ab".repeat(20),
         resolvedDpnsName: null,
         resolvedDpnsDocumentId: null,
@@ -474,7 +475,8 @@ describe("viewer exports", () => {
         kind: "identity",
         network: "mainnet",
         inputKind: "dpns-name",
-        inputLabel: "alice.dash",
+        inputLabel: "DPNS name",
+        lookupValue: "alice.dash",
         publicKeyHashHex: null,
         resolvedDpnsName: "alice.dash",
         resolvedDpnsDocumentId: null,
@@ -627,6 +629,7 @@ it("keeps created-token supply out of DASH amounts in CSV and XLSX, preserving J
     snapshot: {
       inputKind: "identifier",
       inputLabel: "id",
+      lookupValue: "id",
       proofs: [],
       identities: [
         {

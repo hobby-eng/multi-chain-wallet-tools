@@ -189,18 +189,19 @@ describe("Platform Identity proof values (AUD-036-FUN002)", () => {
 });
 
 describe("Platform Identity lookups by DPNS name and registration transition", () => {
-  it("resolves a DPNS name and reverse-confirms it with proof-verified usernames", async () => {
-    const identifier = base58.encode(Uint8Array.from({ length: 32 }, (_, index) => index + 1));
-    const metadata = () => ({
-      height: 8n,
-      coreChainLockedHeight: 50,
-      protocolVersion: 13,
-      timeMs: 2n,
-      free: vi.fn(),
-    });
+  const identifier = base58.encode(Uint8Array.from({ length: 32 }, (_, index) => index + 1));
+
+  /** A source whose DAPI resolves any name to `resolved`, where it finds an Identity of `names`. */
+  async function dpnsSource(resolved: string | undefined, names: readonly string[] | null) {
     const proof = <T>(data: T) => ({
       data,
-      metadata: metadata(),
+      metadata: {
+        height: 8n,
+        coreChainLockedHeight: 50,
+        protocolVersion: 13,
+        timeMs: 2n,
+        free: vi.fn(),
+      },
       free: vi.fn(),
     });
     const fakeIdentity = {
@@ -219,20 +220,25 @@ describe("Platform Identity lookups by DPNS name and registration transition", (
     const fakeSdk = {
       connect: vi.fn(async () => undefined),
       identities: {
-        fetchWithProof: vi.fn(async () => proof(fakeIdentity)),
+        fetchWithProof: vi.fn(async () => proof(names === null ? undefined : fakeIdentity)),
         nonceWithProof: vi.fn(async () => proof((1n << 40n) + 4n)),
       },
       dpns: {
-        resolveName: vi.fn(async () => identifier),
-        usernamesWithProof: vi.fn(async () => proof(["alice.dash"])),
+        resolveName: vi.fn(async () => resolved),
+        usernamesWithProof: vi.fn(async () => proof(names)),
       },
     } as unknown as EvoSDK;
     const source = new DashPlatformIdentitySource("mainnet", () => fakeSdk);
-
     await source.connect();
+    return { source, fakeSdk };
+  }
+
+  it("resolves a DPNS name and reverse-confirms it with proof-verified usernames", async () => {
+    const { source, fakeSdk } = await dpnsSource(identifier, ["alice.dash"]);
     const result = await source.query(normalizeIdentityLookupInput("Alice"));
 
     expect(result).toMatchObject({
+      lookupValue: "alice.dash",
       resolvedDpnsName: "alice.dash",
       resolvedDpnsDocumentId: null,
       requests: 4,
@@ -240,6 +246,27 @@ describe("Platform Identity lookups by DPNS name and registration transition", (
     });
     expect(fakeSdk.dpns.resolveName).toHaveBeenCalledWith("alice.dash");
     expect(result.proofs).toHaveLength(3);
+  });
+
+  // AUD-048-FUN006: a name counts as resolved only when DAPI names an Identity ID for it.
+  it("keeps an unresolved name, a resolved one without an Identity and an unconfirmed one apart", async () => {
+    const lookup = normalizeIdentityLookupInput("Alice");
+    const unresolved = await (await dpnsSource(undefined, null)).source.query(lookup);
+    expect(unresolved).toMatchObject({
+      lookupValue: "alice.dash",
+      resolvedDpnsName: null,
+      identities: [],
+      proofs: [],
+    });
+    const absent = await (await dpnsSource(identifier, null)).source.query(lookup);
+    expect(absent).toMatchObject({
+      lookupValue: "alice.dash",
+      resolvedDpnsName: "alice.dash",
+      identities: [],
+    });
+    expect(absent.proofs).toHaveLength(1);
+    const { source } = await dpnsSource(identifier, ["bob.dash"]);
+    await expect(source.query(lookup)).rejects.toThrow();
   });
 
   it("resolves a verified registration transition owner before loading Identity proofs", async () => {

@@ -163,8 +163,7 @@ function summaryRow(item: WorkbookItem, recordCount: number): CsvValue[] {
     );
     const resource =
       identities.map((identity) => identity.dpnsNames[0] ?? identity.identifier).join("; ") ||
-      state.snapshot.resolvedDpnsName ||
-      state.snapshot.inputLabel;
+      state.snapshot.lookupValue;
     const balance = identities.reduce((total, identity) => total + identity.balanceCredits, 0n);
     const status = identities.length === 0 ? "not_found" : "verified";
     return [

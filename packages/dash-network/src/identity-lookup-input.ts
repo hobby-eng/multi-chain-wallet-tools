@@ -64,6 +64,23 @@ export interface NormalizedIdentityLookup {
 }
 
 /**
+ * The canonical public value `lookup` names, by which its result is told from another's: a DPNS
+ * name, an Identity ID in Base58 however it was typed, `tx:` and a registration transition's hash,
+ * or a public key's HASH160 in hex.
+ */
+export function identityLookupValue(lookup: NormalizedIdentityLookup): string {
+  const { dpnsName, identityId, registrationTransactionHash, publicKeyHashHex } = lookup;
+  const value =
+    dpnsName ??
+    identityId ??
+    (registrationTransactionHash === undefined
+      ? publicKeyHashHex
+      : `tx:${registrationTransactionHash}`);
+  if (value === undefined) throw new Error("The Identity lookup names no public value.");
+  return value;
+}
+
+/**
  * Reads `value` as an Identity lookup. Refuses private material, a bare 64- or 96-hex value and any
  * other bare value of KEY_PART_HEX_DIGITS hex digits or more as PrivateMaterialError, and any other
  * form with a message that does not repeat the value.
