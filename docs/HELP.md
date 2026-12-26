@@ -2379,7 +2379,7 @@ How many indexes are checked at least, 100 by default; a used address near the e
 
 ### Discovery map
 
-One result per scanned phrase or key, in tabs by source and coin, each opening with **Wallet-wide located balances**. Dash results have tabs for **Dash Core · L1**, **Platform addresses**, **Platform identities** and **Orchard pool**, each showing "N funded" and any warning. An empty result covers only what was scanned, so read every incomplete check before concluding anything.
+One tab per coin, and in it one card per scanned phrase or key, each opening with **Wallet-wide located balances**. Dash results have tabs for **Dash Core · L1**, **Platform addresses**, **Platform identities** and **Orchard pool**, each showing "N funded" and any warning. An empty result covers only what was scanned, so read every incomplete check before concluding anything.
 
 <a id="scanner-result-sections"></a>
 
@@ -2451,7 +2451,7 @@ The first account number `a`, default 0, at the hardened account level of standa
 
 #### Show input (Scanner)
 
-The phrase, passphrase and key fields are masked against passers-by and screen recordings. **Show input** reveals the text and **Hide input** masks it again; the values do not change.
+The phrase and passphrase fields are masked against passers-by and screen recordings. **Show input** reveals the text and **Hide input** masks it again; the values do not change. The **Public key or batch** field is never masked and has no such button: an extended public key or a viewing key pasted there shows the wallet's addresses or notes to anyone who can read the screen.
 
 <a id="scanner-clear-input-on-start"></a>
 

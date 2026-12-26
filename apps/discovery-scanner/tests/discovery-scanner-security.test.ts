@@ -9,6 +9,7 @@ import { MultiChainRecoveryNetworkService } from "../src/network-service-multich
 import { describeUnknownError } from "@ckd/core/error-handling.js";
 import { SecretEgressGuard } from "@ckd/secret-boundary/secret-guard.js";
 import type { RecoveryWalletResult } from "../src/types.js";
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 afterEach(restoreTimersAndGlobals);
 
@@ -386,6 +387,22 @@ describe("recovery report export", () => {
     expect(csv.text).toContain('"0.3"');
     expect(csv.text).not.toContain('"0.3 DASH"');
     expect(csv.text).toContain('"20","received","0.3","Spent"');
+  });
+
+  it("has every balance column that the README names (AUD-047-DOC002)", () => {
+    const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+    const documented = new Set(
+      [...readme.matchAll(/`(balance_[a-z_]+)`/gu)].map(([, column]) => column),
+    );
+    const [header = ""] = createRecoveryExport([result], "csv").text.split("\r\n");
+    const columns = header
+      .replaceAll('"', "")
+      .replace(/^\uFEFF/u, "")
+      .split(",");
+    expect([...documented]).toEqual(
+      expect.arrayContaining(["balance_atomic", "balance_display", "balance_decimals"]),
+    );
+    for (const column of documented) expect(columns).toContain(column);
   });
 
   it("applies the session secret tripwire to the finished export text", () => {
