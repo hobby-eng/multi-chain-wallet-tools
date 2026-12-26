@@ -302,6 +302,7 @@ describe("a batch's failed lookups", () => {
     expect(exportedErrors(dependencies)).toEqual([
       {
         id: "query-2",
+        line: 2,
         label: `2 · ${failing}`,
         message: "Synthetic DashScan failure.",
         mode: "core",
@@ -328,16 +329,19 @@ describe("a batch's failed lookups", () => {
     await view.fields.settle();
     // Placeholders that cross the boundary as DPNS names, which the page's fake reads as Core; the
     // boundary refuses the third line, which no type takes.
-    controls.batchInput.value = "xgood.dash\nxbad.dash\n!!!";
+    // A blank and a repeated line count: each label names the line its value was typed on.
+    controls.batchInput.value = "\nxgood.dash\nxgood.dash\nxbad.dash\n\n!!!";
     controls.form.submit();
     await vi.waitFor(() => expect(view.renderBatchResults).toHaveBeenCalled());
     controls.exportJsonButton.click();
     await settle();
     const errors = exportedErrors(dependencies) as Record<string, unknown>[];
     expect(errors).toMatchObject([
-      { id: "query-2", mode: "core", query: "xbad.dash" },
-      { id: "query-3", label: "3 · AUTO · line 3" },
+      { id: "query-2", line: 4, label: "4 · CORE · xbad.dash", mode: "core", query: "xbad.dash" },
+      { id: "query-3", line: 6, label: "6 · AUTO · line 6" },
     ]);
+    const [options] = vi.mocked(view.renderBatchResults).mock.calls.at(-1)!;
+    expect(options.map(({ label }) => label.split(" · ")[0])).toEqual(["2", "4", "6"]);
     expect(errors[1]).not.toHaveProperty("query");
   });
 });

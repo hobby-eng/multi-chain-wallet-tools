@@ -115,21 +115,33 @@ describe("the labels of a batch's exports", () => {
     const states = [coinbase, masternode, platform, identity, orchard("full"), orchard("incoming")];
     const items = states.map((state, index) => {
       const input = { id: `query-${index + 1}`, line: index + 1, value: "" };
-      return { id: input.id, label: activityBatchResultLabel(input, state, index), state };
+      return {
+        id: input.id,
+        line: input.line,
+        label: activityBatchResultLabel(input, state),
+        state,
+      };
     });
     // A failed line that shares the first and last 16 digits with the coinbase transaction.
     const similar = `txid:${Fixture.coinbase.slice(0, 16)}${"0".repeat(32)}${Fixture.coinbase.slice(-16)}`;
     const errors: ViewerBatchExportError[] = [
       {
         id: "query-7",
+        line: 7,
         label: "7 · TRANSACTION · txid:a…",
         message: "Synthetic DashScan failure.",
         mode: "transaction",
         query: similar,
       },
       // Lines that never crossed as public input: an undetected line and a kept one.
-      { id: "query-8", label: "8 · AUTO · line 8", message: "No type takes this value." },
-      { id: "query-9", label: "9 · CORE · ", message: "Kept as Orchard input.", mode: "core" },
+      { id: "query-8", line: 8, label: "8 · AUTO · line 8", message: "No type takes this value." },
+      {
+        id: "query-9",
+        line: 9,
+        label: "9 · CORE · ",
+        message: "Kept as Orchard input.",
+        mode: "core",
+      },
     ];
     const state: ViewerBatchExportState = {
       batch: true,

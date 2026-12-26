@@ -278,10 +278,10 @@ describe("viewer exports", () => {
       mode: "core",
       network: "mainnet",
       items: [
-        { id: "query-1", label: "1 · Xfirst", state: first },
-        { id: "query-2", label: "2 · Xsecond", state: second },
+        { id: "query-1", line: 1, label: "1 · Xfirst", state: first },
+        { id: "query-2", line: 2, label: "2 · Xsecond", state: second },
       ],
-      errors: [{ id: "query-3", label: "3 · invalid", message: "Invalid address." }],
+      errors: [{ id: "query-3", line: 3, label: "3 · invalid", message: "Invalid address." }],
     };
 
     const csv = createViewerExport(state, "csv", generatedAt);
@@ -303,10 +303,17 @@ describe("viewer exports", () => {
       data: {
         batch: { requested: 3, succeeded: 2, failed: 1 },
         results: [
-          { id: "query-1", label: "Xfirst" },
-          { id: "query-2", label: "Xsecond" },
+          { id: "query-1", line: 1, label: "Xfirst" },
+          { id: "query-2", line: 2, label: "Xsecond" },
         ],
-        errors: [{ id: "query-3", label: "3 · CORE · invalid input", message: "Invalid address." }],
+        errors: [
+          {
+            id: "query-3",
+            line: 3,
+            label: "3 · CORE · invalid input",
+            message: "Invalid address.",
+          },
+        ],
       },
     });
   });
@@ -359,8 +366,8 @@ describe("viewer exports", () => {
       mode: "mixed",
       network: "mainnet",
       items: [
-        { id: "query-1", label: "1 · CORE · Xfirst", state: core },
-        { id: "query-2", label: "2 · ORCHARD · FULL viewing key", state: shielded },
+        { id: "query-1", line: 1, label: "1 · CORE · Xfirst", state: core },
+        { id: "query-2", line: 2, label: "2 · ORCHARD · FULL viewing key", state: shielded },
       ],
       errors: [],
     };
@@ -393,6 +400,7 @@ describe("viewer exports", () => {
       errors: [
         {
           id: "query-7",
+          line: 7,
           label: `7 · ORCHARD · ${viewingKey.slice(0, 16)}…${viewingKey.slice(-16)}`,
           message: "Invalid viewing key.",
           mode: "shielded",
@@ -418,6 +426,7 @@ describe("viewer exports", () => {
       errors: [
         {
           id: "query-8",
+          line: 8,
           label: `8 · AUTO · ${fragment.slice(0, 16)}…${fragment.slice(-16)}`,
           message: `Invalid input ${fragment}`,
         },
@@ -500,13 +509,14 @@ describe("viewer exports", () => {
       mode: "mixed",
       network: "mainnet",
       items: [
-        { id: "query-1", label: "1 · CORE · =Xunsafe", state: core },
-        { id: "query-2", label: "2 · IDENTITY · alice.dash", state: identity },
-        { id: "query-3", label: `3 · ORCHARD · ${viewingKey}`, state: shielded },
+        { id: "query-1", line: 1, label: "1 · CORE · =Xunsafe", state: core },
+        { id: "query-2", line: 2, label: "2 · IDENTITY · alice.dash", state: identity },
+        { id: "query-3", line: 3, label: `3 · ORCHARD · ${viewingKey}`, state: shielded },
       ],
       errors: [
         {
           id: "query-4",
+          line: 4,
           label: `4 · ORCHARD · ${viewingKey}`,
           message: `Invalid viewing key ${viewingKey}`,
           mode: "shielded",
@@ -591,6 +601,7 @@ describe("viewer exports", () => {
       errors: [
         {
           id: "query-1",
+          line: 1,
           label: `1 · ${viewingKey}`,
           message: `Invalid viewing key ${viewingKey}`,
         },

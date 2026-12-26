@@ -2,7 +2,7 @@
 // abort controller and progress, and the connections and query options of its public lookups.
 import { describeUnknownError } from "@ckd/core/error-handling.js";
 import type { ViewerNetwork } from "@ckd/dash-network/types.js";
-import { assertBatchSize, batchInputNumber, byInputLine, type ViewerBatchInput } from "./batch.js";
+import { assertBatchSize, byInputLine, type ViewerBatchInput } from "./batch.js";
 import type { BoundaryPreparation } from "./orchard-boundary-client.js";
 import type { OrchardRefusal } from "./orchard-boundary-protocol.js";
 import type { ActivityViewerDependencies } from "./dependencies.js";
@@ -95,7 +95,8 @@ export class BatchResults {
   addItem(input: ViewerBatchInput, state: ViewerSingleExportState): void {
     this.#items.push({
       id: input.id,
-      label: activityBatchResultLabel(input, state, batchInputNumber(input.id) - 1),
+      line: input.line,
+      label: activityBatchResultLabel(input, state),
       state,
     });
   }

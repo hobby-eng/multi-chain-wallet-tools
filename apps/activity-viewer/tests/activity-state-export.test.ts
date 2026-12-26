@@ -49,10 +49,11 @@ function batch(state: ViewerSingleExportState): ViewerBatchExportState {
     batch: true,
     mode: state.mode,
     network: state.network,
-    items: [{ id: "query-1", label: "1 · synthetic public fixture", state }],
+    items: [{ id: "query-1", line: 1, label: "1 · synthetic public fixture", state }],
     errors: [
       {
         id: "query-2",
+        line: 2,
         label: "2 · invalid public input",
         message: "Lookup failed.",
         mode: state.mode,

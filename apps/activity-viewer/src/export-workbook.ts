@@ -82,13 +82,17 @@ function requiredCell(row: readonly CsvValue[], index: number): CsvValue {
   return value;
 }
 
+/** A result of the workbook: a batch's, or the one of a single lookup, which has no line. */
+type WorkbookItem = Omit<ViewerBatchExportItem, "line"> & { readonly line: number | null };
+
 /** The results of the workbook, each with the label its rows and its summary name it by. */
-function workbookItems(state: ViewerExportState): ViewerBatchExportItem[] {
+function workbookItems(state: ViewerExportState): WorkbookItem[] {
   if (isBatchExportState(state))
     return state.items.map((item) => ({ ...item, label: exportItemLabel(item) }));
   return [
     {
       id: "query-1",
+      line: null,
       label: state.mode === "shielded" ? "ORCHARD · viewing key" : exportQueryLabel(state),
       state,
     },
@@ -101,7 +105,7 @@ function workbookErrors(state: ViewerExportState): ViewerBatchExportError[] {
     : [];
 }
 
-function summaryRow(item: ViewerBatchExportItem, recordCount: number): CsvValue[] {
+function summaryRow(item: WorkbookItem, recordCount: number): CsvValue[] {
   const state = item.state;
   if (state.mode === "core") {
     return [
@@ -179,7 +183,7 @@ function summaryRow(item: ViewerBatchExportItem, recordCount: number): CsvValue[
   }
   return [
     item.id,
-    orchardCaption(item.label, state.snapshot.keyKind),
+    orchardCaption(item.line, state.snapshot.keyKind),
     state.mode,
     state.network,
     state.snapshot.complete ? "complete" : "partial",

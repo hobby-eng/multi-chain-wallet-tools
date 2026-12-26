@@ -19,12 +19,12 @@ export function compactActivityLabel(value: string, maxLength = 34): string {
   return `${value.slice(0, edge)}…${value.slice(-edge)}`;
 }
 
+/** The label the page names a batch's result by: the line it was typed on, its type and value. */
 export function activityBatchResultLabel(
   input: ViewerBatchInput,
   state: ViewerSingleExportState,
-  index: number,
 ): string {
-  const number = `${index + 1}`;
+  const number = `${input.line}`;
   if (state.mode === "shielded")
     return `${number} · ORCHARD · ${state.snapshot.keyKind.toUpperCase()} viewing key`;
   if (state.mode === "identity") {

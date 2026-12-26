@@ -1,12 +1,7 @@
 import { isPrivateMaterialError } from "@ckd/secret-boundary/private-material-error.js";
 import type { ViewerNetwork } from "@ckd/dash-network/types.js";
 import type { ViewingKeyInputMode } from "@ckd/dash-network/viewing-key.js";
-import {
-  batchInputNumber,
-  mapViewerBatchTasks,
-  parseViewerConcurrency,
-  type ViewerBatchInput,
-} from "./batch.js";
+import { mapViewerBatchTasks, parseViewerConcurrency, type ViewerBatchInput } from "./batch.js";
 import { ORCHARD_VALUE_KEPT } from "./orchard-boundary-client.js";
 import type { DetectedViewerInput } from "./detection.js";
 import type { ActivityViewerDependencies } from "./dependencies.js";
@@ -72,7 +67,7 @@ interface TypedBatchOutcome {
 /** How a mixed batch records a line's failure in `results`, labelled with its detected type. */
 function mixedBatchError(results: BatchResults): MixedBatchError {
   const errorLabel = (input: PageBatchInput, mode?: ViewerMode): string => {
-    const number = batchInputNumber(input.id);
+    const number = input.line;
     if (mode === "shielded" || (mode === undefined && input.kept)) {
       return `${number} · ORCHARD · viewing key`;
     }
@@ -83,6 +78,7 @@ function mixedBatchError(results: BatchResults): MixedBatchError {
     const resolvedMode = mode ?? (input.kept ? "shielded" : undefined);
     results.addError({
       id: input.id,
+      line: input.line,
       label: errorLabel(input, resolvedMode),
       message: errorMessage(cause),
       ...(resolvedMode === undefined ? {} : { mode: resolvedMode }),
@@ -427,7 +423,7 @@ class TypedBatchRun {
   #step(network: ViewerNetwork, viewerMode: ViewerMode, total: number): TypedBatchStep {
     const { view, results } = this.#session;
     const errorLabel = (input: ViewerBatchInput): string => {
-      const number = batchInputNumber(input.id);
+      const number = input.line;
       if (viewerMode === "shielded") return `${number} · viewing key`;
       return `${number} · ${compactActivityLabel(input.value)}`;
     };
@@ -442,6 +438,7 @@ class TypedBatchRun {
       addPreflightError: (input, cause) => {
         results.addError({
           id: input.id,
+          line: input.line,
           label: errorLabel(input),
           message: errorMessage(cause),
           mode: viewerMode,
@@ -487,6 +484,7 @@ class TypedBatchRun {
       else
         results.addError({
           id: input.id,
+          line: input.line,
           label: step.errorLabel(input),
           message: errorMessage(result.reason),
           mode: viewerMode,
@@ -627,14 +625,16 @@ class TypedBatchRun {
     let settled: PromiseSettledResult<ViewerSingleExportState>[] = [];
     let taskInputs: readonly ViewerBatchInput[] = [];
     if (orchard.prepared.length > 0) {
-      const { snapshots } = await view.fields.scanBatch(step.network, true, view, (refusal) =>
+      const { snapshots } = await view.fields.scanBatch(step.network, true, view, (refusal) => {
+        const input = inputOf(allInputs, refusal.input);
         results.addError({
-          id: refusal.input,
-          label: step.errorLabel(inputOf(allInputs, refusal.input)),
+          id: input.id,
+          line: input.line,
+          label: step.errorLabel(input),
           message: refusal.message,
           mode: step.viewerMode,
-        }),
-      );
+        });
+      });
       settled = snapshots.map(({ snapshot }): PromiseFulfilledResult<ViewerSingleExportState> => ({
         status: "fulfilled",
         value: { mode: "shielded", network: step.network, snapshot },

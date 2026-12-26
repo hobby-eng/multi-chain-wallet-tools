@@ -23,12 +23,11 @@ export function exportQueryLabel(state: ViewerSingleExportState): string {
 }
 
 /**
- * The caption of an Orchard result in a batch: the number of its line, taken from the caption
- * `label`, and its key's capability, never the key.
+ * The caption of an Orchard result: the number of its `line` in a batch (null for a single lookup)
+ * and its key's capability, never the key.
  */
-export function orchardCaption(label: string, keyKind: ActivitySnapshot["keyKind"]): string {
-  const ordinal = label.match(/^\d+/u)?.[0];
-  return `${ordinal === undefined ? "" : `${ordinal} · `}ORCHARD · ${keyKind.toUpperCase()} viewing key`;
+export function orchardCaption(line: number | null, keyKind: ActivitySnapshot["keyKind"]): string {
+  return `${line === null ? "" : `${line} · `}ORCHARD · ${keyKind.toUpperCase()} viewing key`;
 }
 
 /**
@@ -38,6 +37,6 @@ export function orchardCaption(label: string, keyKind: ActivitySnapshot["keyKind
  */
 export function exportItemLabel(item: ViewerBatchExportItem): string {
   return item.state.mode === "shielded"
-    ? orchardCaption(item.label, item.state.snapshot.keyKind)
+    ? orchardCaption(item.line, item.state.snapshot.keyKind)
     : exportQueryLabel(item.state);
 }

@@ -41,6 +41,8 @@ export function isCoreHashState(state: ViewerSingleExportState): state is CoreHa
 /** Associates one completed query with its batch identity and display label. */
 export interface ViewerBatchExportItem {
   id: string;
+  /** The line of the batch field the query was typed on, blank and repeated lines counted. */
+  line: number;
   label: string;
   state: ViewerSingleExportState;
 }
@@ -48,6 +50,8 @@ export interface ViewerBatchExportItem {
 /** An explicit failed query retained alongside successful batch items. */
 export interface ViewerBatchExportError {
   id: string;
+  /** The line of the batch field the query was typed on, blank and repeated lines counted. */
+  line: number;
   label: string;
   message: string;
   mode?: ViewerSingleExportState["mode"];

@@ -37,6 +37,7 @@ export class ViewerTextExport {
             },
             results: state.items.map((item) => ({
               id: item.id,
+              line: item.line,
               label: exportItemLabel(item),
               mode: item.state.mode,
               data: viewerJsonData(item.state),

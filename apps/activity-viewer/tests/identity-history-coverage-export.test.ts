@@ -75,10 +75,11 @@ describe("Identity export qualifications", () => {
       batch: true as const,
       mode: "mixed" as const,
       network: "mainnet" as const,
-      items: [{ id: "query-1", label: "1 · IDENTITY · synthetic", state }],
+      items: [{ id: "query-1", line: 1, label: "1 · IDENTITY · synthetic", state }],
       errors: [
         {
           id: "query-2",
+          line: 2,
           label: "2 · CORE · invalid input",
           message: "Lookup failed.",
           mode: "core" as const,

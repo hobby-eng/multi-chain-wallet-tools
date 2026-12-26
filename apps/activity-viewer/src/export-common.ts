@@ -1,4 +1,3 @@
-import { batchInputNumber } from "./batch.js";
 import type {
   ViewerBatchExportError,
   ViewerBatchExportState,
@@ -33,25 +32,27 @@ export function exportError(
   fallbackMode?: ViewerBatchExportState["mode"],
 ): ViewerBatchExportError {
   const mode = error.mode ?? (fallbackMode === "mixed" ? undefined : fallbackMode);
-  const ordinal = batchInputNumber(error.id);
-  const number = Number.isFinite(ordinal) ? ordinal : "?";
+  const { id, line } = error;
   if (mode === undefined) {
     return {
-      id: error.id,
-      label: `${number} · AUTO · invalid input`,
+      id,
+      line,
+      label: `${line} · AUTO · invalid input`,
       message: "Automatic input detection failed. Raw input is omitted from exports.",
     };
   }
   if (mode === "shielded")
     return {
-      id: error.id,
-      label: `${number} · ORCHARD · viewing key`,
+      id,
+      line,
+      label: `${line} · ORCHARD · viewing key`,
       message: "Orchard lookup failed. Viewing-key input is omitted from exports.",
       mode,
     };
   return {
-    id: error.id,
-    label: error.query ?? `${number} · ${mode.toUpperCase()} · invalid input`,
+    id,
+    line,
+    label: error.query ?? `${line} · ${mode.toUpperCase()} · invalid input`,
     message: error.message,
     mode,
   };

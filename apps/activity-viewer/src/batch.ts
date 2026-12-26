@@ -16,7 +16,7 @@ import { parseConcurrency } from "@ckd/core/validation.js";
 const BATCH_ID_PREFIX = "query-";
 
 /** The number of the batch input whose id is `id`. */
-export function batchInputNumber(id: string): number {
+function batchInputNumber(id: string): number {
   return Number(id.replace(/\D/gu, ""));
 }
 
