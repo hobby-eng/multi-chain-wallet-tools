@@ -1,5 +1,5 @@
 import { enrichRecoveryHistory } from "./history.js";
-import { CANCELLED_SCAN } from "./wallet-result.js";
+import { CANCELLED_SCAN, failedReport } from "./wallet-result.js";
 import type {
   RecoveryCoinAdapter,
   RecoveryScanConfig,
@@ -8,42 +8,6 @@ import type {
   RecoverySeedInput,
   RecoveryWalletResult,
 } from "./types.js";
-
-export function candidateFailure(
-  input: Pick<RecoverySeedInput, "id" | "label">,
-  config: RecoveryScanConfig,
-  coinId: string,
-  coinLabel: string,
-  message: string,
-): RecoveryWalletResult {
-  const now = new Date().toISOString();
-  return {
-    inputId: input.id,
-    label: input.label,
-    coinId,
-    coinLabel,
-    network: config.network,
-    startedAt: now,
-    completedAt: now,
-    overview: [],
-    warnings: [message],
-    sections: [
-      {
-        id: "core",
-        title: "Check incomplete",
-        description: message,
-        state: "failed",
-        balanceAvailable: false,
-        metrics: [],
-        findings: [],
-        scanned: 0,
-        source: "Not established",
-        proof: "Not established",
-        warning: message,
-      },
-    ],
-  };
-}
 
 /** A candidate's input to one coin's check, named after both. */
 function coinInput(candidate: RecoverySeedInput, adapter: RecoveryCoinAdapter): RecoverySeedInput {
@@ -134,7 +98,7 @@ export async function scanCandidates(
         if (invalid.has(candidate)) {
           // Validation errors may quote the input. Only this fixed message reaches results/exports.
           onResult(
-            candidateFailure(
+            failedReport(
               candidate,
               config,
               "input",
@@ -151,7 +115,7 @@ export async function scanCandidates(
           try {
             if (!adapter.networks.includes(config.network)) {
               onResult(
-                candidateFailure(
+                failedReport(
                   input,
                   config,
                   adapter.id,
@@ -175,7 +139,7 @@ export async function scanCandidates(
           } catch {
             const cancelled = context.signal.aborted;
             onResult(
-              candidateFailure(
+              failedReport(
                 input,
                 config,
                 adapter.id,

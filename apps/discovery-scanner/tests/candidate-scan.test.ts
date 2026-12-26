@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { assertValidMnemonic } from "@ckd/core/bip39.js";
 import type { RecoveryNetworkApi } from "@ckd/network-boundary/protocol.js";
-import { candidateFailure, candidateSummary, scanCandidates } from "../src/candidate-scan.js";
+import { candidateSummary, scanCandidates } from "../src/candidate-scan.js";
+import { failedReport } from "../src/wallet-result.js";
 import { DASH_SEED_RECOVERY_ADAPTER } from "../src/coins/dash/seed.js";
 import type {
   RecoveryCoinAdapter,
@@ -94,7 +95,7 @@ function adapter(id: string): RecoveryCoinAdapter {
     label: id,
     networks: ["mainnet"],
     scan: vi.fn(async (input, cfg) => {
-      const report = candidateFailure(input, cfg, id, id, "");
+      const report = failedReport(input, cfg, id, id, "");
       report.warnings = [];
       report.sections[0]!.state = "complete";
       report.sections[0]!.balanceAvailable = true;
@@ -195,7 +196,7 @@ describe("automatic ready-candidate scanning", () => {
     const abort = new AbortController();
     const coin = adapter("bitcoin");
     coin.scan = vi.fn(async (input, cfg) => {
-      const report = candidateFailure(input, cfg, "bitcoin", "Bitcoin", "");
+      const report = failedReport(input, cfg, "bitcoin", "Bitcoin", "");
       report.warnings = [];
       const section = report.sections[0]!;
       section.state = "complete";
@@ -228,7 +229,7 @@ describe("automatic ready-candidate scanning", () => {
     expect(published.warnings.join(" ")).toMatch(/cancelled/iu);
   });
   it("does not confuse missing balances, skipped coverage, zero balances and funded partial findings", () => {
-    const report = candidateFailure(inputs()[0]!, config, "dash", "Dash", "failed");
+    const report = failedReport(inputs()[0]!, config, "dash", "Dash", "failed");
     expect(candidateSummary(report)).toContain("unknown");
     const section = report.sections[0]!;
     section.state = "complete";

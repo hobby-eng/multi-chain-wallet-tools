@@ -1,4 +1,4 @@
-import { resultIncomplete } from "./wallet-result.js";
+import { resultState } from "./wallet-result.js";
 import type { RecoveryExportFormat } from "./export.js";
 import type { RecoveryWalletResult } from "./types.js";
 import type { createDiscoveryRenderers } from "./discovery-renderers.js";
@@ -80,8 +80,8 @@ export function createDiscoveryResultsView(options: DiscoveryResultsViewOptions)
         const active = coin.id === activeCoinId;
         tab.classList.toggle("active", active);
         tab.setAttribute("aria-pressed", String(active));
-        const failed = reports.some(resultIncomplete);
-        tab.textContent = coin.label + (failed ? " · warning" : "");
+        const complete = reports.every((report) => resultState(report).complete);
+        tab.textContent = coin.label + (complete ? "" : " · warning");
         tab.addEventListener("click", () => selectCoin(coin.id));
         resultTabs.append(tab);
       }
@@ -98,7 +98,7 @@ export function createDiscoveryResultsView(options: DiscoveryResultsViewOptions)
         copy.append(title, subtitle);
         const state = document.createElement("span");
         state.className = "wallet-state";
-        state.textContent = resultIncomplete(result) ? "Completed with warnings" : "Scan complete";
+        state.textContent = resultState(result).label;
         head.append(copy, state);
         wallet.append(head);
         for (const message of result.warnings) {

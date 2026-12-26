@@ -1,7 +1,13 @@
 import { isPrivateMaterialError } from "@ckd/secret-boundary/private-material-error.js";
-import { CANCELLED_SCAN, resultIncomplete } from "./wallet-result.js";
+import {
+  CANCELLED_SCAN,
+  failedReport,
+  INCOMPLETE_SCAN,
+  resultIncomplete,
+  resultUnfinished,
+} from "./wallet-result.js";
 import { isAbortError } from "@ckd/core/error-handling.js";
-import { enrichRecoveryHistory } from "./history.js";
+import { enrichRecoveryHistory, type RecoveryHistoryOutcome } from "./history.js";
 import type {
   RecoveryExportBrokerFormat,
   RevealedOnRequest,
@@ -236,6 +242,34 @@ export function createDiscoveryScannerController(
   }
 
   /**
+   * Shows a wallet's finished report. What it left open is said in its own warnings, never in
+   * another wallet's (AUD-047-API002).
+   */
+  function showReport(
+    ordered: Array<RecoveryWalletResult | undefined>,
+    index: number,
+    result: RecoveryWalletResult,
+    history: RecoveryHistoryOutcome,
+  ): void {
+    if (history === "cancelled") result.warnings.push(CANCELLED_SCAN);
+    if (resultIncomplete(result)) result.warnings.push(INCOMPLETE_SCAN);
+    showInOrder(ordered, index, result);
+    walletProgress.finish(result.inputId, resultUnfinished(result));
+  }
+
+  /** Shows a run's reports and stages their exports; false where Cancel ended it, as then said. */
+  function showFinishedRun(signal: AbortSignal): boolean {
+    if (signal.aborted) walletProgress.cancelPending();
+    walletProgress.render();
+    stageValidatedExports();
+    renderResults();
+    if (!signal.aborted) return true;
+    scanCompleted = false;
+    view.setStatus(CANCELLED_SCAN);
+    return false;
+  }
+
+  /**
    * Says why a run stopped and keeps the reports it completed exportable, unless the run already
    * tried to stage them.
    */
@@ -370,10 +404,7 @@ export function createDiscoveryScannerController(
                 walletProgress.finish(`${result.inputId}-${adapter.id}`, true);
             } else
               // A coin whose history Cancel stopped keeps its report but did not finish.
-              walletProgress.finish(
-                result.inputId,
-                resultIncomplete(result) || result.warnings.includes(CANCELLED_SCAN),
-              );
+              walletProgress.finish(result.inputId, resultUnfinished(result));
             renderResults();
           },
         );
@@ -510,14 +541,7 @@ export function createDiscoveryScannerController(
                 scanContext(runController.signal, networkApi, networkLimiter, owns, secretGuard),
               );
               if (!owns()) return undefined;
-              showInOrder(orderedResults, index, result);
-              const incomplete = resultIncomplete(result);
-              if (historyOutcome === "cancelled") result.warnings.push(CANCELLED_SCAN);
-              if (incomplete)
-                result.warnings.push(
-                  "Scan incomplete: some sections were not fully checked; see section warnings.",
-                );
-              walletProgress.finish(input.id, incomplete || historyOutcome === "cancelled");
+              showReport(orderedResults, index, result, historyOutcome);
               return result;
             } catch (cause) {
               if (owns()) walletProgress.finish(input.id, true);
@@ -529,16 +553,8 @@ export function createDiscoveryScannerController(
             }
           });
           if (!owns()) return;
-          if (runController.signal.aborted) walletProgress.cancelPending();
-          walletProgress.render();
           exportStagingAttempted = true;
-          stageValidatedExports();
-          renderResults();
-          if (runController.signal.aborted) {
-            scanCompleted = false;
-            view.setStatus(CANCELLED_SCAN);
-            return;
-          }
+          if (!showFinishedRun(runController.signal)) return;
           scanCompleted = !currentResults.some(resultIncomplete);
           view.setStatus(
             scanCompleted
@@ -609,7 +625,6 @@ export function createDiscoveryScannerController(
             `Scanning ${targets.length} watch-only key${targets.length === 1 ? "" : "s"} · up to ${requestConcurrency} at once…`,
           );
           const orderedResults: Array<RecoveryWalletResult | undefined> = [];
-          const failures: string[] = [];
           await dependencies.mapRecoveryTasks(
             targets,
             requestConcurrency,
@@ -636,52 +651,46 @@ export function createDiscoveryScannerController(
                   result.warnings.unshift(
                     "This key has no unique coin identifier. This report checks one candidate coin; an empty result does not establish which coin created the key.",
                   );
-                showInOrder(orderedResults, index, result);
-                const incomplete = resultIncomplete(result);
-                if (incomplete || historyOutcome === "cancelled")
-                  failures.push(
-                    historyOutcome === "cancelled"
-                      ? CANCELLED_SCAN
-                      : `${target.adapter.label}: some sections were not fully checked; see the report.`,
-                  );
-                walletProgress.finish(
-                  target.input.id,
-                  incomplete || historyOutcome === "cancelled",
-                );
+                showReport(orderedResults, index, result, historyOutcome);
                 return result;
               } catch (cause) {
                 if (owns()) walletProgress.finish(target.input.id, true);
                 if (runController.signal.aborted || !owns()) throw cause;
-                failures.push(
-                  `${target.adapter.label}: ${dependencies.describeUnknownError(cause)}`,
+                // The key keeps its place in the report, with the reason its scan gave none.
+                const { id, label } = target.adapter;
+                const failed = failedReport(
+                  target.input,
+                  { network: target.network ?? config.network },
+                  id,
+                  label,
+                  dependencies.describeUnknownError(cause),
                 );
-                return undefined;
+                showInOrder(orderedResults, index, failed);
+                return failed;
               } finally {
                 target.input.value = "";
               }
             },
           );
           if (!owns()) return;
-          if (runController.signal.aborted) walletProgress.cancelPending();
-          walletProgress.render();
-          for (const report of currentResults) {
-            for (const failure of failures) report.warnings.push(`Scan incomplete: ${failure}`);
-          }
           exportStagingAttempted = true;
-          stageValidatedExports();
-          renderResults();
-          if (runController.signal.aborted) {
-            view.setStatus(CANCELLED_SCAN);
-            scanCompleted = false;
-            return;
-          }
+          if (!showFinishedRun(runController.signal)) return;
+          const incomplete = currentResults.filter(resultIncomplete);
           view.setStatus(
-            failures.length === 0
+            incomplete.length === 0
               ? "Public-key scan complete. Review the results by coin and export the public report."
-              : `Public-key scan incomplete: ${currentResults.length} reports available, ${failures.length} coin scans incomplete. Completed reports remain exportable.`,
+              : `Public-key scan incomplete: ${incomplete.length} of ${currentResults.length} coin scans incomplete. Each report names what it left open, and all remain exportable.`,
           );
-          if (failures.length > 0) view.showError(failures.join("\n"));
-          scanCompleted = failures.length === 0;
+          if (incomplete.length > 0)
+            view.showError(
+              incomplete
+                .map(({ label, sections }) => {
+                  const warning = sections.find(({ state }) => state === "failed")?.warning;
+                  return `${label}: ${warning ?? "some sections were not fully checked; see the report."}`;
+                })
+                .join("\n"),
+            );
+          scanCompleted = incomplete.length === 0;
         } catch (cause) {
           if (!owns()) return;
           walletProgress.failPending(

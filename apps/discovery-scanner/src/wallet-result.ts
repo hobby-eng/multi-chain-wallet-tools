@@ -113,7 +113,71 @@ export class WalletScan {
 export const CANCELLED_SCAN =
   "Scan cancelled. Available reports remain exportable; unfinished checks and history are unknown.";
 
+/** The warning of a report with a section that was not checked to its end. */
+export const INCOMPLETE_SCAN =
+  "Scan incomplete: some sections were not fully checked; see section warnings.";
+
 /** Whether a wallet's scan left a section failed or partial, so that its report is not complete. */
 export function resultIncomplete(result: Pick<RecoveryWalletResult, "sections">): boolean {
   return result.sections.some(({ state }) => state === "failed" || state === "partial");
+}
+
+/** Whether a wallet's scan ended before all it was asked for, its history included. */
+export function resultUnfinished(
+  result: Pick<RecoveryWalletResult, "sections" | "warnings">,
+): boolean {
+  return resultIncomplete(result) || result.warnings.includes(CANCELLED_SCAN);
+}
+
+/** What a report says of itself: its balances, and apart from them its history (AUD-047-UI006). */
+export function resultState(result: Pick<RecoveryWalletResult, "sections" | "warnings">): {
+  readonly label: string;
+  readonly complete: boolean;
+} {
+  if (resultIncomplete(result)) return { label: "Completed with warnings", complete: false };
+  if (result.warnings.includes(CANCELLED_SCAN))
+    return { label: "Balances complete · history stopped", complete: false };
+  const unread = result.sections.some(({ findings }) =>
+    findings.some(({ history }) => history?.status === "unavailable"),
+  );
+  return unread
+    ? { label: "Balances complete · history unavailable", complete: false }
+    : { label: "Scan complete", complete: true };
+}
+
+/** The report of a coin check of `input` that gave none; `message` says why. */
+export function failedReport(
+  input: { readonly id: string; readonly label: string },
+  { network }: { readonly network: RecoveryNetwork },
+  coinId: string,
+  coinLabel: string,
+  message: string,
+): RecoveryWalletResult {
+  const now = new Date().toISOString();
+  return {
+    inputId: input.id,
+    label: input.label,
+    coinId,
+    coinLabel,
+    network,
+    startedAt: now,
+    completedAt: now,
+    overview: [],
+    warnings: [message],
+    sections: [
+      {
+        id: "core",
+        title: "Check incomplete",
+        description: message,
+        state: "failed",
+        balanceAvailable: false,
+        metrics: [],
+        findings: [],
+        scanned: 0,
+        source: "Not established",
+        proof: "Not established",
+        warning: message,
+      },
+    ],
+  };
 }

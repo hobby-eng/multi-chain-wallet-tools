@@ -219,6 +219,7 @@ export function testView() {
       cancelButton,
       exportCsvButton,
       exportJsonButton,
+      exportXlsxButton,
     },
   };
 }
