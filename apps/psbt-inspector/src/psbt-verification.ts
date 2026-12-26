@@ -2,6 +2,7 @@ import { equalBytes } from "@ckd/core/bytes.js";
 import { pair, type PsbtPair } from "./psbt-binary.js";
 import type { PsbtChain, PsbtVerificationCheck, SuppliedUtxo } from "./psbt-types.js";
 import { PsbtFieldRegistry } from "./psbt-field-registry.js";
+import type { InspectorCoin } from "./inspector-coin.js";
 import { InspectorNetworkChoice } from "./network-choice.js";
 import { scriptCommitmentDetail } from "./psbt-utxo.js";
 
@@ -35,6 +36,27 @@ export function utxoBindingCheck(utxo: SuppliedUtxo | null): PsbtVerificationChe
       };
 }
 
+/**
+ * The outputs of the previous transaction that this input does not spend but the page shows, when
+ * one holds more than the coin's supply; null when none does. The spent output's own amount is
+ * refused on reading (validateMoney).
+ */
+function impossibleSiblingAmounts(
+  utxo: SuppliedUtxo | null,
+  coin: InspectorCoin,
+): PsbtVerificationCheck | null {
+  const outputs = (utxo?.previousTransaction?.outputs ?? []).flatMap(({ value }, index) =>
+    value > coin.maxMoney ? [index] : [],
+  );
+  return outputs.length === 0
+    ? null
+    : {
+        relationship: "Other amounts of the previous transaction",
+        status: "failed",
+        detail: `Previous transaction output ${outputs.join(", ")} holds more than ${coin.name}'s MAX_MONEY. ${coin.node} accepts no such transaction, so this input cannot exist on its chain.`,
+      };
+}
+
 export function inputVerification(
   rawMap: readonly PsbtPair[],
   utxo: SuppliedUtxo | null,
@@ -49,10 +71,13 @@ export function inputVerification(
     {
       relationship: "PSBT framing and field schema",
       status: "verified",
-      detail: "Canonical lengths, unique keys, known field encodings and amount ranges passed.",
+      detail:
+        "Canonical lengths, unique keys, known field encodings and the ranges of the amounts this transaction spends and pays passed.",
     },
   ];
   checks.push(utxoBindingCheck(utxo));
+  const impossible = impossibleSiblingAmounts(utxo, coin);
+  if (impossible !== null) checks.push(impossible);
   const hasScripts = pair(map, 0x04) !== undefined || pair(map, 0x05) !== undefined;
   checks.push(
     scriptCommitmentCheck(

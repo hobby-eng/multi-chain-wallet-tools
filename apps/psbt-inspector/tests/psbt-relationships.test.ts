@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { keyAggregate } from "@scure/btc-signer/musig2.js";
-import { bytesToHex, hexToBytes, secp256k1 } from "@ckd/core/crypto.js";
+import { bytesToHex, hexToBytes, secp256k1, sha256 } from "@ckd/core/crypto.js";
 import { parsePsbt, validateMusigPsbtFields, type PsbtPair } from "../src/psbt.js";
+import type { PsbtChain, PsbtVerificationCheck } from "../src/psbt-types.js";
 import vectors from "./independent-audit/official-vectors.json";
 
 const G = "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798";
@@ -233,6 +234,68 @@ describe("PSBT cross-field relationship regressions", () => {
 
     it("still refuses a single input above MAX_MONEY", () => {
       expect(() => parsePsbt(psbt(MAX_MONEY + 1n, 0n), "bitcoin")).toThrow(/MAX_MONEY/u);
+    });
+  });
+
+  describe("the amounts of a supplied previous transaction (AUD-046-FUN003)", () => {
+    const SIBLING = "Other amounts of the previous transaction";
+    const output = (value: bigint): Buffer => {
+      const amount = Buffer.alloc(8);
+      amount.writeBigUInt64LE(value);
+      return Buffer.concat([amount, Buffer.from([1, 0x51])]);
+    };
+    const transaction = (txid: Uint8Array, values: readonly bigint[]): Buffer =>
+      Buffer.concat([
+        u32(2),
+        Buffer.from([1]),
+        txid,
+        u32(0),
+        Buffer.from([0]),
+        u32(0xffffffff),
+        compact(values.length),
+        ...values.map(output),
+        u32(0),
+      ]);
+    /** The checks of an input that spends output 0 of a transaction paying `values`. */
+    const checks = (
+      chain: PsbtChain,
+      values: readonly bigint[],
+    ): readonly PsbtVerificationCheck[] => {
+      const previous = transaction(Buffer.alloc(32), values);
+      const unsigned = transaction(sha256(sha256(previous)), [900n]);
+      const psbt = Buffer.concat([
+        magic,
+        map([field(0, unsigned)]),
+        map([field(0, previous)]),
+        map([]),
+      ]);
+      return parsePsbt(psbt.toString("base64"), chain).inputVerification[0] ?? [];
+    };
+
+    it.each([
+      ["bitcoin", 21_000_000n],
+      ["dash", 21_000_000n],
+      ["litecoin", 84_000_000n],
+      ["dogecoin", 10_000_000_000n],
+    ] as const)("fails an unspent output above %s's supply, not one at it", (chain, supply) => {
+      const limit = supply * 100_000_000n;
+      expect(checks(chain, [1000n, limit]).map(({ relationship }) => relationship)).not.toContain(
+        SIBLING,
+      );
+      const failed = checks(chain, [1000n, limit, limit + 1n]).find(
+        ({ relationship }) => relationship === SIBLING,
+      );
+      expect(failed?.status).toBe("failed");
+      expect(failed?.detail).toMatch(/^Previous transaction output 2 holds more than /u);
+      expect(() => checks(chain, [limit + 1n])).toThrow(/MAX_MONEY/u);
+    });
+
+    it("says that the framing check covers this transaction's amounts", () => {
+      expect(checks("bitcoin", [1000n])[0]).toMatchObject({
+        relationship: "PSBT framing and field schema",
+        detail:
+          "Canonical lengths, unique keys, known field encodings and the ranges of the amounts this transaction spends and pays passed.",
+      });
     });
   });
 
