@@ -131,12 +131,13 @@ async function checkHistory(page, card, requests) {
 /**
  * Routes `page`'s requests to Demeter's host to the fixtures, recording each with its key header,
  * and every request of the page to any host. `answers` turns the next answers into Demeter's empty
- * 401 (`refuse`) or one empty 429 with a readable one-second Retry-After (`limitOnce`).
+ * 401 (`refuse`), one empty 429 with a readable one-second Retry-After (`limitOnce`) or the stake
+ * account's lookup into a 500 (`failStake`).
  */
 async function serveDemeter(page) {
   const requests = [];
   const sent = [];
-  const answers = { refuse: false, limitOnce: false };
+  const answers = { refuse: false, limitOnce: false, failStake: false };
   page.on("request", (request) => {
     if (/^https?:/u.test(request.url())) sent.push(request.url());
   });
@@ -155,6 +156,8 @@ async function serveDemeter(page) {
       });
     }
     const path = url.pathname.replace(/^\/api\/v0/u, "");
+    if (answers.failStake && path.startsWith(`/accounts/${STAKE}`))
+      return route.fulfill({ status: 500, headers: cors, body: fixture("error-500.json") });
     if (path === TRANSACTIONS)
       return route.fulfill({
         status: 200,
@@ -197,6 +200,43 @@ async function checkRefusals(page, answers) {
     .filter({ hasText: CARDANO_TEXTS.rateLimitWait(1) })
     .waitFor();
   await page.locator("#viewer-results-description").filter({ hasText: STAKE }).waitFor();
+}
+
+/**
+ * The same batch where the stake address's own lookup fails: the address counts by itself, on the
+ * page and in the JSON, and the note that names the stake address widens the page at no width
+ * (AUD-048-FUN004, UI008).
+ */
+async function checkFailedStake(page, answers) {
+  answers.failStake = true;
+  await page.locator("#scan-button").click();
+  const summary = page.locator("#viewer-summary");
+  await summary.filter({ hasText: "Partial balance" }).waitFor();
+  answers.failStake = false;
+  assert.match(await summary.textContent(), /Partial balance1\.5 ADA/u);
+  const help = page.locator("#viewer-result-help");
+  assert.match(await help.textContent(), new RegExp(`The balance leaves out ${STAKE}`, "u"));
+  assert.doesNotMatch(await help.textContent(), /counts it there only/u);
+  const download = page.waitForEvent("download");
+  await page.locator("#viewer-export-json").click();
+  const { results } = JSON.parse(readFileSync(await (await download).path(), "utf8"));
+  assert.deepEqual(
+    results.map(({ address, balanceAtomic, includedIn }) => [address, balanceAtomic, includedIn]),
+    [
+      [ADDRESS, "1500000", undefined],
+      [STAKE, null, undefined],
+    ],
+  );
+  const size = page.viewportSize();
+  for (const width of [360, 768, 1366]) {
+    await page.setViewportSize({ width, height: 900 });
+    const over = await page.evaluate(() => {
+      const { scrollWidth, clientWidth } = document.documentElement;
+      return scrollWidth - clientWidth;
+    });
+    assert.ok(over <= 0, `The notes are ${over} px wider than a page of ${width} px`);
+  }
+  if (size !== null) await page.setViewportSize(size);
 }
 
 export class CardanoConnectedCase {
@@ -285,6 +325,7 @@ export class CardanoConnectedCase {
       .waitFor();
     assert.match(await page.locator("#viewer-summary").textContent(), /1,004\.500083 ADA/u);
     assert.match(await page.locator("#viewer-result-help").textContent(), /counts it there only/u);
+    await checkFailedStake(page, answers);
     await page.locator('[data-query-mode="single"]').click();
     await (await viewerField(page)).fill(STAKE);
 

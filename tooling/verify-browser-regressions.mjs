@@ -40,6 +40,8 @@ import { WalletMatcherCase } from "./browser-cases/wallet-matcher.mjs";
 import { MessageSigningCoinsCase } from "./browser-cases/message-signing-coins.mjs";
 import { Bip38CoinsCase } from "./browser-cases/bip38-coins.mjs";
 import { EvmNetworkCandidatesCase } from "./browser-cases/evm-network-candidates.mjs";
+import { ScannerStoppedScanCase } from "./browser-cases/scanner-stopped-scan.mjs";
+import { ViewerBatchOutcomesCase } from "./browser-cases/viewer-batch-outcomes.mjs";
 import { AccountCoinCandidatesCase } from "./browser-cases/account-coin-candidates.mjs";
 import { CoinJoinPartialCase } from "./browser-cases/coinjoin-partial.mjs";
 import { ProtocolNavigationCase } from "./browser-cases/protocol-navigation.mjs";
@@ -343,36 +345,22 @@ for (const browserName of (process.env.BROWSER_ENGINES ?? "chromium,firefox").sp
         });
       }
       // The EVM networks besides Ethereum and the account coins are the Multi-Chain Edition's only.
-      if (profile.id === "multi-chain") {
-        cases.push({
-          name: "evm-network-candidates",
-          execute: async (context, run) => {
-            const page = await open(context, profile, "discovery-scanner", run);
-            run.checks.push(await EvmNetworkCandidatesCase.scanner(context, page, run.requests));
-          },
-        });
-        cases.push({
-          name: "evm-network-activity",
-          execute: async (context, run) => {
-            const page = await open(context, profile, "activity-viewer", run);
-            run.checks.push(await EvmNetworkCandidatesCase.viewer(context, page, run.requests));
-          },
-        });
-        cases.push({
-          name: "account-coin-candidates",
-          execute: async (context, run) => {
-            const page = await open(context, profile, "discovery-scanner", run);
-            run.checks.push(await AccountCoinCandidatesCase.scanner(context, page, run.requests));
-          },
-        });
-        cases.push({
-          name: "account-coin-activity",
-          execute: async (context, run) => {
-            const page = await open(context, profile, "activity-viewer", run);
-            run.checks.push(await AccountCoinCandidatesCase.viewer(context, page, run.requests));
-          },
-        });
-      }
+      if (profile.id === "multi-chain")
+        for (const [name, tool, Case, method] of [
+          ["evm-network-candidates", "discovery-scanner", EvmNetworkCandidatesCase, "scanner"],
+          ["evm-network-activity", "activity-viewer", EvmNetworkCandidatesCase, "viewer"],
+          ["account-coin-candidates", "discovery-scanner", AccountCoinCandidatesCase, "scanner"],
+          ["account-coin-activity", "activity-viewer", AccountCoinCandidatesCase, "viewer"],
+          ["scanner-stopped-scan", "discovery-scanner", ScannerStoppedScanCase, "run"],
+          ["viewer-batch-outcomes", "activity-viewer", ViewerBatchOutcomesCase, "run"],
+        ])
+          cases.push({
+            name,
+            execute: async (context, run) => {
+              const page = await open(context, profile, tool, run);
+              run.checks.push(await Case[method](context, page, run.requests));
+            },
+          });
       cases.push({
         name: "copy-feedback",
         execute: async (context, run) => {
