@@ -119,7 +119,7 @@ describe("Bitcoin history", () => {
           : stats(600, received, spent);
     };
     for (const [received, spent] of [
-      [1, 500],
+      [499, 499],
       [500, 1],
     ] as const) {
       fetchMock(capped(received, spent));
@@ -144,6 +144,32 @@ describe("Bitcoin history", () => {
   });
   // AUD-042-FUN015: the confirmed totals of the two summaries must agree; the pending count, which
   // they leave out, is the later summary's.
+  // AUD-048-FUN012: only what an address received can leave it.
+  it("refuses confirmed totals that spend more than was received, and lets the next endpoint answer", async () => {
+    const spending = (received: number, spent: number) => (url: string) =>
+      url.includes("/txs/") ? [btcTx(1, 1700000000, received, spent)] : stats(1, received, spent);
+    for (const [received, spent] of [
+      [0, 1000],
+      [999, 1000],
+    ] as const) {
+      fetchMock(spending(received, spent));
+      await expect(bitcoinAddressHistory(btc, endpoints)).rejects.toThrow(
+        "Bitcoin history spends more than the address received.",
+      );
+    }
+    // An exact full spend stands, and so do its confirmed totals beside a pending spend.
+    fetchMock((url) =>
+      url.startsWith("https://first.test/") ? spending(0, 1000)(url) : spending(1000, 1000)(url),
+    );
+    const first = { label: "First", url: "https://first.test/api" };
+    expect(await bitcoinAddressHistory(btc, [first, ...endpoints])).toMatchObject({
+      status: "complete",
+      source: "Esplora test",
+      totalReceivedAtomic: "1000",
+      totalSentAtomic: "1000",
+      pendingTransactionCount: 1,
+    });
+  });
   it("keeps the final summary's pending count in the history and its saved report", async () => {
     for (const [before, after] of [
       [1, 0],

@@ -53,9 +53,15 @@ function btcStats(value: unknown, address: string) {
   if (info.address !== address) throw new Error("Bitcoin history address mismatch.");
   const chain = record(info.chain_stats, "Bitcoin chain stats");
   const mempool = record(info.mempool_stats, "Bitcoin mempool stats");
+  const received = decimal(chain.funded_txo_sum, "received");
+  const spent = decimal(chain.spent_txo_sum, "spent");
+  // Only what was received can be spent: a summary that says otherwise lacks funding outputs, and
+  // the next endpoint answers instead.
+  if (BigInt(spent) > BigInt(received))
+    throw new Error("Bitcoin history spends more than the address received.");
   return {
-    received: decimal(chain.funded_txo_sum, "received"),
-    spent: decimal(chain.spent_txo_sum, "spent"),
+    received,
+    spent,
     count: unsignedInteger(chain.tx_count, "transaction count"),
     pending: unsignedInteger(mempool.tx_count, "pending transaction count"),
   };
