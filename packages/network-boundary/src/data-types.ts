@@ -120,6 +120,11 @@ export interface TokenBalanceView {
   accounts?: NumberedAccountView[];
   /** The deleted accounts the address finds, as an account state lists them. */
   deletedAccounts?: string[];
+  /**
+   * Present where the network's amount is finer than the places the tools write (the XRP Ledger)
+   * and `balance` is rounded toward zero, to zero perhaps.
+   */
+  rounded?: true;
 }
 /** The balances of one token on one network for a batch of addresses. */
 export interface TokenBalancesView {

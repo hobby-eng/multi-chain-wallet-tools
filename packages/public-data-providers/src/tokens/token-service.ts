@@ -45,6 +45,12 @@ export interface TokenBalanceProvider {
    */
   readonly keepsRecord: boolean;
   /**
+   * The one record read, by its name, where an address may own others that hold the token too and
+   * are not read (Solana's associated token account); absent where the balance is the address's
+   * whole holding.
+   */
+  readonly recordRead?: string;
+  /**
    * The balances of `addresses` (canonical, 1 to the row's batch) from the row's endpoint; a
    * malformed or failed answer fails through the read's checks.
    */
@@ -68,6 +74,8 @@ export interface TokenBalanceRead {
   readonly accounts?: readonly { readonly id: string; readonly balance: bigint }[];
   /** The deleted accounts found there, where there are any. */
   readonly deletedAccounts?: string[];
+  /** Whether `balance` is the network's amount rounded toward zero (the XRP Ledger's dust). */
+  readonly rounded?: boolean;
 }
 
 /**
@@ -106,6 +114,7 @@ export function tokenBalancesView(
               })),
             }),
         ...(read.deletedAccounts === undefined ? {} : { deletedAccounts: read.deletedAccounts }),
+        ...(read.rounded === true ? { rounded: true as const } : {}),
       };
     }),
   };
@@ -193,6 +202,11 @@ export class TokenService {
     const provider = this.#balances[facts.balance.api];
     if (provider === undefined) throw TOKEN_ERRORS.network();
     return provider.keepsRecord;
+  }
+
+  /** The one record read of several an address may own on `facts`'s network, or undefined. */
+  recordRead(facts: TokenNetworkFacts): string | undefined {
+    return this.#balances[facts.balance.api]?.recordRead;
   }
 
   /** Whether the service reads the transfer history of `facts`. */

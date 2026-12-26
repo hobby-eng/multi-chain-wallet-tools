@@ -166,17 +166,22 @@ const ENTRY_KEYS = ["address", "balance", "used"];
 /** The keys of an entry on a network that numbers its accounts (TokenBalanceView.accounts). */
 const NUMBERED_ENTRY_KEYS = ["accounts", ...ENTRY_KEYS];
 
-/** Whether `value` is the balance of `address`: a held balance marks the address used. */
+/**
+ * Whether `value` is the balance of `address`: a held balance marks the address used. `numbered`
+ * and `rounds` say whether the network numbers its accounts and writes decimal floats, whose
+ * entries alone may name deleted accounts and a rounded balance.
+ */
 function isBalanceOf(
   value: unknown,
   address: string,
-  numbered: boolean,
+  { numbered, rounds }: { readonly numbered: boolean; readonly rounds: boolean },
 ): value is TokenBalanceView {
   const keys = numbered
     ? keysWith(value, NUMBERED_ENTRY_KEYS, ["deletedAccounts"])
-    : ENTRY_KEYS;
+    : keysWith(value, ENTRY_KEYS, rounds ? ["rounded"] : []);
   return (
     hasExactKeys(value, keys) &&
+    (value.rounded === undefined || (value.rounded === true && value.used === true)) &&
     (!numbered ||
       (isAccountList(value.accounts, String(value.balance)) &&
         (value.deletedAccounts === undefined ||
@@ -208,7 +213,8 @@ export const NUMBERED_TOKEN_API = "hedera-hts";
  * The balances of `addresses` that `view` holds, checked wherever they arrive: the token, network
  * and identifier of `facts`, the table's decimals, one entry per address in order, each naming its
  * address with a non-negative integer balance, a held balance marked used, on Hedera the accounts
- * that sum to it and the deleted ones, nothing else. Anything else fails as a provider error, never as an empty balance (CORE-22).
+ * that sum to it and the deleted ones, on the XRP Ledger whether it was rounded, nothing else.
+ * Anything else fails as a provider error, never as an empty balance (CORE-22).
  */
 export function assertTokenBalancesView(
   facts: TokenNetworkFacts,
@@ -228,8 +234,11 @@ export function assertTokenBalancesView(
   )
     throw TOKEN_ERRORS.response(what, "an incomplete balance batch");
   const { entries } = view;
-  const numbered = facts.balance.api === NUMBERED_TOKEN_API;
-  if (!addresses.every((address, index) => isBalanceOf(entries[index], address, numbered)))
+  const network = {
+    numbered: facts.balance.api === NUMBERED_TOKEN_API,
+    rounds: facts.decimals === null,
+  };
+  if (!addresses.every((address, index) => isBalanceOf(entries[index], address, network)))
     throw TOKEN_ERRORS.response(what, "malformed balance data");
   // The keys and every value were checked above.
   return view as unknown as TokenBalancesView;

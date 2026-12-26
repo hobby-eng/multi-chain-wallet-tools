@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   allTokensService,
   TOKEN_BALANCE_PROVIDERS,
+  TOKEN_HISTORY_PROVIDERS,
   tokenNetwork,
 } from "@ckd/public-data-providers/tokens/token-networks.js";
 import { TokenService } from "@ckd/public-data-providers/tokens/token-service.js";
@@ -31,6 +32,14 @@ interface Exchange {
 const VITALIK = "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045";
 const USDT = { id: "usdt", label: "USDT (Tether)", symbol: "USDT" };
 const USDC = { id: "usdc", label: "USDC", symbol: "USDC" };
+
+/** The body of the answer `index` of the recording `name`. */
+const recordedAnswer = (name: string, index: number): unknown =>
+  (
+    JSON.parse(
+      readFileSync(new URL(`../../../test/fixtures/tokens/${name}.json`, import.meta.url), "utf8"),
+    ) as { exchanges: Exchange[] }
+  ).exchanges[index]?.response.body;
 
 /**
  * A provider answering each recorded request of `names` (by URL and body) with its recorded answer,
@@ -207,6 +216,99 @@ describe("a stablecoin's lookup", () => {
     expect(result).toMatchObject({ coin: "solana", balanceAtomic: 1972502781730n, decimals: 6 });
     expect(result?.history.status).toBe("unsupported");
     expect(result?.history.note).toContain("No provider without a key serves");
+  });
+
+  // AUD-048-UI004: only the associated token account is read, held, empty or absent.
+  it("names the one Solana token account it read, on the card and in the exports", async () => {
+    const owner = "5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9";
+    const service = new TokenService([tokenNetwork("usdc", "solana")], TOKEN_BALANCE_PROVIDERS);
+    const usdc = createTokenActivityAdapter(USDC, service);
+    for (const [amount, held] of [
+      ["1972502781730", "Opened for the token"],
+      ["0", "Opened for the token"],
+      [null, "None"],
+    ] as const) {
+      const answer = recordedAnswer("usdc-solana", 0) as {
+        result: { value: ({ data: { parsed: { info: { tokenAmount: object } } } } | null)[] };
+      }[];
+      const [account] = answer[0]!.result.value;
+      if (amount === null) answer[0]!.result.value = [null];
+      else
+        Object.assign(account!.data.parsed.info.tokenAmount, { amount, uiAmountString: undefined });
+      vi.stubGlobal("fetch", async () => Response.json(answer));
+      const results = await usdc.queryAll!(owner, "mainnet", new AbortController().signal);
+      expect(results[0]?.balanceAtomic).toBe(BigInt(amount ?? 0));
+      expect(results[0]?.details).toContainEqual([
+        "Associated token account",
+        `${held}; other accounts of the address are not read`,
+      ]);
+      const [header = [], row = []] = publicActivityRows({
+        coin: "usdc",
+        asset: "USDC",
+        decimals: 6,
+        network: "mainnet",
+        mode: "single",
+        results,
+      });
+      expect(row[header.indexOf("note")]).toContain(
+        "USDC on Solana: the balance is that of the address's associated token account; its other token accounts are not read.",
+      );
+    }
+  });
+
+  // AUD-048-UI005: the balance keeps its own rounding note, whatever becomes of the history.
+  it.each([
+    ["0", null, null],
+    ["1e-30", null, null],
+    [
+      "1.5e-40",
+      /above zero, though too small to write/u,
+      /^Above zero, but less than 10\^-30 USDC/u,
+    ],
+    ["1.5e-30", /rounded toward zero at 10\^-30 USDC\./u, /^Rounded toward zero at 10\^-30 USDC/u],
+  ])("says whether an XRP Ledger holding of %s was rounded", async (held, note, detail) => {
+    const holder = "rHsMGQEkVNJmpGWs8XUBoTBiAAbwxZN5v3";
+    // The network's row without its provider's pace: the answers here are the test's own.
+    const paced = tokenNetwork("usdc", "xrp");
+    const row = {
+      ...paced,
+      balance: { ...paced.balance, pace: 0 },
+      history: { ...paced.history!, pace: 0 },
+    };
+    const line = (currency: string, value: string, issuer: string) => ({ currency, value, issuer });
+    const node = {
+      LedgerEntryType: "RippleState",
+      Balance: line(row.code!, `-${held}`, "rrrrrrrrrrrrrrrrrrrrBZbvji"),
+      LowLimit: line(row.code!, "0", row.id),
+      HighLimit: line(row.code!, "0", holder),
+    };
+    for (const historyServed of [true, false]) {
+      vi.stubGlobal("fetch", async (_input: RequestInfo | URL, init?: RequestInit) => {
+        const { method } = JSON.parse(requestBodyText(init?.body ?? "")) as { method: string };
+        if (method === "ledger_entry")
+          return Response.json({
+            result: { status: "success", validated: true, ledger_index: 100, node },
+          });
+        if (!historyServed) return new Response("{}", { status: 403 });
+        return Response.json({
+          result: { status: "success", account: holder, ledger_index_min: 1, transactions: [] },
+        });
+      });
+      const usdc = createTokenActivityAdapter(
+        USDC,
+        new TokenService([row], TOKEN_BALANCE_PROVIDERS, TOKEN_HISTORY_PROVIDERS),
+      );
+      const [result] = await usdc.queryAll!(holder, "mainnet", new AbortController().signal);
+      expect(result?.history.status === "unavailable").toBe(!historyServed);
+      const rounding = result?.details?.find(([name]) => name === "Balance rounding")?.[1];
+      if (note === null || detail === null) {
+        expect(result?.history.note).not.toContain("the balance is rounded");
+        expect(rounding).toBeUndefined();
+      } else {
+        expect(result?.history.note).toMatch(note);
+        expect(rounding).toMatch(detail);
+      }
+    }
   });
 });
 

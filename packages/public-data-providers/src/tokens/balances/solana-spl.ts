@@ -97,5 +97,6 @@ async function readBalances(
 export const SOLANA_SPL_TOKEN_BALANCES: TokenBalanceProvider = {
   form: SOLANA_RPC_FORM,
   keepsRecord: true,
+  recordRead: "associated token account",
   read: readBalances,
 };

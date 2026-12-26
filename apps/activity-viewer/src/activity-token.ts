@@ -4,6 +4,7 @@
 // same account on Injective and Hedera; a T… address on Tron; and so on), each network a result of
 // its own with its balance and, where a provider without a key serves it, its transfer history.
 // Tokens are matched by their identifier on each network, never by their symbol.
+import { AtomicAmount } from "@ckd/core/atomic-amount.js";
 import { associatedTokenAccount } from "@ckd/coins/solana/token-account.js";
 import { issuerNotice } from "@ckd/coins/stablecoins/issuer.js";
 import { balanceOnlyHistory } from "@ckd/network-boundary/recovery-history.js";
@@ -125,12 +126,21 @@ function feeDetail(facts: TokenNetworkFacts): readonly [string, string] {
   ];
 }
 
-/** What a result says of the address's record of the token, where its network keeps one. */
+/**
+ * What a result says of the address's record of the token, where its network keeps one; where only
+ * one record of several is read (Solana), it says so and claims nothing of the others.
+ */
 function recordDetail(
   facts: TokenNetworkFacts,
   service: TokenService,
   used: boolean,
 ): readonly [string, string] {
+  const read = service.recordRead(facts);
+  if (read !== undefined)
+    return [
+      `${read.charAt(0).toUpperCase()}${read.slice(1)}`,
+      `${used ? "Opened for the token" : "None"}; other accounts of the address are not read`,
+    ];
   if (used) return ["Token account", "Held, or opened for the token"];
   return [
     "Token account",
@@ -138,6 +148,35 @@ function recordDetail(
       ? "None on the network"
       : "No balance now; this network keeps no token account",
   ];
+}
+
+/**
+ * `history` with what its balance is, before its own note, where that is not the address's exact
+ * whole holding: one record of several (Solana), or an amount rounded toward zero (the XRP Ledger).
+ * The balance has no note of its own, and the exports carry this one.
+ */
+function withBalanceNote(
+  facts: TokenNetworkFacts,
+  service: TokenService,
+  rounded: { readonly toZero: boolean } | null,
+  history: RecoveryHistory,
+): RecoveryHistory {
+  const read = service.recordRead(facts);
+  const notes = [
+    ...(read === undefined
+      ? []
+      : [
+          `${tokenOnNetwork(facts)}: the balance is that of the address's ${read}; its other token accounts are not read.`,
+        ]),
+    ...(rounded === null
+      ? []
+      : [
+          `${tokenOnNetwork(facts)}: the balance is rounded toward zero at 10^-${AtomicAmount.maximumDecimals} ${facts.symbol}${rounded.toZero ? "; it is above zero, though too small to write" : ""}.`,
+        ]),
+  ];
+  return notes.length === 0
+    ? history
+    : { ...history, note: [...notes, history.note].join(" ").trim() };
 }
 
 /** What a result names as its token: the network, by its picker's name, the identifier, the fee coin. */
@@ -216,11 +255,26 @@ async function readNetwork(
       tokenDetail(facts),
       ...issuerDetails(facts),
       recordDetail(facts, service, entry.used),
+      ...(entry.rounded === true
+        ? [
+            [
+              "Balance rounding",
+              entry.balance === "0"
+                ? `Above zero, but less than 10^-${AtomicAmount.maximumDecimals} ${facts.symbol}, the least amount written here`
+                : `Rounded toward zero at 10^-${AtomicAmount.maximumDecimals} ${facts.symbol}`,
+            ] as const,
+          ]
+        : []),
       feeDetail(facts),
     ],
-    history: withIssuerNotice(
+    history: withBalanceNote(
       facts,
-      history === null ? balanceOnly(facts, decimals) : historyAt(history, decimals),
+      service,
+      entry.rounded === true ? { toZero: entry.balance === "0" } : null,
+      withIssuerNotice(
+        facts,
+        history === null ? balanceOnly(facts, decimals) : historyAt(history, decimals),
+      ),
     ),
   };
 }

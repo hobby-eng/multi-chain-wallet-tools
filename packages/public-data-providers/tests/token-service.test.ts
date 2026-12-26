@@ -411,11 +411,26 @@ describe("XRP Ledger amounts", () => {
     ]);
     const service = allTokensService();
     const view = await service.balances("usdc", "xrp", "mainnet", [holder]);
-    // The line still marks the address used, while its dust rounds to nothing.
-    expect(view.entries).toEqual([{ address: holder, balance: "0", used: true }]);
+    // The line still marks the address used, while its dust rounds to nothing, which the entry says.
+    expect(view.entries).toEqual([{ address: holder, balance: "0", used: true, rounded: true }]);
     const history = await service.history("usdc", "xrp", "mainnet", holder);
     expect(history).toMatchObject({ decimals: 20, totalReceivedAtomic: "2" });
     expect(history.note).toContain("rounded toward zero");
+  });
+});
+
+describe("a rounded XRP Ledger balance", () => {
+  const holder = "rHsMGQEkVNJmpGWs8XUBoTBiAAbwxZN5v3";
+
+  it.each([
+    ["0", { balance: "0", used: true }],
+    ["1e-30", { balance: "1", used: true }],
+    ["1e-31", { balance: "0", used: true, rounded: true }],
+    ["1.5e-30", { balance: "1", used: true, rounded: true }],
+  ])("is marked for a holding of %s", async (held, entry) => {
+    xrplServer(holder, held, []);
+    const view = await allTokensService().balances("usdc", "xrp", "mainnet", [holder]);
+    expect(view.entries).toEqual([{ address: holder, ...entry }]);
   });
 });
 

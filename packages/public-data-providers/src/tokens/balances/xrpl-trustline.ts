@@ -54,10 +54,11 @@ async function readBalance(address: string, read: TokenRead): Promise<TokenBalan
   const held = { units: side === "low" ? amount.units : -amount.units, places: amount.places };
   // A negative holding is the account's debt to the issuer, which a holder's line never shows.
   if (held.units < 0n) throw checks.fail("a holding below zero");
-  // Dust finer than the places the tools write rounds down; the line still marks the account used.
-  const { amount: holding } = xrplWritable(held);
+  // Dust finer than the places the tools write rounds down, and the read says so; the line still
+  // marks the account used.
+  const { amount: holding, rounded } = xrplWritable(held);
   const decimals = xrplDecimals([holding]);
-  return { balance: xrplUnits(holding, decimals), decimals, used: true, height };
+  return { balance: xrplUnits(holding, decimals), decimals, used: true, height, rounded };
 }
 
 /** The trust line balance reader of the XRP Ledger (api "xrpl-trustline"). */
