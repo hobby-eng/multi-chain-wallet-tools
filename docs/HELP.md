@@ -1801,7 +1801,7 @@ Dash only, in both editions. Adds the Legacy mobile · Core tab, `m/a'/c/i`: har
 
 #### Show Dash Mobile CoinJoin · DIP9 addresses
 
-Dash only, under Core · BIP44. Dash mobile wallets keep coins mixed with CoinJoin at `m/9'/5'/4'/a'/c/i` (testnet `m/9'/1'/4'/a'/c/i`), [DIP9](#dip9-feature-derivation-paths)'s feature purpose `9'` and CoinJoin feature `4'`; the label previews both paths. The box adds that tab and a result tab with inner tabs External (branch 0), which the mobile wallets use, and Internal (branch 1), kept for compatibility, with their own selection, exports and account export. Turn it on if mixed coins are missing. See [CoinJoin](#dash-coinjoin-dip9).
+Dash only, under Core · BIP44. Dash mobile wallets keep coins mixed with CoinJoin at `m/9'/5'/4'/a'/c/i` (testnet `m/9'/1'/4'/a'/c/i`), [DIP9](#dip9-feature-derivation-paths)'s feature purpose `9'` and CoinJoin feature `4'`. The box adds a Dash Mobile CoinJoin tab to Derivation type. Open that tab: the path preview then shows both paths, and the results hold these two branches alone, under External (branch 0), which the mobile wallets use, and Internal (branch 1), kept for compatibility, each with its own selection, exports and account export. The other derivation types never list CoinJoin addresses. Turn it on if mixed coins are missing. See [CoinJoin](#dash-coinjoin-dip9).
 
 <a id="deriver-protocol-text-controls"></a>
 
@@ -1886,7 +1886,7 @@ Simple shows a table row per index with a selection box, the path and the main f
 
 #### Receive, Change and CoinJoin result tabs
 
-Receive addresses (branch 0) and Change addresses (branch 1) when change is ticked, and a Dash Mobile CoinJoin tab with inner tabs External and Internal when that option is ticked. Each tab has its own selection, paging and exports, so equal indexes on different branches never mix.
+Receive addresses (branch 0) and Change addresses (branch 1) when change is ticked, and, while the Dash Mobile CoinJoin derivation type is open, External and Internal in their place. Each tab has its own selection, paging and exports, so equal indexes on different branches never mix.
 
 <a id="deriver-export"></a>
 
