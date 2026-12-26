@@ -44,6 +44,8 @@ export class Bip38EncryptionFeature implements Disposable {
   readonly #visible = new Map<ResultBranch, number>();
   #revision = 0;
   #worker: DerivationWorkerClient | undefined;
+  /** What the running batch encrypts, from its start until it ends or is cancelled. */
+  #job: { readonly result: DerivationResult; readonly branch: ResultBranch } | undefined;
 
   constructor(options: Bip38FeatureOptions, supported: ReadonlySet<string>) {
     this.#options = options;
@@ -117,11 +119,16 @@ export class Bip38EncryptionFeature implements Disposable {
     if (this.#fields !== null) this.#fields.hidden = !available || this.#enabled?.checked !== true;
     if (!available) this.cancel("BIP38 encryption is unavailable for the selected result.");
   }
+  /** Whether the running job encrypts `branch` of `result`. */
+  #encrypts(result: DerivationResult, branch: ResultBranch): boolean {
+    return this.#job?.result === result && this.#job.branch === branch;
+  }
   /** Stops pending publication and returns the controls to their editable state. */
   cancel(message: string): void {
     this.#revision += 1;
     const worker = this.#worker;
     this.#worker = undefined;
+    this.#job = undefined;
     try {
       worker?.terminate(new DerivationCancelledError(message));
     } finally {
@@ -141,7 +148,11 @@ export class Bip38EncryptionFeature implements Disposable {
       if (this.#error !== null) this.#error.hidden = true;
     }
   }
-  /** Starts at most one batch; native failures settle inside its guarded asynchronous scope. */
+  /**
+   * Starts at most one batch, of the branch shown: a batch of the branch shown before ends, since
+   * its progress and its count would speak of rows that are no longer there (AUD-045-UI009). Native
+   * failures settle inside its guarded asynchronous scope.
+   */
   start(): void {
     void this.#run();
   }
@@ -156,7 +167,7 @@ export class Bip38EncryptionFeature implements Disposable {
       status === null ||
       error === null ||
       !this.isReady() ||
-      password.input.disabled ||
+      this.#encrypts(result, this.#options.branch()) ||
       !this.supportsResult(result.id)
     )
       return;
@@ -180,6 +191,7 @@ export class Bip38EncryptionFeature implements Disposable {
       const encrypted = new Map<number, SecretValue<string>>();
       this.#encrypted.set(branch, encrypted);
       this.#visible.set(branch, 0);
+      this.#job = { result, branch };
       password.input.disabled = true;
       if (this.#enabled !== null) this.#enabled.disabled = true;
       this.#options.render();
@@ -234,7 +246,10 @@ export class Bip38EncryptionFeature implements Disposable {
       try {
         worker?.terminate(new DerivationCancelledError("BIP38 worker released."));
       } finally {
-        if (revision === this.#revision) this.#unlock();
+        if (revision === this.#revision) {
+          this.#job = undefined;
+          this.#unlock();
+        }
       }
     }
   }

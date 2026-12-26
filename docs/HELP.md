@@ -245,7 +245,7 @@ Encryption starts when you leave the field or press Enter. The password is norma
 
 ##### BIP38 status and error lines
 
-The status line shows "Encrypting n of N…", then "Encrypted N generated private keys. Press Show private keys to view or copy them." A change of the results or the password discards the encrypted keys and starts again. The error line says why encryption stopped: the self-test has not passed, the address branch is no longer available, or the worker failed; keys encrypted before the failure are discarded with the request. With an empty password, or a result type that has no BIP38 encoding, nothing starts.
+The status line shows "Encrypting n of N…", then "Encrypted N generated private keys. Press Show private keys to view or copy them." A change of the results or the password discards the encrypted keys and starts again. So does another result tab, such as Change: the keys encrypted are always those of the rows shown. The error line says why encryption stopped: the self-test has not passed, the address branch is no longer available, or the worker failed; keys encrypted before the failure are discarded with the request. With an empty password, or a result type that has no BIP38 encoding, nothing starts.
 
 <a id="feature-bip85"></a>
 

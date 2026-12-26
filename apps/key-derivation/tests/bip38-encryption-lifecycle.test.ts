@@ -9,6 +9,7 @@ import { mnemonicToSeed } from "@ckd/core/bip39.js";
 import { getCoinAdapter } from "@ckd/coins/registry.js";
 import type { DerivationControls } from "../src/ui/inputs.js";
 import type { DerivationResult } from "@ckd/core/types.js";
+import type { ResultBranch } from "../src/ui/result-branches.js";
 const PHRASE = `${"abandon ".repeat(11)}about`;
 
 function mount() {
@@ -83,6 +84,7 @@ function mount() {
     ],
   };
   const createWorker = vi.fn(() => new DerivationWorkerClient());
+  let branch: ResultBranch = "receive";
   const seeds: Uint8Array[] = [];
   vi.stubGlobal("Worker", FakeRecoveryWorker);
   vi.stubGlobal("__DERIVATION_WORKER_SOURCE__", "Public passive worker fixture");
@@ -93,7 +95,7 @@ function mount() {
     controls,
     adapter: () => getCoinAdapter("bitcoin-legacy"),
     result: () => result,
-    branch: () => "receive",
+    branch: () => branch,
     mnemonic: () => PHRASE,
     passphrase: () => "",
     mnemonicToSeed: (...args) => {
@@ -106,7 +108,12 @@ function mount() {
     cryptoReady: () => true,
   });
   page.require("bulk-bip38-passphrase").value = "public encryption password";
-  return { page, owner, createWorker, seeds, result };
+  /** Another result tab, which starts the encryption of its rows (derivation-result-panel.ts). */
+  const show = (next: ResultBranch) => {
+    branch = next;
+    owner.start();
+  };
+  return { page, owner, createWorker, seeds, result, controls, show };
 }
 afterEach(() => {
   vi.restoreAllMocks();
@@ -237,4 +244,56 @@ it("clears retained ciphertext and password despite a native teardown exception"
   expect(view.owner.encryptedKeys("receive").size).toBe(0);
   expect(view.page.require("bulk-bip38-passphrase").value).toBe("");
   expect(view.seeds[0]?.every((byte) => byte === 0)).toBe(true);
+});
+
+/** Answers the latest request of the latest worker with a ciphertext. */
+function answer(encryptedKey: string) {
+  const request: unknown = FakeRecoveryWorker.latest.postMessage.mock.calls.at(-1)?.[0];
+  if (typeof request !== "object" || request === null || !("id" in request))
+    throw new Error("No request reached the worker edge.");
+  FakeRecoveryWorker.latest.reply({
+    id: request.id,
+    ok: true,
+    type: "bip38-encrypt",
+    result: { encryptedKey },
+  });
+}
+
+it("encrypts the keys of the tab shown and reports no others (AUD-045-UI009)", async () => {
+  const view = mount();
+  view.controls.includeChange.checked = true;
+  const row = view.result.rows[0]!;
+  view.result.rows.push({ ...row, index: 1 });
+  const status = () => view.page.require("bulk-bip38-status").textContent;
+  view.owner.start();
+  const first = FakeRecoveryWorker.latest;
+  first.reply({ type: "ready" });
+  answer("public receive ciphertext");
+  await settlePromises();
+  expect(status()).toBe("Encrypting 2 of 2…");
+  // The same tab again leaves its batch alone.
+  view.show("receive");
+  expect(view.createWorker).toHaveBeenCalledOnce();
+
+  view.show("change");
+  expect(first.terminate).toHaveBeenCalled();
+  expect(view.createWorker).toHaveBeenCalledTimes(2);
+  expect(status()).toBe("Encrypting 1 of 2…");
+  expect(view.owner.encryptedKeys("receive").size).toBe(0);
+  FakeRecoveryWorker.latest.reply({ type: "ready" });
+  expect(FakeRecoveryWorker.latest.postMessage.mock.calls.at(-1)?.[0]).toMatchObject({
+    input: { branch: 1, start: 0 },
+  });
+  for (const _row of view.result.rows) {
+    expect(view.page.require("bulk-bip38-passphrase").disabled).toBe(true);
+    answer("public change ciphertext");
+    await settlePromises();
+  }
+  expect(status()).toMatch(/^Encrypted 2 generated private keys\./u);
+  expect([...view.owner.encryptedKeys("change").keys()]).toEqual([0, 1]);
+  expect(view.owner.visibleRows("receive")).toBeUndefined();
+  expect(view.page.require("bulk-bip38-passphrase").disabled).toBe(false);
+  view.owner.wipe();
+  expect(status()).toBe("");
+  expect(view.seeds.every((seed) => seed.every((byte) => byte === 0))).toBe(true);
 });
