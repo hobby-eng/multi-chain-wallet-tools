@@ -62,6 +62,45 @@ describe("Inspector multisig wallet edits", () => {
   });
 });
 
+describe("a wallet of keys supplied as they are (AUD-046-API001, API002)", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** The export of the BIP67 keys' wallet, in full detail, with a range typed that it ignores. */
+  async function exported(wrapper: "p2sh" | "p2wsh", format: string): Promise<string> {
+    const { page, copied } = walletPage();
+    for (const [id, value] of Object.entries({
+      "wallet-wrapper": wrapper,
+      "wallet-export-format": format,
+      "wallet-start-index": "7",
+      "wallet-end-index": "7",
+      "wallet-keys": BIP67_KEYS.join("\n"),
+    }))
+      page.require(id).value = value;
+    ResultMode.of(document).set("advanced");
+    page.require("build-wallet").click();
+    expect(page.require("wallet-address-rows").getAttribute("aria-labelledby")).toBeNull();
+    expect(page.require("wallet-branch-tabs").hidden).toBe(true);
+    expect(page.require("wallet-derivation-details").textContent).not.toContain("suffix");
+    page.require("wallet-copy-selected").click();
+    await vi.waitFor(() => expect(copied).toHaveLength(1));
+    return copied[0] ?? "";
+  }
+
+  it("exports no index, as its keys name none", async () => {
+    const text = await exported("p2sh", "structured");
+    expect(text).toMatch(/^Path: Concrete address; child public keys supplied directly\n/u);
+    expect(text).not.toMatch(/Index/u);
+  });
+
+  it("names P2WSH's script witnessScript and P2SH's redeemScript, as BIP174 does", async () => {
+    expect(await exported("p2wsh", "structured")).toMatch(/\nwitnessScript: 5221/u);
+    expect(await exported("p2sh", "structured")).toMatch(/\nredeemScript: 5221/u);
+    const header = "Path\tAddress\tPublic keys\tscriptPubKey\t";
+    expect((await exported("p2wsh", "tsv")).split("\n")[0]).toBe(`${header}witnessScript`);
+    expect((await exported("p2sh", "tsv")).split("\n")[0]).toBe(`${header}redeemScript`);
+  });
+});
+
 // The master xpubs of BIP32 test vectors 1 and 2: two public accounts for a ranged wallet.
 const ACCOUNTS = [
   "xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ESFjqJoCu1Rupje8YtGqsefD265TMg7usUDFdp6W1EGMcet8",

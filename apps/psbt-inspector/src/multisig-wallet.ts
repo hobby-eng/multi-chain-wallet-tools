@@ -53,6 +53,7 @@ interface DescriptorRecord {
 }
 
 export interface RangedWallet {
+  readonly wrapper: MultisigWrapper;
   readonly accounts: readonly ParsedAccountXpub[];
   readonly descriptors: readonly DescriptorRecord[];
   readonly rows: readonly RangedAddressRow[];
@@ -109,6 +110,7 @@ interface ConcreteMultisigRequest {
 }
 
 export interface ConcreteMultisigWallet {
+  readonly wrapper: MultisigWrapper;
   readonly address: string;
   readonly requirement: string;
   readonly compatibility: string;
@@ -135,12 +137,16 @@ function parseConcreteKeyInput(
   value: string,
   request: ConcreteMultisigRequest,
   position: number,
-): { publicKey: string; detail: string } {
+): { publicKey: string; derived: boolean; detail: string } {
   value = MultisigInput.text(value);
   MultisigInput.publicKey(value, request.network);
   const normalized = value.toLowerCase();
   if (/^(02|03)[0-9a-f]{64}$/u.test(normalized)) {
-    return { publicKey: normalized, detail: `${position}. child public key supplied directly` };
+    return {
+      publicKey: normalized,
+      derived: false,
+      detail: `${position}. child public key supplied directly`,
+    };
   }
   // The shared validator admitted the origin; this match only separates its fields.
   const originMatch = /^\[([^\]]+)\](.+)$/u.exec(value);
@@ -169,6 +175,7 @@ function parseConcreteKeyInput(
   node.wipePrivateData();
   return {
     publicKey: bytesToHex(publicKey),
+    derived: true,
     detail:
       origin === undefined
         ? `${position}. account xpub -> /${branch}/${index}`
@@ -213,6 +220,7 @@ export function buildConcreteMultisigWallet(
     { address: policy.address, redeemScript: hex.redeemScript, descriptor },
   );
   return {
+    wrapper,
     address: policy.address,
     requirement: policy.spendingRequirement,
     compatibility: policy.compatibility,
@@ -225,7 +233,9 @@ export function buildConcreteMultisigWallet(
     derivationDetails: [
       `${request.required}-of-${request.publicKeys.length} ${request.keyOrder === "bip67" ? "BIP67 sortedmulti" : "supplied-order multi"} ${wrapper.toUpperCase()}`,
       `Network: ${InspectorNetworkChoice.coin(request.chain).name} ${request.network}`,
-      `Concrete inputs resolved at xpub suffix /${request.branch ?? 0}/${request.index ?? 0} when an input is an account xpub`,
+      ...(concreteInputs.some(({ derived }) => derived)
+        ? [`Account xpubs resolved at suffix /${request.branch ?? 0}/${request.index ?? 0}`]
+        : []),
       `Public keys (${request.keyOrder === "bip67" ? "BIP67 lexicographic order" : "exactly as supplied"}):`,
       ...orderedPublicKeys.map((key, index) => `${index + 1}. ${key}`),
       "Input resolution:",
@@ -373,6 +383,7 @@ export function buildRangedWallet(request: RangedWalletRequest): RangedWallet {
     descriptors,
   );
   return {
+    wrapper: normalizedWrapper(request.chain, request.wrapper),
     accounts,
     descriptors,
     rows,

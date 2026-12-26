@@ -182,8 +182,9 @@ export function installMultisigWalletFeature(): void {
 
   interface WalletDisplayRow {
     readonly id: string;
-    readonly branch: MultisigBranch;
-    readonly index: number;
+    /** Null for a wallet of keys supplied as they are, which has neither branch nor index. */
+    readonly branch: MultisigBranch | null;
+    readonly index: number | null;
     readonly path: string;
     readonly address: string;
     readonly publicKeys: readonly string[];
@@ -207,8 +208,8 @@ export function installMultisigWalletFeature(): void {
     return [
       {
         id: "concrete",
-        branch: 0,
-        index: 0,
+        branch: null,
+        index: null,
         path: "Concrete address; child public keys supplied directly",
         address: wallet.address,
         publicKeys: wallet.orderedPublicKeys,
@@ -254,7 +255,8 @@ export function installMultisigWalletFeature(): void {
       base.push(
         ["Public keys", row.publicKeys.join("\n")],
         ["scriptPubKey", row.scriptPubKey],
-        ["redeemScript", row.redeemScript],
+        // BIP174 keeps the two apart: a signer looks for P2WSH's script in the witnessScript field.
+        [currentWallet?.wrapper === "p2wsh" ? "witnessScript" : "redeemScript", row.redeemScript],
       );
     }
     return base;
@@ -300,9 +302,10 @@ export function installMultisigWalletFeature(): void {
     }
     return rows
       .map((row) =>
-        [`Index: ${row.index}`, ...fields(row).map(([label, value]) => `${label}: ${value}`)].join(
-          "\n",
-        ),
+        [
+          ...(row.index === null ? [] : [`Index: ${row.index}`]),
+          ...fields(row).map(([label, value]) => `${label}: ${value}`),
+        ].join("\n"),
       )
       .join("\n\n");
   }
@@ -346,10 +349,13 @@ export function installMultisigWalletFeature(): void {
     // (AUD-035-UI001).
     markTab(walletReceiveTab, activeWalletBranch === 0);
     markTab(walletChangeTab, activeWalletBranch === 1);
-    walletAddressRows.setAttribute(
-      "aria-labelledby",
-      activeWalletBranch === 0 ? walletReceiveTab.id : walletChangeTab.id,
-    );
+    // A wallet without branches takes neither tab's name.
+    if ("rows" in wallet)
+      walletAddressRows.setAttribute(
+        "aria-labelledby",
+        activeWalletBranch === 0 ? walletReceiveTab.id : walletChangeTab.id,
+      );
+    else walletAddressRows.removeAttribute("aria-labelledby");
 
     const table = document.createElement("div");
     table.className = "wallet-address-table";
