@@ -27,8 +27,20 @@ interface Release {
 /** What the menu uses of the host: the job gate, and the owner of linked phrases. */
 type ContainerSourceAccess = Pick<RecoveryFeatureContext, "jobs" | "recoverySourceRetired">;
 
+/** The page's menu; null in a build whose selection has no other backup method for a container. */
+function menuTemplate(): HTMLDetailsElement | null {
+  return required<HTMLTemplateElement>(TEMPLATE).content.querySelector<HTMLDetailsElement>(
+    "details.recovery-source-menu",
+  );
+}
+
 /** The menu of one container card. */
 export class ContainerSourceMenu {
+  /** Whether the page has the menu, which a build without any destination leaves out. */
+  static offered(): boolean {
+    return menuTemplate() !== null;
+  }
+
   /** The menu, for the card's row of actions. */
   readonly element: HTMLDetailsElement;
   readonly #summary: HTMLElement;
@@ -53,9 +65,7 @@ export class ContainerSourceMenu {
     this.#access = access;
     this.#link = link;
     this.#permitted = access.jobs.captureReadiness();
-    const menu = required<HTMLTemplateElement>(TEMPLATE).content.querySelector<HTMLDetailsElement>(
-      "details.recovery-source-menu",
-    );
+    const menu = menuTemplate();
     if (menu === null) throw new Error("The page has no menu for a container.");
     this.element = document.importNode(menu, true);
     const summary = this.element.querySelector<HTMLElement>("summary");

@@ -347,15 +347,19 @@ export function applyKeyDerivationFeatureTemplate(template, features) {
   if (!features.hasRecovery) {
     rendered = removeBalancedElement(rendered, "recovery-workspace");
     rendered = removeBalancedElement(rendered, "recovery-backup-mode");
-    rendered = rendered.replace(
-      new RegExp(
-        `<details\\b[^>]*class=["'][^"']*recovery-source-menu[^"']*["'][^>]*>[\\s\\S]*?</details>`,
-        "giu",
-      ),
-      "",
-    );
   }
-  return rendered;
+  return removeEmptySourceMenus(rendered);
+}
+
+/**
+ * Drops each "Use in Recover & Back Up" menu that the build leaves without a destination: a build
+ * without recovery tools has none, and one with the Multisig wallet alone neither (AUD-045-UI010).
+ */
+function removeEmptySourceMenus(html) {
+  return html.replace(
+    /<details\b[^>]*class=["'][^"']*recovery-source-menu[^"']*["'][^>]*>[\s\S]*?<\/details>/giu,
+    (menu) => (menu.includes("data-recovery-target=") ? menu : ""),
+  );
 }
 
 /**

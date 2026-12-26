@@ -430,7 +430,7 @@ describe("a new container is copied only once its check has passed, as mhfe hand
       const field = findElement(result, (element) => element.tagName === "TEXTAREA");
       if (field === undefined) throw new Error("The card is incomplete.");
       expect(field.value).toBe("Hidden");
-      expect(texts(result).join(" ")).toMatch(/unlock once it is verified\./u);
+      expect(texts(result).join(" ")).toMatch(/Copy unlocks once it is verified\./u);
       // A container is never shown as a QR code (mhfe-container-source.test.ts has its menu).
       expect(findElement(result, (element) => element.textContent === "QR")).toBeUndefined();
       // Concealed, nothing leaves the field.

@@ -475,6 +475,24 @@ describe("recovery source menus and BIP85 in selective builds", () => {
     }
   });
 
+  it("drops each source menu that keeps no destination (AUD-045-UI010)", () => {
+    const menu = (id, targets) =>
+      `<details id="${id}" class="recovery-source-menu"><summary>Use in</summary>${targets
+        .map((target) => `<button data-recovery-target="${target}">${target}</button>`)
+        .join("")}</details>`;
+    const template = `${menu("main", ["seedqr", "mhfe"])}${menu("container", ["seedqr"])}`;
+    const menus = (features) =>
+      [
+        ...applyKeyDerivationFeatureTemplate(template, {
+          ...options(["bitcoin"], features),
+          hasRecovery: true,
+        }).matchAll(/<details id="(\w+)"/gu),
+      ].map(([, id]) => id);
+    expect(menus(["multisig"])).toEqual([]);
+    expect(menus(["mhfe"])).toEqual(["main"]);
+    expect(menus(["seedqr", "mhfe"])).toEqual(["main", "container"]);
+  });
+
   it("requires BIP85 UI, child wallet and worker together", () => {
     const selected = options(["bitcoin"], ["bip85"]);
     const inputs = [

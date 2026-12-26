@@ -224,15 +224,18 @@ export class ContainerCard {
     this.#state = document.createElement("div");
     // One line while the check runs; why it runs, and what unlocks after it, is behind its "?".
     this.#state.className = "note-with-help";
+    const host = access.useRecoverySource;
+    const link = host !== undefined && ContainerSourceMenu.offered() ? host : undefined;
     this.#state.replaceChildren(
       paragraph(
-        "Checking the container… Copy and “Use in Recover & Back Up” unlock once it is verified.",
+        link === undefined
+          ? "Checking the container… Copy unlocks once it is verified."
+          : "Checking the container… Copy and “Use in Recover & Back Up” unlock once it is verified.",
         "field-note warning",
       ),
       helpMark("#mhfe-unverified-help-template"),
     );
     const { output, actions } = concealedContainer(result.container, access, this.#hold);
-    const link = access.useRecoverySource;
     if (link !== undefined) {
       this.#source = new ContainerSourceMenu(result.container, this.#hold, access, link);
       actions.append(this.#source.element);

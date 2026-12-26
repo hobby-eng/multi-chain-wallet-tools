@@ -271,3 +271,11 @@ describe("the card of a linked phrase names its source as a sentence goes on", (
 
 /** What the card says once sealed; its words are not under test here. */
 const TEXTS = { verified: "Verified.", next: "Rehearse the recovery." };
+
+it("shows a container without the menu in a build that has no destination for it (AUD-045-UI010)", () => {
+  const tab = setup();
+  tab.page.require("mhfe-container-source-menu-template").replaceChildren();
+  unverified(tab);
+  expect(tab.target.querySelector("details.recovery-source-menu")).toBeNull();
+  expect(tab.target.text).toContain("Copy unlocks once it is verified.");
+});
