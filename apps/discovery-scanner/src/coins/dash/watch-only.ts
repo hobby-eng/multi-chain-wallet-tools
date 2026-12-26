@@ -16,6 +16,7 @@ import { encodePlatformP2pkh } from "@ckd/coins/dash/platform.js";
 import { type NormalizedViewingKey } from "@ckd/dash-network/viewing-key.js";
 import { RecoveryNetworkGateway } from "../../network-gateway.js";
 import type {
+  DetectedWatchOnlyMaterial,
   RecoveryFinding,
   RecoveryScanContext,
   RecoverySection,
@@ -33,6 +34,8 @@ import {
   RECOVERY_PLATFORM_ADDRESS_BATCH,
 } from "@ckd/network-boundary/protocol.js";
 import { scanBranch, showsResource } from "../../address-book.js";
+import { runUntilStopped, stoppedSection } from "../../stopped-section.js";
+import { HeightRange, heightsText } from "../height-range.js";
 import { DashCoreReads } from "./core-reads.js";
 import { DashScanAddresses } from "./dashscan-addresses.js";
 import {
@@ -56,17 +59,16 @@ function rejectMasterXpub(node: HDKey, kindLabel: string): void {
  * The branch a descriptor names, 0 (external) or 1 (internal): the branch xpub it carries does not
  * reveal it, but its derivation path ends with it (R64 L-3). Null for a bare xpub.
  */
-function descriptorBranch(input: RecoveryWatchOnlyInput): 0 | 1 | null {
+function descriptorBranch(input: Pick<RecoveryWatchOnlyInput, "descriptorPath">): 0 | 1 | null {
   const branch = input.descriptorPath?.split("/").at(-1);
   return branch === "0" ? 0 : branch === "1" ? 1 : null;
 }
 
-async function scanTransparentXpub(
-  input: RecoveryWatchOnlyInput,
-  config: RecoveryWatchOnlyScanConfig,
-  context: RecoveryScanContext,
-  gateway: RecoveryNetworkGateway,
-): Promise<RecoveryWalletResult> {
+/** The family of a Core extended public key, and the branches its scan derives. */
+function transparentBranches(
+  input: DetectedWatchOnlyMaterial,
+  network: ReturnType<typeof getDashNetwork>,
+) {
   const coinjoin = input.kind === "dash-coinjoin-xpub";
   const legacy = input.kind === "dash-legacy-xpub";
   const accountDepth = legacy ? 1 : coinjoin ? 4 : 3;
@@ -81,7 +83,6 @@ async function scanTransparentXpub(
     : coinjoin
       ? ("coinjoin" as const)
       : ("core" as const);
-  const network = getDashNetwork(config.network);
   let node: HDKey;
   try {
     node = HDKey.fromExtendedKey(input.value, network.versions);
@@ -96,6 +97,22 @@ async function scanTransparentXpub(
       `${familyLabel} requires an account xpub at depth ${accountDepth} or branch xpub at depth ${branchDepth}; this key has depth ${node.depth}.`,
     );
   }
+  const namedBranch = descriptorBranch(input);
+  const branches: Array<{ branch: 0 | 1 | null; node: HDKey }> =
+    node.depth === accountDepth
+      ? ([0, 1] as const).map((branch) => ({ branch, node: node.deriveChild(branch) }))
+      : [{ branch: namedBranch, node }];
+  return { accountDepth, branchDepth, familyLabel, sectionId, node, namedBranch, branches };
+}
+
+async function scanTransparentXpub(
+  input: RecoveryWatchOnlyInput,
+  config: RecoveryWatchOnlyScanConfig,
+  context: RecoveryScanContext,
+  gateway: RecoveryNetworkGateway,
+): Promise<RecoveryWalletResult> {
+  const { accountDepth, branchDepth, familyLabel, sectionId, node, namedBranch, branches } =
+    transparentBranches(input, getDashNetwork(config.network));
   const indexedHeight = await fetchDashScanIndexedHeight(gateway, config.network, context.signal);
   const addresses = new DashScanAddresses(
     new DashCoreReads(gateway, config.network, context.signal),
@@ -104,62 +121,62 @@ async function scanTransparentXpub(
   const findings: RecoveryFinding[] = [];
   let scanned = 0;
   const walletScan = new WalletScan(input, DASH_COIN, config.network);
-  const namedBranch = descriptorBranch(input);
-  const branches: Array<{ branch: 0 | 1 | null; node: HDKey }> =
-    node.depth === accountDepth
-      ? ([0, 1] as const).map((branch) => ({ branch, node: node.deriveChild(branch) }))
-      : [{ branch: namedBranch, node }];
-  for (const { branch, node: branchNode } of branches) {
-    const branchLabel = branch === 0 ? "External" : branch === 1 ? "Internal" : "Branch";
-    const before = scanned;
-    scanned += await scanBranch({
-      initial: config.minimumCount,
-      batchSize: RECOVERY_CORE_ADDRESS_BATCH,
-      signal: context.signal,
-      cancelled: "Dash Core watch-only scan cancelled.",
-      derive: (index) =>
-        addresses.address(
-          branchNode.deriveChild(index),
-          index,
-          branch === null ? `<branch xpub>/${index}` : `<account xpub>/${branch}/${index}`,
-        ),
-      lookUp: (chunk, target) =>
-        addresses.batch(chunk, target, {
-          includeUsedZeroBalance: config.includeUsedZeroBalance,
-          history: () => false,
-        }),
-      show: (shown) => {
-        const { index, path } = shown.derived;
-        const finding = addresses.finding(
-          `${input.kind}:${branch ?? "branch"}:${index}`,
-          `${branchLabel} address #${index}`,
-          shown,
-          [
-            { label: "Relative derivation path", value: path, copyable: true },
-            ...(input.descriptorPath === undefined
-              ? []
-              : [
-                  {
-                    label: "Descriptor derivation path",
-                    value: `${input.descriptorPath}/${index}`,
-                    copyable: true,
-                  },
-                ]),
-          ],
-        );
-        findings.push(finding);
-        context.onFinding(input.id, sectionId, finding);
-      },
-      progress: (checked, target) =>
-        context.onProgress({
-          inputId: input.id,
-          section: sectionId,
-          message: `${branchLabel}: checked ${checked} of ${target}`,
-          completed: before + checked,
-          total: null,
-        }),
-    });
-  }
+  const scan = async (): Promise<void> => {
+    for (const { branch, node: branchNode } of branches) {
+      const branchLabel = branch === 0 ? "External" : branch === 1 ? "Internal" : "Branch";
+      const before = scanned;
+      await scanBranch({
+        initial: config.minimumCount,
+        batchSize: RECOVERY_CORE_ADDRESS_BATCH,
+        signal: context.signal,
+        cancelled: "Dash Core watch-only scan cancelled.",
+        derive: (index) =>
+          addresses.address(
+            branchNode.deriveChild(index),
+            index,
+            branch === null ? `<branch xpub>/${index}` : `<account xpub>/${branch}/${index}`,
+          ),
+        lookUp: (chunk, target) =>
+          addresses.batch(chunk, target, {
+            includeUsedZeroBalance: config.includeUsedZeroBalance,
+            history: () => false,
+          }),
+        show: (shown) => {
+          const { index, path } = shown.derived;
+          const finding = addresses.finding(
+            `${input.kind}:${branch ?? "branch"}:${index}`,
+            `${branchLabel} address #${index}`,
+            shown,
+            [
+              { label: "Relative derivation path", value: path, copyable: true },
+              ...(input.descriptorPath === undefined
+                ? []
+                : [
+                    {
+                      label: "Descriptor derivation path",
+                      value: `${input.descriptorPath}/${index}`,
+                      copyable: true,
+                    },
+                  ]),
+            ],
+          );
+          findings.push(finding);
+          context.onFinding(input.id, sectionId, finding);
+        },
+        progress: (checked, target) => {
+          scanned = before + checked;
+          context.onProgress({
+            inputId: input.id,
+            section: sectionId,
+            message: `${branchLabel}: checked ${checked} of ${target}`,
+            completed: scanned,
+            total: null,
+          });
+        },
+      });
+    }
+  };
+  const stop = await runUntilStopped(scan, () => scanned);
   const warning = addresses.book.gap.warning;
   const section: RecoverySection = {
     id: sectionId,
@@ -187,7 +204,7 @@ async function scanTransparentXpub(
       ...addresses.book.overview(formatDashFromDuffs),
       { label: "Unique addresses queried", value: String(addresses.book.queried) },
     ],
-    sections: [section],
+    sections: [stoppedSection(section, stop)],
     warnings: [verifyFundsWarning(DASH_COIN.label)],
   });
 }
@@ -217,78 +234,82 @@ async function scanPlatformXpub(
   const addressStates = new Map<string, { balance: bigint; nonce: bigint }>();
   let target = config.minimumCount;
   let scanned = 0;
-  let proofHeight = 0n;
+  // Each batch is proven at its own height; the proof names them all (AUD-047-UI004).
+  const proofHeights = new HeightRange();
   let protocolVersion = 0;
   const gap = new AddressGapTracker();
   const walletScan = new WalletScan(input, DASH_COIN, config.network);
-  for (let offset = 0; offset < target;) {
-    if (context.signal.aborted)
-      throw new DOMException("Dash Platform watch-only scan cancelled.", "AbortError");
-    const end = Math.min(offset + RECOVERY_PLATFORM_ADDRESS_BATCH, target);
-    const derived: Array<{
-      address: string;
-      index: number;
-      path: string;
-      publicKeyHash: string;
-      storageKey: string;
-    }> = [];
-    for (let index = offset; index < end; index += 1) {
-      const child = node.deriveChild(index);
-      const publicKey = child.publicKey;
-      if (publicKey === null)
-        throw new Error("Watch-only derivation unexpectedly produced no public key.");
-      const publicKeyHash = hash160(publicKey);
-      const publicKeyHashHex = bytesToHex(publicKeyHash);
-      derived.push({
-        address: encodePlatformP2pkh(publicKeyHash, network.platformHrp),
-        index,
-        path: `<key-class xpub>/${index}`,
-        publicKeyHash: publicKeyHashHex,
-        storageKey: `00${publicKeyHashHex}`,
+  const scan = async (): Promise<void> => {
+    for (let offset = 0; offset < target;) {
+      if (context.signal.aborted)
+        throw new DOMException("Dash Platform watch-only scan cancelled.", "AbortError");
+      const end = Math.min(offset + RECOVERY_PLATFORM_ADDRESS_BATCH, target);
+      const derived: Array<{
+        address: string;
+        index: number;
+        path: string;
+        publicKeyHash: string;
+        storageKey: string;
+      }> = [];
+      for (let index = offset; index < end; index += 1) {
+        const child = node.deriveChild(index);
+        const publicKey = child.publicKey;
+        if (publicKey === null)
+          throw new Error("Watch-only derivation unexpectedly produced no public key.");
+        const publicKeyHash = hash160(publicKey);
+        const publicKeyHashHex = bytesToHex(publicKeyHash);
+        derived.push({
+          address: encodePlatformP2pkh(publicKeyHash, network.platformHrp),
+          index,
+          path: `<key-class xpub>/${index}`,
+          publicKeyHash: publicKeyHashHex,
+          storageKey: `00${publicKeyHashHex}`,
+        });
+      }
+      const response = validatePlatformAddressBatch(
+        await client.addresses(
+          derived.map(({ address }) => address),
+          context.signal,
+        ),
+        derived.map(({ storageKey }) => storageKey),
+      );
+      proofHeights.include(response.height);
+      protocolVersion = Math.max(protocolVersion, response.protocolVersion);
+      for (const item of derived) {
+        const info = response.data.get(item.storageKey);
+        if (info === undefined || info === null) continue;
+        addressStates.set(item.address, info);
+        const used = info.balance > 0n || info.nonce > 0n;
+        if (used) target = gap.extend(target, item.index);
+        if (!showsResource({ holdsValue: info.balance > 0n, used }, config.includeUsedZeroBalance))
+          continue;
+        const finding: RecoveryFinding = {
+          id: `dash-platform-xpub:${item.index}`,
+          title: item.address,
+          subtitle: `Platform payment address #${item.index}`,
+          balanceAtomic: info.balance,
+          balanceLabel: formatDashFromCredits(info.balance),
+          fields: [
+            { label: "Relative derivation path", value: item.path, copyable: true },
+            { label: "Outgoing nonce", value: info.nonce.toString() },
+            { label: "Public-key hash", value: item.publicKeyHash, copyable: true },
+          ],
+        };
+        findings.push(finding);
+        context.onFinding(input.id, "platform", finding);
+      }
+      scanned += derived.length;
+      offset = end;
+      context.onProgress({
+        inputId: input.id,
+        section: "platform",
+        message: `Proof-checked ${scanned} of ${target} Platform addresses`,
+        completed: scanned,
+        total: target,
       });
     }
-    const response = validatePlatformAddressBatch(
-      await client.addresses(
-        derived.map(({ address }) => address),
-        context.signal,
-      ),
-      derived.map(({ storageKey }) => storageKey),
-    );
-    proofHeight = proofHeight > response.height ? proofHeight : response.height;
-    protocolVersion = Math.max(protocolVersion, response.protocolVersion);
-    for (const item of derived) {
-      const info = response.data.get(item.storageKey);
-      if (info === undefined || info === null) continue;
-      addressStates.set(item.address, info);
-      const used = info.balance > 0n || info.nonce > 0n;
-      if (used) target = gap.extend(target, item.index);
-      if (!showsResource({ holdsValue: info.balance > 0n, used }, config.includeUsedZeroBalance))
-        continue;
-      const finding: RecoveryFinding = {
-        id: `dash-platform-xpub:${item.index}`,
-        title: item.address,
-        subtitle: `Platform payment address #${item.index}`,
-        balanceAtomic: info.balance,
-        balanceLabel: formatDashFromCredits(info.balance),
-        fields: [
-          { label: "Relative derivation path", value: item.path, copyable: true },
-          { label: "Outgoing nonce", value: info.nonce.toString() },
-          { label: "Public-key hash", value: item.publicKeyHash, copyable: true },
-        ],
-      };
-      findings.push(finding);
-      context.onFinding(input.id, "platform", finding);
-    }
-    scanned += derived.length;
-    offset = end;
-    context.onProgress({
-      inputId: input.id,
-      section: "platform",
-      message: `Proof-checked ${scanned} of ${target} Platform addresses`,
-      completed: scanned,
-      total: target,
-    });
-  }
+  };
+  const stop = await runUntilStopped(scan, () => scanned);
   let totalBalance = 0n;
   let fundedCount = 0;
   for (const info of addressStates.values()) {
@@ -309,12 +330,12 @@ async function scanPlatformXpub(
     findings,
     scanned,
     source: "Dash Platform DAPI · trusted quorum discovery",
-    proof: `Balance proof verified at Platform height ${proofHeight} · protocol ${protocolVersion} · ${ADDRESS_DISCOVERY_GAP}-address post-use gap`,
+    proof: `Balance proof verified at Platform ${heightsText(proofHeights.heights, "height") ?? "an unknown height"} · protocol ${protocolVersion} · ${ADDRESS_DISCOVERY_GAP}-address post-use gap`,
     ...(gap.warning === undefined ? {} : { warning: gap.warning }),
   };
   return walletScan.result({
     overview: [locatedValueMetric(totalBalance, formatDashFromCredits), fundedMetric(fundedCount)],
-    sections: [section],
+    sections: [stoppedSection(section, stop)],
     warnings: [verifyFundsWarning(DASH_COIN.label)],
   });
 }

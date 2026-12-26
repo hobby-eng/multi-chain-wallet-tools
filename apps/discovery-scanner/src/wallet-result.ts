@@ -15,13 +15,18 @@ export function amountFormatter(unit: { readonly asset: string; readonly decimal
   return (atomic: bigint): string => `${groupedAmount(atomic, unit.decimals)} ${unit.asset}`;
 }
 
+const LOCATED_VALUE = "Total located value";
+
+/** The total of a scan that left a balance unread. */
+export const INCOMPLETE_TOTAL = "Unavailable · incomplete balance coverage";
+
 /** The overview line of the value a scan located. */
 export function locatedValueMetric(
   balance: bigint,
   format: (amount: bigint) => string,
 ): RecoveryMetric {
   return {
-    label: "Total located value",
+    label: LOCATED_VALUE,
     value: format(balance),
     tone: balance > 0n ? "positive" : "neutral",
   };
@@ -82,6 +87,10 @@ export class WalletScan {
         const unit = findingUnit(finding, this.#coin, section.id);
         if (unit !== undefined) finding.balanceUnit = unit;
       }
+    // What a stopped section observed is no total of the wallet (AUD-047-API001).
+    const unread = parts.sections.some(
+      ({ state, balanceAvailable }) => state !== "complete" && balanceAvailable === false,
+    );
     return {
       inputId: this.#input.id,
       label: this.#input.label,
@@ -91,6 +100,11 @@ export class WalletScan {
       startedAt: this.#startedAt,
       completedAt: new Date().toISOString(),
       ...parts,
+      overview: parts.overview.map((metric) =>
+        unread && metric.label === LOCATED_VALUE
+          ? { label: LOCATED_VALUE, value: INCOMPLETE_TOTAL, tone: "neutral" }
+          : metric,
+      ),
     };
   }
 }

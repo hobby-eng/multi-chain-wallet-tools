@@ -8,6 +8,7 @@ import { getDashNetwork } from "@ckd/core/networks.js";
 import { encodePlatformP2pkh } from "@ckd/coins/dash/platform.js";
 import type { RecoveryFinding, RecoverySection } from "../../types.js";
 import { showsResource } from "../../address-book.js";
+import { runUntilStopped, stoppedSection } from "../../stopped-section.js";
 import { RECOVERY_PLATFORM_ADDRESS_BATCH } from "@ckd/network-boundary/protocol.js";
 import { DashPlatformClient } from "./platform-client.js";
 import { platformHistoryFields, validatePlatformHistory } from "./platform-history.js";
@@ -189,7 +190,7 @@ export const scanDashPlatformAddresses: DashSectionScan<DashPlatformClient> = as
   const gap = new AddressGapTracker();
   const network = getDashNetwork(config.network);
   const root = rootFromSeed(seed, network.versions);
-  try {
+  const scan = async (): Promise<void> => {
     for (const [chainIndex, { keyClass, label: chainLabel }] of DIP17_PAYMENT_CHAINS.entries()) {
       // Each hardened class has its own minimum and post-use gap.
       let target = config.platformAddressCount;
@@ -238,9 +239,9 @@ export const scanDashPlatformAddresses: DashSectionScan<DashPlatformClient> = as
                   new PlatformAddressHistoryAdmission(derived.address, config.network),
                   info.balance,
                 );
-              } catch (cause) {
-                if (signal.aborted) throw cause;
-                historyDetailFailures += 1;
+              } catch {
+                // Cancel leaves the history unknown, not failed; the balance stays.
+                if (!signal.aborted) historyDetailFailures += 1;
                 return null;
               }
             }),
@@ -273,12 +274,11 @@ export const scanDashPlatformAddresses: DashSectionScan<DashPlatformClient> = as
         account.wipePrivateData();
       }
     }
-  } finally {
-    root.wipePrivateData();
-  }
+  };
+  const stop = await runUntilStopped(scan, () => scanned).finally(() => root.wipePrivateData());
 
   const counts = platformSectionCounts(gap, totalBalance, fundedCount);
-  return {
+  const section: RecoverySection = {
     id: "platform",
     title: "Dash Platform addresses",
     description:
@@ -311,4 +311,5 @@ export const scanDashPlatformAddresses: DashSectionScan<DashPlatformClient> = as
         }
       : {}),
   };
+  return stoppedSection(section, stop);
 };

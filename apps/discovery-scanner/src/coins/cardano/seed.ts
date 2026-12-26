@@ -14,6 +14,7 @@ import type { RevealedOnRequest } from "@ckd/network-boundary/protocol.js";
 import { CARDANO_FACTS, CARDANO_TEXTS } from "@ckd/public-data-providers/cardano/cardano-facts.js";
 import { AddressFindings, showsResource } from "../../address-book.js";
 import { ADDRESS_DISCOVERY_GAP } from "../../address-gap.js";
+import { runUntilStopped, stoppedSection } from "../../stopped-section.js";
 import { SeedScanSecrets } from "../../seed-scan-secrets.js";
 import type {
   RecoveryCoinAdapter,
@@ -239,7 +240,7 @@ const scan: RecoveryCoinAdapter["scan"] = async (input, config, context) => {
     let apart = 0n;
     let complete = true;
     let searchCapped = false;
-    for (const root of roots) {
+    const readRoot = async (root: (typeof roots)[number]): Promise<void> => {
       const material =
         root.master === "ledger"
           ? seed
@@ -286,7 +287,13 @@ const scan: RecoveryCoinAdapter["scan"] = async (input, config, context) => {
             );
         }
       }
-    }
+    };
+    const stop = await runUntilStopped(
+      async () => {
+        for (const root of roots) await readRoot(root);
+      },
+      () => seenKeys,
+    );
     const section: RecoverySection = {
       id: "core",
       title: "Cardano stake accounts",
@@ -317,7 +324,7 @@ const scan: RecoveryCoinAdapter["scan"] = async (input, config, context) => {
         { label: "Used stake keys", value: String(seenKeys) },
         { label: "Wallet roots", value: String(roots.length) },
       ],
-      sections: [section],
+      sections: [stoppedSection(section, stop)],
       warnings: [
         "Only ADA and native assets under this phrase's stake keys are scanned; enterprise and Byron addresses and transaction history require separate recovery tooling.",
         ...(input.passphrase.length === 0

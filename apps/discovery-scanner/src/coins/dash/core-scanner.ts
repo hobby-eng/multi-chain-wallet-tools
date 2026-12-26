@@ -2,10 +2,11 @@ import type { DashSectionScan } from "./section-scan.js";
 import { DASHSCAN_ENDPOINTS } from "@ckd/dash-network/public-address.js";
 import { rootFromSeed } from "@ckd/core/bip32.js";
 import { getDashNetwork } from "@ckd/core/networks.js";
-import type { RecoveryScanConfig } from "../../types.js";
+import type { RecoveryScanConfig, RecoverySection } from "../../types.js";
 import { RECOVERY_CORE_ADDRESS_BATCH } from "@ckd/network-boundary/protocol.js";
 import { customScanPaths } from "../custom-path.js";
 import { AddressFindings, scanBranch } from "../../address-book.js";
+import { runUntilStopped, stoppedSection } from "../../stopped-section.js";
 import { DashScanAddresses } from "./dashscan-addresses.js";
 import type { DashCoreReads } from "./core-reads.js";
 import { ADDRESS_DISCOVERY_GAP, fetchDashScanIndexedHeight } from "./util.js";
@@ -59,12 +60,12 @@ export const scanDashCore: DashSectionScan<DashCoreReads> = async (
     : [0, 0];
   const scannedCounts: [number, number] = [0, 0];
   let completed = 0;
-  try {
+  const scan = async (): Promise<void> => {
     for (const branch of [0, 1] as const) {
       const branchNode = account.deriveChild(branch);
       const before = completed;
       try {
-        scannedCounts[branch] = await scanBranch({
+        await scanBranch({
           initial: branchTargets[branch],
           batchSize: ADDRESS_CHUNK,
           signal,
@@ -98,6 +99,7 @@ export const scanDashCore: DashSectionScan<DashCoreReads> = async (
           },
           progress: (checked, target) => {
             completed = before + checked;
+            scannedCounts[branch] = checked;
             branchTargets[branch] = target;
             const total = branchTargets[0] + branchTargets[1];
             onProgress({
@@ -162,12 +164,13 @@ export const scanDashCore: DashSectionScan<DashCoreReads> = async (
         });
       }
     }
-  } finally {
+  };
+  const stop = await runUntilStopped(scan, () => completed).finally(() => {
     account.wipePrivateData();
     root.wipePrivateData();
-  }
+  });
 
-  return {
+  const section: RecoverySection = {
     id: "core",
     title: "Dash Core · L1",
     description: `Scans the ${scannedBranches(config)}. Addresses are derived locally; only they are sent, in batches, to DashScan.`,
@@ -185,4 +188,5 @@ export const scanDashCore: DashSectionScan<DashCoreReads> = async (
       "DashScan is the sole Core balance/history source in this build. Independently verify funded addresses in a standard Dash wallet before recovery.",
     ].join(" "),
   };
+  return stoppedSection(section, stop);
 };

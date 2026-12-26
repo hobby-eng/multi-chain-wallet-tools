@@ -1,6 +1,7 @@
 // The seed scan of every EVM network: the standard EOA layouts of its wallets (layouts.ts) and the
 // custom paths, each through its post-use gap, read from the network's own JSON-RPC.
 import { WalletScan } from "../../wallet-result.js";
+import { stoppedSection } from "../../stopped-section.js";
 import { BIP32_BRANCH_SIZE, assertAddressCount } from "@ckd/core/bip32-limits.js";
 import { SeedScanSecrets } from "../../seed-scan-secrets.js";
 import { assertIndex, requirePublic, rootFromSeed } from "@ckd/core/bip32.js";
@@ -118,7 +119,7 @@ function evmSeedScan(
       const ownAddresses = own?.open(seed);
       // Held for the wipe below; the scan's callbacks read the constant.
       opened = ownAddresses;
-      const scanned = await scanBranches(profiles, (profile, before) => ({
+      const { scanned, stop } = await scanBranches(profiles, (profile, before) => ({
         initial: profile.initialCount,
         batchSize: RECOVERY_EVM_ACCOUNT_BATCH,
         signal: context.signal,
@@ -183,7 +184,7 @@ function evmSeedScan(
       };
       return walletScan.result({
         overview: book.accountOverview(format, profiles.length),
-        sections: [section],
+        sections: [stoppedSection(section, stop)],
         warnings: [
           `Only native ${asset}${holdings.reads ? ` and ${tokens.symbols}` : ""} in mnemonic-derived EOAs ${holdings.reads ? "are" : "is"} scanned; ${(holdings.reads ? tokens.outside : "Tokens").toLowerCase()} and smart-contract wallets require separate recovery tooling.`,
         ],

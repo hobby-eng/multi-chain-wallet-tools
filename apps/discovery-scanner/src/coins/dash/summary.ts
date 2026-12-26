@@ -1,5 +1,5 @@
 import { RECOVERY_SECTION_GROUPS } from "../../recovery-section-groups.js";
-import { fundedMetric } from "../../wallet-result.js";
+import { fundedMetric, INCOMPLETE_TOTAL } from "../../wallet-result.js";
 import { CREDITS_PER_DUFF } from "@ckd/core/dash-units.js";
 import type { RecoveryMetric, RecoverySection } from "../../types.js";
 import { formatDashFromCredits, formatDashFromDuffs } from "./util.js";
@@ -75,9 +75,7 @@ export function summarizeDashSections(sections: readonly RecoverySection[]): Rec
   return [
     {
       label: "Total located value",
-      value: unavailable()
-        ? "Unavailable · incomplete balance coverage"
-        : formatDashFromCredits(totalCredits),
+      value: unavailable() ? INCOMPLETE_TOTAL : formatDashFromCredits(totalCredits),
       tone: !unavailable() && totalCredits > 0n ? "positive" : "neutral",
     },
     fundedMetric(

@@ -4,8 +4,14 @@ import { rootFromSeed } from "@ckd/core/bip32.js";
 import { BIP32_HARDENED_OFFSET } from "@ckd/core/bip32-limits.js";
 import { getDashNetwork } from "@ckd/core/networks.js";
 import { RECOVERY_CORE_ADDRESS_BATCH } from "@ckd/network-boundary/protocol.js";
-import type { RecoveryFinding, RecoveryScanConfig, RecoverySectionId } from "../../types.js";
+import type {
+  RecoveryFinding,
+  RecoveryScanConfig,
+  RecoverySection,
+  RecoverySectionId,
+} from "../../types.js";
 import { scanBranch } from "../../address-book.js";
+import { runUntilStopped, stoppedSection } from "../../stopped-section.js";
 import { DashScanAddresses } from "./dashscan-addresses.js";
 import type { DashCoreReads } from "./core-reads.js";
 import { ADDRESS_DISCOVERY_GAP, fetchDashScanIndexedHeight } from "./util.js";
@@ -44,7 +50,7 @@ export function familyScan(
     const scannedCounts = new Map<string, number>();
     const branchTargets = new Map<string, number>();
     let completed = 0;
-    try {
+    const scan = async (): Promise<void> => {
       for (const branch of spec.branches) {
         scannedCounts.set(branch.key, 0);
         branchTargets.set(branch.key, branch.count);
@@ -104,11 +110,10 @@ export function familyScan(
           branchNode.wipePrivateData();
         }
       }
-    } finally {
-      root.wipePrivateData();
-    }
+    };
+    const stop = await runUntilStopped(scan, () => completed).finally(() => root.wipePrivateData());
 
-    return {
+    const section: RecoverySection = {
       id: spec.id,
       title: spec.title,
       description: spec.description,
@@ -129,5 +134,6 @@ export function familyScan(
         "DashScan is the sole Core-chain balance/history source for this section. Independently verify funded addresses in a standard Dash wallet before recovery.",
       ].join(" "),
     };
+    return stoppedSection(section, stop);
   };
 }

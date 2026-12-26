@@ -1,6 +1,7 @@
 // The watch-only scan of every EVM network: a public key, or an account, branch or leaf xpub, read
 // from the network's own JSON-RPC.
 import { WalletScan } from "../../wallet-result.js";
+import { stoppedSection, type ScanStop } from "../../stopped-section.js";
 import { watchOnlyPublicKey } from "@ckd/recovery/watch-only.js";
 import { ScanSecrets } from "../../scan-secrets.js";
 import { assertWatchOnlyMinimum } from "@ckd/recovery/watch-only.js";
@@ -110,6 +111,7 @@ export function evmWatchOnlyScan(
     const book = new AddressBook(holdings);
     const findings: RecoveryFinding[] = [];
     let scanned = 0;
+    let stop: ScanStop | undefined;
     let descriptionText: string;
 
     const recordFinding = (
@@ -170,7 +172,7 @@ export function evmWatchOnlyScan(
         descriptionText =
           "A depth-5 leaf extended public key is already one exact account key; it cannot derive further descendants.";
       } else {
-        scanned = await scanBranches(candidateProfiles(node), (profile, before) => ({
+        ({ scanned, stop } = await scanBranches(candidateProfiles(node), (profile, before) => ({
           initial: config.minimumCount,
           batchSize: RECOVERY_EVM_ACCOUNT_BATCH,
           signal: context.signal,
@@ -192,7 +194,7 @@ export function evmWatchOnlyScan(
               completed: before + checked,
               total: null,
             }),
-        }));
+        })));
         descriptionText =
           node.depth === 4
             ? "Depth-4 branch extended public key: scanning its relative /i indices."
@@ -222,7 +224,7 @@ export function evmWatchOnlyScan(
         ...book.overview(format, "Funded accounts"),
         { label: "Unique addresses queried", value: String(book.queried) },
       ],
-      sections: [section],
+      sections: [stoppedSection(section, stop)],
       warnings: [
         `Only native ${asset}${holdings.reads ? ` and ${tokens.symbols} are` : " is"} scanned; ${(holdings.reads ? tokens.outside : "Tokens").toLowerCase()} and smart-contract wallets require separate recovery tooling.`,
       ],

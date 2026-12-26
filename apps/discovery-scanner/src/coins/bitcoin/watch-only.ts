@@ -1,6 +1,7 @@
 import { requirePublic } from "@ckd/core/bip32.js";
 import { watchOnlyPublicKey } from "@ckd/recovery/watch-only.js";
 import { verifyFundsWarning, WalletScan } from "../../wallet-result.js";
+import { stoppedSection, type ScanStop } from "../../stopped-section.js";
 import { BITCOIN_COIN } from "./coin.js";
 import { ScanSecrets } from "../../scan-secrets.js";
 import { assertWatchOnlyMinimum } from "@ckd/recovery/watch-only.js";
@@ -163,6 +164,7 @@ function buildResult(
   config: RecoveryWatchOnlyScanConfig,
   warning: string | undefined,
   walletScan: WalletScan,
+  stop?: ScanStop,
 ): RecoveryWalletResult {
   const section: RecoverySection = {
     id: "core",
@@ -180,7 +182,7 @@ function buildResult(
       ...book.overview(formatBitcoin),
       { label: "Unique addresses queried", value: String(book.queried) },
     ],
-    sections: [section],
+    sections: [stoppedSection(section, stop)],
     warnings: [verifyFundsWarning(BITCOIN_COIN.label)],
   });
 }
@@ -350,7 +352,7 @@ export async function scanBitcoinWatchOnly(
           ]
         : candidateProfiles(node, descriptorMode);
     const findings: RecoveryFinding[] = [];
-    const scanned = await scanBranches(profiles, (profile, before) => ({
+    const { scanned, stop } = await scanBranches(profiles, (profile, before) => ({
       initial: config.minimumCount,
       batchSize: RECOVERY_UTXO_ADDRESS_BATCH,
       signal: context.signal,
@@ -392,7 +394,16 @@ export async function scanBitcoinWatchOnly(
           total: null,
         }),
     }));
-    return buildResult(description, findings, book, scanned, config, book.gap.warning, walletScan);
+    return buildResult(
+      description,
+      findings,
+      book,
+      scanned,
+      config,
+      book.gap.warning,
+      walletScan,
+      stop,
+    );
   } finally {
     // Watch-only nodes hold no private data; nothing to wipe on the HDKey itself.
   }

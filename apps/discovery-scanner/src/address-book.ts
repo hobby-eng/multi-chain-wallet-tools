@@ -9,6 +9,7 @@ import type {
   RecoveryScanContext,
   RecoverySectionId,
 } from "./types.js";
+import { runUntilStopped, type ScanStop } from "./stopped-section.js";
 import { fundedMetric, locatedValueMetric } from "./wallet-result.js";
 import { defined } from "@ckd/core/defined.js";
 
@@ -263,15 +264,36 @@ export async function scanBranch<Address, Shown>(
   return offset;
 }
 
+/** How many addresses the branches of a scan checked, and what stopped it early, if anything. */
+export interface BranchesScanned {
+  readonly scanned: number;
+  readonly stop: ScanStop | undefined;
+}
+
 /**
  * Scans `branches` one after another; `scanOf` describes each, knowing how many addresses the
- * branches before it checked. Returns how many addresses all of them checked.
+ * branches before it checked. A scan stopped after its first batch returns what it checked.
  */
 export async function scanBranches<Branch, Address, Shown>(
   branches: Iterable<Branch>,
   scanOf: (branch: Branch, checkedBefore: number) => BranchScan<Address, Shown>,
-): Promise<number> {
-  let checked = 0;
-  for (const branch of branches) checked += await scanBranch(scanOf(branch, checked));
-  return checked;
+): Promise<BranchesScanned> {
+  let scanned = 0;
+  const stop = await runUntilStopped(
+    async () => {
+      for (const branch of branches) {
+        const before = scanned;
+        const scan = scanOf(branch, before);
+        await scanBranch({
+          ...scan,
+          progress: (checked, target) => {
+            scanned = before + checked;
+            scan.progress(checked, target);
+          },
+        });
+      }
+    },
+    () => scanned,
+  );
+  return { scanned, stop };
 }

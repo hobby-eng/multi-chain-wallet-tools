@@ -1,4 +1,5 @@
 import { WalletScan } from "../../wallet-result.js";
+import { stoppedSection } from "../../stopped-section.js";
 import { assertAddressCount } from "@ckd/core/bip32-limits.js";
 import { BITCOIN_COIN } from "./coin.js";
 import { SeedScanSecrets } from "../../seed-scan-secrets.js";
@@ -92,7 +93,7 @@ async function scanBitcoin(
   const found = AddressFindings.reportedTo(context, input.id, "core");
   const walletScan = new WalletScan(input, BITCOIN_COIN, config.network);
   try {
-    const scanned = await scanBranches(profiles, (profile, before) => ({
+    const { scanned, stop } = await scanBranches(profiles, (profile, before) => ({
       initial: profile.initialCount,
       batchSize: RECOVERY_UTXO_ADDRESS_BATCH,
       signal: context.signal,
@@ -162,7 +163,7 @@ async function scanBitcoin(
         { label: "Path profiles", value: String(profiles.length) },
         { label: "Unique addresses queried", value: String(book.queried) },
       ],
-      sections: [section],
+      sections: [stoppedSection(section, stop)],
       warnings: [
         "Restore discovered paths in a standard Bitcoin wallet and independently verify balances before moving funds.",
       ],

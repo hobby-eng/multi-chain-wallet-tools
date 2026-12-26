@@ -2493,7 +2493,7 @@ Starts the scan with the current settings; the label names the coin, as in **Sca
 
 #### Cancel (Scanner)
 
-As its tooltip says, it "Stops after the current batch finishes", because a batch already sent may still answer. Results found so far stay, marked incomplete where a section did not finish.
+As its tooltip says, it "Stops after the current batch finishes", because a batch already sent may still answer. Results found so far stay. A section that Cancel or a provider's failure stopped keeps the addresses it had checked, says **Cancelled** or **Stopped** and marks its amounts "observed so far"; the wallet's total is then unavailable.
 
 <a id="scanner-clear"></a>
 

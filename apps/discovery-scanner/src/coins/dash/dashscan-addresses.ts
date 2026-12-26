@@ -154,7 +154,8 @@ export class DashScanAddresses {
       );
       return validateDashScanAddressHistory(value, address);
     } catch (cause) {
-      if (isAbortError(cause)) throw cause;
+      // Cancel leaves the history unknown, and the report says so; the balance it came for stays.
+      if (isAbortError(cause)) return undefined;
       this.#historyFailures += 1;
       return undefined;
     }

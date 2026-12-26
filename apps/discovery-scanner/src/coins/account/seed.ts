@@ -9,6 +9,7 @@ import {
   type AccountCoinFacts,
 } from "@ckd/public-data-providers/account-coin-facts.js";
 import { WalletScan, amountFormatter } from "../../wallet-result.js";
+import { stoppedSection } from "../../stopped-section.js";
 import { SeedScanSecrets } from "../../seed-scan-secrets.js";
 import type { AccountStateView } from "@ckd/network-boundary/protocol.js";
 import type {
@@ -148,42 +149,45 @@ function accountSeedScan(
       const book = new AddressBook(holdings);
       const found = AddressFindings.reportedTo(context, input.id, "core");
       const walletScan = new WalletScan(input, coin, config.network);
-      const scanned = await scanBranches(profiles, ({ layout, maximumCount }, before) => ({
-        initial: config.coreReceiveCount,
-        batchSize: facts.batch,
-        signal: context.signal,
-        cancelled: `${label} scan cancelled.`,
-        derive: (index) => ({
-          address: seedAddresses.address(layout, config.account, index),
-          index,
-          path: layout.path(config.account, index),
+      const { scanned, stop } = await scanBranches(
+        profiles,
+        ({ layout, maximumCount }, before) => ({
+          initial: config.coreReceiveCount,
+          batchSize: facts.batch,
+          signal: context.signal,
+          cancelled: `${label} scan cancelled.`,
+          derive: (index) => ({
+            address: seedAddresses.address(layout, config.account, index),
+            index,
+            path: layout.path(config.account, index),
+          }),
+          lookUp: (chunk, target) =>
+            book.batch(chunk, target, {
+              includeUsedZeroBalance: config.includeUsedZeroBalance,
+              maximum: maximumCount,
+            }),
+          show: ({ derived: item, state }) =>
+            found.show(item.address, item.path, () => {
+              const finding = accountFinding(
+                facts,
+                layout,
+                item,
+                state.own,
+                states.balance(state.own),
+              );
+              finding.fields.push(...holdings.fields(state));
+              return finding;
+            }),
+          progress: (checked, target) =>
+            context.onProgress({
+              inputId: input.id,
+              section: "core",
+              message: `${layout.label}: checked ${checked} of ${target} derivation candidates`,
+              completed: before + checked,
+              total: null,
+            }),
         }),
-        lookUp: (chunk, target) =>
-          book.batch(chunk, target, {
-            includeUsedZeroBalance: config.includeUsedZeroBalance,
-            maximum: maximumCount,
-          }),
-        show: ({ derived: item, state }) =>
-          found.show(item.address, item.path, () => {
-            const finding = accountFinding(
-              facts,
-              layout,
-              item,
-              state.own,
-              states.balance(state.own),
-            );
-            finding.fields.push(...holdings.fields(state));
-            return finding;
-          }),
-        progress: (checked, target) =>
-          context.onProgress({
-            inputId: input.id,
-            section: "core",
-            message: `${layout.label}: checked ${checked} of ${target} derivation candidates`,
-            completed: before + checked,
-            total: null,
-          }),
-      }));
+      );
       const section: RecoverySection = {
         id: "core",
         title: `${label} addresses`,
@@ -200,7 +204,7 @@ function accountSeedScan(
       };
       return walletScan.result({
         overview: book.accountOverview(format, profiles.length),
-        sections: [section],
+        sections: [stoppedSection(section, stop)],
         warnings: [
           `Only native ${asset}${holdings.reads ? ` and ${tokens.symbols}` : ""} at the listed path profiles ${holdings.reads ? "are" : "is"} scanned; ${tokens.outside.toLowerCase()}, staking and other wallets' paths require separate recovery tooling.`,
         ],

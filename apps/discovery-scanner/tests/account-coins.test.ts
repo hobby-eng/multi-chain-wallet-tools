@@ -304,9 +304,18 @@ describe("account coins of the Discovery Scanner", () => {
       controller.abort();
       return address === COINS.stellar[0];
     });
-    await expect(
-      adapter("stellar").scan(seed("seed-1"), config, context(states, controller.signal, seeds)),
-    ).rejects.toMatchObject({ name: "AbortError", message: "Stellar scan cancelled." });
+    const result = await adapter("stellar").scan(
+      seed("seed-1"),
+      config,
+      context(states, controller.signal, seeds),
+    );
+    // What the first batch found stays, as a part of the scan (AUD-047-API001).
+    expect(result.sections[0]).toMatchObject({
+      state: "partial",
+      balanceAvailable: false,
+      scanned: 1,
+      findings: [{ title: COINS.stellar[0] }],
+    });
     expect(states).toHaveBeenCalledTimes(1);
     for (const bytes of seeds) expect(bytes.every((byte) => byte === 0)).toBe(true);
   });
