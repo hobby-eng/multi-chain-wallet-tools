@@ -373,7 +373,7 @@ function multisigAt(
   ops: readonly ScriptOperation[],
   start: number,
 ): { end: number; text: string } | null {
-  const required = numberOpcode(ops[start]?.opcode ?? -1);
+  const required = multisigCount(ops[start]);
   if (required === null || required < 1) return null;
   let index = start + 1;
   let keys = 0;
@@ -381,7 +381,7 @@ function multisigAt(
     keys += 1;
     index += 1;
   }
-  const total = numberOpcode(ops[index]?.opcode ?? -1);
+  const total = multisigCount(ops[index]);
   if (total !== keys || required > keys || ops[index + 1]?.opcode !== 0xae) return null;
   return { end: index + 2, text: `${required}-of-${keys} multisig` };
 }

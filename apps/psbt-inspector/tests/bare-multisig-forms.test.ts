@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { hexToBytes } from "@ckd/core/crypto.js";
 import { describeScript } from "../src/psbt-presentation.js";
+import { decodeScript } from "../src/script.js";
 import type { PsbtChain } from "../src/inspector-coin.js";
 
 // The type each node's decodescript gives these scripts (Bitcoin Core 32.1, Litecoin Core 0.21.5.8,
@@ -48,6 +49,30 @@ describe("a bare multisig is typed as each coin's node types it", () => {
         else expect(`${name} ${shown}`).toBe(`${name} Non-standard / unrecognized`);
       }
     });
+});
+
+describe("the policy of a multisig with a pushed count (AUD-046-UI003)", () => {
+  const policy = (hex: string, chain: PsbtChain): string =>
+    decodeScript(hex, chain, "mainnet", "script-pubkey").inferredPolicy;
+
+  // OP_CHECKMULTISIG reads a count of 17 to 20 on every coin, also where the coin's node does not
+  // type the bare form: Litecoin's P2WSH wallets of 17 to 20 keys are such scripts.
+  for (const chain of Object.keys(MULTISIG) as PsbtChain[])
+    it(`names the threshold on ${chain}`, () => {
+      expect(policy(FORMS.sixteenKeys.hex, chain)).toBe("1-of-16 multisig");
+      expect(policy(FORMS.pushedCount.hex, chain)).toBe("1-of-17 multisig");
+      expect(policy(FORMS.pushedCounts.hex, chain)).toBe("17-of-17 multisig");
+      expect(policy(`51${keys(20)}0114ae`, chain)).toBe("1-of-20 multisig");
+      for (const hex of [`51${keys(16)}0110ae`, FORMS.pushedRequired.hex, FORMS.tooManyKeys.hex])
+        expect(policy(hex, chain)).toMatch(/^No supported multisig/u);
+    });
+
+  it("still wraps 17 keys in P2WSH only, as P2SH holds 520 bytes", () => {
+    const script = decodeScript(FORMS.pushedCount.hex, "bitcoin", "mainnet", "spending");
+    expect(script.inferredPolicy).toBe("1-of-17 multisig");
+    expect(script.wrappers.map(({ label }) => label).join()).not.toMatch(/^P2SH(?! *-)/u);
+    expect(script.wrappers.length).toBeGreaterThan(0);
+  });
 });
 
 describe("a multisig whose counts no signer could meet is no multisig on any coin", () => {
