@@ -539,6 +539,20 @@ describe("Core transaction lookup", () => {
     expect(fixture.urls.filter((url) => url.includes("/masternode/"))).toHaveLength(2);
   });
 
+  // AUD-048-FUN008: the rows past the history limit count against the total too.
+  it.each([
+    ["more rows than the total, the limit reached", 150, 120, 120],
+    ["more rows than the total, the limit not reached", 150, 120, 200],
+    ["a short last page past the limit", 150, 160, 120],
+  ])("refuses masternode activity with %s", async (_name, held, total, limit) => {
+    const fixture = new Fixture();
+    rows(fixture, held);
+    fixture.activityTotal = total;
+    await expect(query(fixture, `protx:${Fixture.proTxHash}`, limit)).rejects.toMatchObject({
+      code: "core.masternode.pagination",
+    });
+  });
+
   it.each([
     [
       "a total that changes between pages",

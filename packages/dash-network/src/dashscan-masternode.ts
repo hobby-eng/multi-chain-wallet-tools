@@ -188,7 +188,8 @@ function readPage(answer: Record<string, unknown>, limit: number) {
 
 /**
  * Reads the newest transactions of the masternode's addresses, `historyLimit` at most, in pages of
- * DashScan's size. Every page must report the same total and new, unique transactions.
+ * DashScan's size. Every page must report the same total and new, unique transactions, and the rows
+ * received must fit that total, those past the limit included (AUD-048-FUN008).
  */
 async function readActivity(
   fetcher: FetchLike,
@@ -215,16 +216,14 @@ async function readActivity(
     const read = readPage(answer, limit);
     if (total !== null && read.total !== total) throw pagination();
     total = read.total;
-    for (const item of read.items.slice(0, historyLimit - activity.length)) {
+    for (const item of read.items) {
       const row = activityOf(item, network, state.payoutAddress);
       if (seen.has(row.txid)) throw pagination();
       seen.add(row.txid);
-      activity.push(row);
+      if (activity.length < historyLimit) activity.push(row);
     }
     // More rows than the total, or fewer than it promises, mean the list moved under the pages.
-    if (activity.length > total) throw pagination();
-    if (read.items.length < limit && activity.length < Math.min(total, historyLimit))
-      throw pagination();
+    if (seen.size > total || (read.items.length < limit && seen.size < total)) throw pagination();
   }
   return { activity, total: total ?? 0, requests };
 }
