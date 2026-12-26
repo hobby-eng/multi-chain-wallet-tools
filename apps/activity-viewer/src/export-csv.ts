@@ -1,4 +1,7 @@
-import { PlatformProofIndexReconciliation } from "@ckd/dash-network/platform-proof-index.js";
+import {
+  directionCountsAgree,
+  PlatformProofIndexReconciliation,
+} from "@ckd/dash-network/platform-proof-index.js";
 import { ShieldedActivityState } from "@ckd/dash-network/shielded-activity-state.js";
 import { encodeCsv, type CsvValue } from "@ckd/export/csv.js";
 export type { CsvValue } from "@ckd/export/csv.js";
@@ -128,6 +131,7 @@ function platformRows(
         ["transition_count", history.totalTransitions],
         ["incoming_transitions", history.incomingTransitions],
         ["outgoing_transitions", history.outgoingTransitions],
+        ["direction_counts_agree", directionCountsAgree(history)],
         ["history_limit", history.historyLimit],
         ["requests", history.requests + 1],
       ]),

@@ -39,7 +39,11 @@ The scan summary remains explicitly `partial` or `complete` in CSV/XLSX and carr
 
 The address info resource must be a valid DIP18 address for the requested network and normalize to the requested address. Missing, malformed, mixed-case, wrong-network, and unrelated resources are refused before transition history is loaded. Uniform uppercase Bech32m representations normalize to the same lowercase resource. A synchronized Explorer status must identify the requested network; an optional network in address info must agree as well.
 
-Resource admission does not authenticate Explorer accounting. Proof-backed balance/nonce remain in JSON `state`; auxiliary indexed balance/nonce remain in `history.explorerState`, with provider and index height recorded separately. CSV/XLSX use the proof balance and label disagreement as `proof_takes_precedence`. The proof does not authenticate auxiliary history.
+Resource admission does not authenticate Explorer accounting. Proof-backed balance/nonce remain in JSON `state`; auxiliary indexed balance/nonce remain in `history.explorerState`, with provider and index height recorded separately. CSV/XLSX use the proof balance and label disagreement as `proof_takes_precedence`. The proof does not authenticate auxiliary history. `directionCountsAgree` in the JSON history totals, and `direction_counts_agree` in CSV/XLSX metadata, are `false` when the index's counts of incoming and outgoing transitions contradict the transitions it listed.
+
+An Identity lookup exports the validated public value as `query.value` in JSON and as `query_label` in CSV/XLSX, whether or not an Identity was found. `resolvedDpnsName` is the name only when it resolved, and `null` otherwise. The query's source is `Dash Platform DAPI proof` only when a proof was read.
+
+An Identity activity record has direction `unknown` and no net amount (`null` in JSON, blank in CSV/XLSX) when the history limit may have cut off some of the transition's transfer legs; `transfers` then holds the legs that were read. The registration's time, type and hash come from the creation transition and are `null` without one.
 
 Identity JSON history retains `historyWarnings` and `historyCoverage`. CSV and XLSX Identity detail metadata retain `history_warnings` and `history_coverage`; the XLSX Summary has separate columns with those names. These qualifications do not change the proof-backed balance or its verification status. Summary warnings identify the Identity they concern.
 

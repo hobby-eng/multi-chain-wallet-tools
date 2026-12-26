@@ -1,6 +1,24 @@
 import type { PlatformAddressSnapshot } from "./platform-address-source.js";
 import type { PlatformAddressHistorySnapshot } from "./platform-address-history.js";
 
+/**
+ * Whether the index's counts of an address's incoming and outgoing transitions agree with the
+ * transitions it listed: the same numbers when the whole list was read, and otherwise no fewer than
+ * were seen (AUD-048-FUN009).
+ */
+export function directionCountsAgree(
+  index: Pick<
+    PlatformAddressHistorySnapshot,
+    "transitions" | "totalTransitions" | "incomingTransitions" | "outgoingTransitions"
+  >,
+): boolean {
+  const incoming = index.transitions.filter((transition) => transition.incoming).length;
+  const outgoing = index.transitions.length - incoming;
+  if (index.transitions.length < index.totalTransitions)
+    return incoming <= index.incomingTransitions && outgoing <= index.outgoingTransitions;
+  return incoming === index.incomingTransitions && outgoing === index.outgoingTransitions;
+}
+
 /** Compares indexed address accounting while retaining DAPI as the current-state authority. */
 export class PlatformProofIndexReconciliation {
   readonly #agrees: boolean;

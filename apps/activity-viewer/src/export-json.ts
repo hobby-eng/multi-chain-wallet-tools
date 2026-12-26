@@ -2,6 +2,7 @@ import { transactionJsonData } from "./export-transaction.js";
 import { isCoreHashState } from "./export-model.js";
 import type { PlatformIdentityLookupSnapshot } from "@ckd/dash-network/platform-identity-source.js";
 import { ShieldedActivityState } from "@ckd/dash-network/shielded-activity-state.js";
+import { directionCountsAgree } from "@ckd/dash-network/platform-proof-index.js";
 import { CoreActivityState } from "./core-activity-state.js";
 import { IdentityHistoryCoverage } from "@ckd/dash-network/identity-history-coverage.js";
 import type { ViewerSingleExportState } from "./export-model.js";
@@ -141,6 +142,7 @@ export class ViewerJson {
             transitions: history.totalTransitions,
             incomingTransitions: history.incomingTransitions,
             outgoingTransitions: history.outgoingTransitions,
+            directionCountsAgree: directionCountsAgree(history),
             incomingCredits: history.totalIncomingCredits,
             outgoingCredits: history.totalOutgoingCredits,
           },

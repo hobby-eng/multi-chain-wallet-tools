@@ -1,4 +1,7 @@
-import { PlatformProofIndexReconciliation } from "@ckd/dash-network/platform-proof-index.js";
+import {
+  directionCountsAgree,
+  PlatformProofIndexReconciliation,
+} from "@ckd/dash-network/platform-proof-index.js";
 import { ShieldedActivityState } from "@ckd/dash-network/shielded-activity-state.js";
 import { formatDashDuffs } from "@ckd/core/dash-units.js";
 import { formatPlatformCredits } from "@ckd/dash-network/memo.js";
@@ -174,11 +177,15 @@ export function createActivityResultsView(options: ActivityResultsViewOptions) {
         stat("Verified Platform height", snapshot.proofHeight.toLocaleString(), "✓"),
       );
       const { agrees } = new PlatformProofIndexReconciliation(snapshot, history);
-      completeness.classList.toggle("viewer-completeness-warning", !agrees);
+      const countsAgree = directionCountsAgree(history);
+      completeness.classList.toggle("viewer-completeness-warning", !agrees || !countsAgree);
       const proofText = snapshot.exists
         ? `Address state proof verified at Platform height ${snapshot.proofHeight}; protocol ${snapshot.protocolVersion}; Core ChainLocked height ${snapshot.coreChainLockedHeight}.`
         : `No funded state entry exists at proof-verified Platform height ${snapshot.proofHeight}.`;
-      const explorerText = `Explorer index ${history.indexStatus} at height ${history.indexedHeight.toLocaleString()} (${formatDate(history.indexedTimeMs)}); ${history.incomingTransitions.toLocaleString()} incoming and ${history.outgoingTransitions.toLocaleString()} outgoing transitions.`;
+      const directionCounts = countsAgree
+        ? `${history.incomingTransitions.toLocaleString()} incoming and ${history.outgoingTransitions.toLocaleString()} outgoing transitions.`
+        : `WARNING: its counts of ${history.incomingTransitions.toLocaleString()} incoming and ${history.outgoingTransitions.toLocaleString()} outgoing transitions disagree with the transitions listed below.`;
+      const explorerText = `Explorer index ${history.indexStatus} at height ${history.indexedHeight.toLocaleString()} (${formatDate(history.indexedTimeMs)}); ${directionCounts}`;
       completeness.textContent = agrees
         ? `${proofText} ${explorerText} Explorer balance/nonce agree with the DAPI proof.`
         : `${proofText} ${explorerText} WARNING: Explorer balance or nonce differs from the DAPI proof; the proof-verified values shown above take precedence.`;
