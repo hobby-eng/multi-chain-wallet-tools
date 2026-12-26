@@ -10,6 +10,8 @@ import {
   accountAnswerChecks,
   hasExactKeys,
   isAccountList,
+  isDeletedList,
+  keysWith,
   type AccountAnswerChecks,
 } from "../account-coin-facts.js";
 
@@ -170,9 +172,15 @@ function isBalanceOf(
   address: string,
   numbered: boolean,
 ): value is TokenBalanceView {
+  const keys = numbered
+    ? keysWith(value, NUMBERED_ENTRY_KEYS, ["deletedAccounts"])
+    : ENTRY_KEYS;
   return (
-    hasExactKeys(value, numbered ? NUMBERED_ENTRY_KEYS : ENTRY_KEYS) &&
-    (!numbered || isAccountList(value.accounts, String(value.balance))) &&
+    hasExactKeys(value, keys) &&
+    (!numbered ||
+      (isAccountList(value.accounts, String(value.balance)) &&
+        (value.deletedAccounts === undefined ||
+          isDeletedList(value.deletedAccounts, value.accounts)))) &&
     value.address === address &&
     typeof value.used === "boolean" &&
     isUint256Decimal(value.balance) &&
@@ -200,8 +208,7 @@ export const NUMBERED_TOKEN_API = "hedera-hts";
  * The balances of `addresses` that `view` holds, checked wherever they arrive: the token, network
  * and identifier of `facts`, the table's decimals, one entry per address in order, each naming its
  * address with a non-negative integer balance, a held balance marked used, on Hedera the accounts
- * that sum to it, nothing else. Anything
- * else fails as a provider error, never as an empty balance (CORE-22).
+ * that sum to it and the deleted ones, nothing else. Anything else fails as a provider error, never as an empty balance (CORE-22).
  */
 export function assertTokenBalancesView(
   facts: TokenNetworkFacts,

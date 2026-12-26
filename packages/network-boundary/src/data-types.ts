@@ -25,6 +25,12 @@ export interface RecoveryHistory {
   lastSpent: string | null;
   transactionCount: number | null;
   pendingTransactionCount: number | null;
+  /**
+   * Where the network numbers its accounts apart from the address (a Hedera token's history): the
+   * accounts whose transactions were read, found when the history was, so that a total counts the
+   * same transactions once whatever the balance read found; absent elsewhere.
+   */
+  accountIds?: readonly string[];
 }
 /**
  * A UTXO address's balance in atomic units (satoshis, duffs) as decimal text, pending transactions
@@ -69,6 +75,11 @@ export interface AccountStateView {
    * absent on other coins.
    */
   accounts?: NumberedAccountView[];
+  /**
+   * The deleted accounts the address finds, in ascending order of their numbers, so that a live and
+   * a deleted read of one account are seen to disagree; absent where it finds none.
+   */
+  deletedAccounts?: string[];
 }
 /** An account a network numbers (Hedera's 0.0.N) and its balance in atomic units, as decimal text. */
 export interface NumberedAccountView {
@@ -107,6 +118,8 @@ export interface TokenBalanceView {
    * on other networks.
    */
   accounts?: NumberedAccountView[];
+  /** The deleted accounts the address finds, as an account state lists them. */
+  deletedAccounts?: string[];
 }
 /** The balances of one token on one network for a batch of addresses. */
 export interface TokenBalancesView {

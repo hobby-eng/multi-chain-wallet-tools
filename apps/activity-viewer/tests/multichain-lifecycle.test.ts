@@ -543,6 +543,49 @@ it("names in the proof line how many lookups' confirmed history was read", async
   }
 });
 
+// AUD-048-FUN015: a stale read beside a newer one gives no current balance.
+it("shows no balance where a live and a deleted read of one Hedera account meet in a batch", async () => {
+  const { element } = fixture(true);
+  await settle();
+  element("viewer-coin").value = "hedera";
+  element("viewer-coin").dispatchEvent(new Event("change"));
+  await settle();
+  const longZero = "0x0000000000000000000000000000000000027e2c";
+  element("viewer-batch-input").value = ["0.0.163372", longZero].join("\n");
+  network.accountStates.mockImplementation(async (coin: string, _network, [address]: string[]) => ({
+    coin,
+    height: null,
+    entries: [
+      address === "0.0.163372"
+        ? {
+            address,
+            exists: true,
+            used: true,
+            balance: "14285",
+            sequence: null,
+            accounts: [{ id: "0.0.163372", balance: "14285" }],
+          }
+        : {
+            address,
+            exists: false,
+            used: true,
+            balance: "0",
+            sequence: null,
+            accounts: [],
+            deletedAccounts: ["0.0.163372"],
+          },
+    ],
+  }));
+  element("viewer-form").dispatchEvent(new Event("submit", { cancelable: true }));
+  await settle();
+  const [cards = []] = renderedSummaries(element);
+  expect(cards[0]!.append.mock.calls[0]![2].textContent).toBe("Unavailable");
+  expect(element("viewer-result-help").textContent).toContain(
+    "The provider gave different states of 0.0.163372",
+  );
+  expect(await exportedText(element, "csv")).toContain('"deleted_account_ids"');
+});
+
 // AUD-048-UI006: only a coin whose reads take a limit shows the field, and only then it can refuse.
 it("shows the history limit for Dash and hides it for the coins that take none", async () => {
   const { element } = fixture();

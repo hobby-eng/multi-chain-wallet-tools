@@ -2761,7 +2761,7 @@ A mainnet base or enterprise address (`addr1…`) or stake address (`stake1…`)
 
 #### Account network address (Viewer)
 
-Solana (base58), XRP (`r…`), Stellar (`G…`), Tron (`T…`), Cosmos (`cosmos1…`), Injective (`inj1…` or `0x…`), TON (`UQ…`, `EQ…` or `0:…`), Hedera (`0.0.N`, `0x…` or a DER public key), or a NEAR account public key (`ed25519:…`). The lookup reads the balance and, where the network has one, the account sequence, but no history. Hedera also lists the account numbers it finds.
+Solana (base58), XRP (`r…`), Stellar (`G…`), Tron (`T…`), Cosmos (`cosmos1…`), Injective (`inj1…` or `0x…`), TON (`UQ…`, `EQ…` or `0:…`), Hedera (`0.0.N`, `0x…` or a DER public key), or a NEAR account public key (`ed25519:…`). The lookup reads the balance and, where the network has one, the account sequence, but no history. Hedera also lists the account numbers it finds, deleted ones apart. When two lookups of a batch reach one Hedera account and the provider gives them different states of it, the summary shows no balance and names the account.
 
 <a id="viewer-input-stablecoins"></a>
 

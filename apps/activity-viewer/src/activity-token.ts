@@ -198,7 +198,7 @@ async function readNetwork(
     address: entry.address,
     balanceAtomic: rescaleAtomic(BigInt(entry.balance), view.decimals, decimals),
     // Hedera's live accounts the lookup found, with their balances of the token: the summary counts
-    // each once, its balance and its history (loadedBalance, distinctHistories).
+    // each once (loadedBalance); the history names those it read (distinctHistories).
     ...(entry.accounts === undefined
       ? {}
       : {
@@ -207,6 +207,7 @@ async function readNetwork(
             balance: rescaleAtomic(BigInt(balance), view.decimals, decimals),
           })),
         }),
+    ...(entry.deletedAccounts === undefined ? {} : { deletedAccounts: entry.deletedAccounts }),
     decimals,
     nonce: null,
     blockHeight: view.height === null ? null : BigInt(view.height),

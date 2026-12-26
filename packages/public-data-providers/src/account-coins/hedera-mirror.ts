@@ -7,8 +7,8 @@
 // hex, not their DER). An ECDSA key's alias also reads the account of its EVM address alias, which
 // an account created by a transfer to that address holds before it ever signs, so it has no key
 // yet. The mirror node answers 404 for a number or an address it does not hold. A state lists the
-// accounts it found with their balances and sums them; a deleted account counts as used and holds
-// nothing, and an account found twice counts once when its two reads agree and fails the lookup
+// accounts it found with their balances and sums them; a deleted account counts as used, holds
+// nothing and is listed apart, and an account found twice counts once when its two reads agree and fails the lookup
 // when they do not. Staking rewards not yet paid are not read; the stablecoins' token balances read
 // the accounts a value names here too (tokens/balances/hedera-hts.ts).
 import {
@@ -129,8 +129,17 @@ export function byAccountNumber(left: { id: string }, right: { id: string }): nu
 }
 
 /**
+ * The numbers of the deleted accounts among `found` in ascending order, as a state or a token
+ * balance lists them: nothing where none is deleted.
+ */
+export function deletedAccountsOf(found: readonly MirrorAccount[]): { deletedAccounts?: string[] } {
+  const deleted = found.filter((account) => account.deleted).sort(byAccountNumber);
+  return deleted.length === 0 ? {} : { deletedAccounts: deleted.map(({ id }) => id) };
+}
+
+/**
  * The state of `address` from the accounts it found (hederaMirrorAccounts): the live ones in
- * ascending order of their numbers, each with its balance, and their sum.
+ * ascending order of their numbers, each with its balance, their sum, and the deleted ones.
  */
 function stateOf(address: string, found: readonly MirrorAccount[]): AddressRead {
   const accounts = found
@@ -145,6 +154,7 @@ function stateOf(address: string, found: readonly MirrorAccount[]): AddressRead 
       balance: accounts.reduce((sum, { balance }) => sum + BigInt(balance), 0n).toString(),
       sequence: null,
       accounts,
+      ...deletedAccountsOf(found),
     },
     height: null,
   };

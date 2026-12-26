@@ -70,6 +70,7 @@ export function createAccountActivityAdapter(
           : {
               accounts: state.accounts.map(({ id, balance }) => ({ id, balance: BigInt(balance) })),
             }),
+        ...(state.deletedAccounts === undefined ? {} : { deletedAccounts: state.deletedAccounts }),
         history: balanceOnlyHistory(
           accountAmountUnit(facts),
           label,

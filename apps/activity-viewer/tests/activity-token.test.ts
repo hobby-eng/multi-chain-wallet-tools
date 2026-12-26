@@ -161,7 +161,7 @@ describe("a stablecoin's lookup", () => {
     expect(loadedBalance(atCommonScale(usdt, results).loaded).balance).toBe(
       337290488n * 10n ** 12n + 1225471001558912395507n,
     );
-    expect(resultHelpText(results, 0, 0)).toContain(
+    expect(resultHelpText(results, loadedBalance(results), 0)).toContain(
       "The balance leaves out Avalanche C-Chain, whose balance could not be read",
     );
   });

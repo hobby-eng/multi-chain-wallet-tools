@@ -28,40 +28,60 @@ export function lookupProof(
     : `Confirmed history of ${groupedCount(read.length)} of ${groupedCount(loaded.length)} lookups`;
 }
 
+/** The account a stablecoin's result names: the canonical one its network read, whatever was typed. */
+const tokenAccount = (networkName: string, address: string): string => `${networkName} ${address}`;
+
+/** What the summary makes of the balances of its lookups (loadedBalance). */
+export interface LoadedBalance {
+  readonly balance: bigint | null;
+  /** How many distinct accounts more than one lookup reached. */
+  readonly repeated: number;
+  /** The accounts whose reads disagree, by name. */
+  readonly conflicting: readonly string[];
+}
+
 /**
  * The current balance of `loaded` lookups: their sum, except that an account two lookups reached
  * (a Hedera account by its number and by its key, say, or a stablecoin's account on one network by
- * two of its address forms) counts once, with its latest balance read, and a lookup whose balance
- * is unknown is left out (unreadBalances names it); null when no lookup read one, since no number
- * was measured then. How many distinct accounts more than one loaded lookup reached comes with it.
+ * two of its address forms) counts once, and a lookup whose balance is unknown is left out
+ * (unreadBalances names it); null when no lookup read one, since no number was measured then. Two
+ * reads of one account that differ, in its balance or in whether it was deleted, leave no balance
+ * either: nothing in them says which is the later (AUD-048-FUN015).
  */
 export function loadedBalance(
-  loaded: readonly Pick<AddressResult, "balanceAtomic" | "accounts" | "token" | "address">[],
-): {
-  balance: bigint | null;
-  repeated: number;
-} {
-  const accounts = new Map<string, bigint>();
+  loaded: readonly Pick<
+    AddressResult,
+    "balanceAtomic" | "accounts" | "deletedAccounts" | "token" | "address"
+  >[],
+): LoadedBalance {
+  // Each account's balance, or null for a deleted one.
+  const accounts = new Map<string, bigint | null>();
   const repeats = new Set<string>();
-  const count = (id: string, held: bigint): void => {
-    if (accounts.has(id)) repeats.add(id);
-    accounts.set(id, held);
+  const conflicts = new Set<string>();
+  const count = (id: string, held: bigint | null): void => {
+    const earlier = accounts.get(id);
+    if (earlier === undefined) accounts.set(id, held);
+    else (earlier === held ? repeats : conflicts).add(id);
   };
   let balance = 0n;
   let read = false;
   for (const result of loaded) {
     if (result.balanceAtomic !== null) read = true;
+    for (const id of result.deletedAccounts ?? []) count(id, null);
     if (result.accounts !== undefined) {
       for (const { id, balance: held } of result.accounts) count(id, held);
     } else if (result.token !== undefined && result.balanceAtomic !== null) {
-      // A stablecoin's result names the canonical account its network read, whatever form was typed.
-      count(`${result.token.networkName}\u0000${result.address}`, result.balanceAtomic);
+      count(tokenAccount(result.token.networkName, result.address), result.balanceAtomic);
     } else {
       balance += result.balanceAtomic ?? 0n;
     }
   }
-  for (const held of accounts.values()) balance += held;
-  return { balance: read ? balance : null, repeated: repeats.size };
+  for (const held of accounts.values()) balance += held ?? 0n;
+  return {
+    balance: read && conflicts.size === 0 ? balance : null,
+    repeated: repeats.size,
+    conflicting: [...conflicts],
+  };
 }
 
 /** What the summary calls a lookup: a stablecoin's network, or the address. */
@@ -75,27 +95,31 @@ export function unreadBalances(
   return loaded.filter(({ balanceAtomic }) => balanceAtomic === null).map(lookupName);
 }
 
-/** The accounts a lookup reached, as loadedBalance keys them; null where it names none. */
-function accountKeys(result: AddressResult): readonly string[] | null {
-  if (result.accounts !== undefined && result.accounts.length > 0)
-    return result.accounts.map(({ id }) => id).sort();
-  if (result.token !== undefined) return [`${result.token.networkName}\u0000${result.address}`];
+/**
+ * The accounts whose transactions a lookup's history holds: those the history names itself, which
+ * the balance read moments earlier need not have found (AUD-048-FUN005), else those of the balance;
+ * null where neither names any.
+ */
+function historyAccounts({ history, ...result }: AddressResult): readonly string[] | null {
+  const ids = history.accountIds ?? result.accounts?.map(({ id }) => id) ?? [];
+  if (ids.length > 0) return [...ids].sort();
+  if (result.token !== undefined) return [tokenAccount(result.token.networkName, result.address)];
   return null;
 }
 
 /**
- * The lookups of `loaded` whose histories the summary adds: one of each group that reached the
- * same accounts, since their histories are the same transfers (loadedBalance counts their balance
- * once too); or null when two lookups share only some of their accounts, which no sum of their
- * histories counts once.
+ * The lookups of `loaded` whose histories the summary adds: one of each group that read the same
+ * accounts, since their histories are the same transfers; or null when two lookups share only some
+ * of their accounts, which no sum of their histories counts once. A lookup whose totals are unknown
+ * always stays, whatever it is grouped with, so that the sum is unknown in any order.
  */
 export function distinctHistories(loaded: readonly AddressResult[]): AddressResult[] | null {
   const byAccounts = new Map<string, AddressResult>();
   const owner = new Map<string, string>();
   const distinct: AddressResult[] = [];
   for (const result of loaded) {
-    const keys = accountKeys(result);
-    if (keys === null) {
+    const keys = historyAccounts(result);
+    if (keys === null || !lifetimeTotalsKnown(result.history)) {
       distinct.push(result);
       continue;
     }
@@ -250,10 +274,13 @@ export function loadedNoun(loaded: readonly AddressResult[]): string {
   return `${groupedCount(loaded.length)} ${noun}${loaded.length === 1 ? "" : tokens ? "s" : "es"}`;
 }
 
-/** The notes of `loaded` lookups, and how many accounts more than one of them reached. */
+/**
+ * The notes of `loaded` lookups, how many accounts more than one of them reached and which of those
+ * were read in different states, and how many lookups another one counts (`included`).
+ */
 export function resultHelpText(
   loaded: readonly AddressResult[],
-  repeated: number,
+  { repeated, conflicting }: Pick<LoadedBalance, "repeated" | "conflicting">,
   included: number,
 ): string {
   const unread = unreadBalances(loaded);
@@ -265,6 +292,11 @@ export function resultHelpText(
         : [
             `The balance leaves out ${unread.join(", ")}, whose balance could not be read, so it is not a complete total.`,
           ]),
+    ...(conflicting.length === 0
+      ? []
+      : [
+          `The provider gave different states of ${conflicting.join(", ")} to the lookups that reached ${conflicting.length === 1 ? "it" : "them"}, so the summary shows no balance. Look ${conflicting.length === 1 ? "it" : "them"} up again.`,
+        ]),
     ...new Set(loaded.map(({ history }) => history.note)),
     ...(repeated === 0
       ? []

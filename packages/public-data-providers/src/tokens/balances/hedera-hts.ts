@@ -4,10 +4,11 @@
 // token's id), which exists once the account was associated with the token, by hand or through an
 // automatic association slot. A value's balance is the sum over its accounts; an association marks
 // it used. Every live account is listed, one without a relationship at zero, so that a summary
-// knows two values that reach one account even after it left the token. The mirror node reports no
-// height with these.
+// knows two values that reach one account even after it left the token, and the deleted ones by
+// number. The mirror node reports no height with these.
 import {
   byAccountNumber,
+  deletedAccountsOf,
   hederaMirrorAccounts,
   type MirrorAccount,
   type MirrorRead,
@@ -46,7 +47,8 @@ async function relationship(account: MirrorAccount, read: TokenRead): Promise<bi
 async function readBalance(address: string, read: TokenRead): Promise<TokenBalanceRead> {
   const { facts, checks, signal } = read;
   const mirror: MirrorRead = { endpoint: facts.balance.endpoint, checks, signal };
-  const live = (await hederaMirrorAccounts(address, mirror)).filter(({ deleted }) => !deleted);
+  const found = await hederaMirrorAccounts(address, mirror);
+  const live = found.filter(({ deleted }) => !deleted);
   // Each live account with its balance of the token, zero without a relationship: a total counts
   // an account once, and its history too, whether or not it still holds the token.
   const accounts: { id: string; balance: bigint }[] = [];
@@ -57,7 +59,14 @@ async function readBalance(address: string, read: TokenRead): Promise<TokenBalan
     accounts.push({ id: account.id, balance: held ?? 0n });
   }
   const balance = accounts.reduce((sum, account) => sum + account.balance, 0n);
-  return { balance, decimals: facts.decimals ?? 0, used, height: null, accounts };
+  return {
+    balance,
+    decimals: facts.decimals ?? 0,
+    used,
+    height: null,
+    accounts,
+    ...deletedAccountsOf(found),
+  };
 }
 
 /** The HTS balance reader of Hedera (api "hedera-hts"). */

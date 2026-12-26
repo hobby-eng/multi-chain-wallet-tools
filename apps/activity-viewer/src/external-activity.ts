@@ -84,6 +84,8 @@ export interface AddressResult {
    * address found with their balances, which `balanceAtomic` sums; absent on other coins.
    */
   accounts?: readonly { readonly id: string; readonly balance: bigint }[];
+  /** The deleted accounts the address found there, by number; absent where it found none. */
+  deletedAccounts?: readonly string[];
   /** The count of native assets the address holds, where the coin has them (Cardano's). */
   assetCount?: number;
   /**
@@ -364,22 +366,18 @@ function renderResults(
   // The summary adds amounts of one unit, written at the most decimal places any result has.
   const common = atCommonScale(metadata, loaded);
   const counted = countedOnce(common.loaded);
-  const { balance, repeated } = loadedBalance(counted);
+  const summed = loadedBalance(counted);
   const count = groupedCount(loaded.length);
   const [only] = loaded;
   elements.resultsHeading.textContent = `${metadata.label} address activity`;
   elements.resultsDescription.textContent =
     loaded.length === 1 && only !== undefined ? only.address : loadedNoun(loaded);
   elements.summary.replaceChildren(
-    ...summaryStats(document, common.metadata, common.loaded, counted, balance),
+    ...summaryStats(document, common.metadata, common.loaded, counted, summed.balance),
   );
   elements.ledgerTitle.textContent = "Address history summaries";
   elements.ledgerOrder.textContent = `${count} loaded`;
-  elements.resultHelp.textContent = resultHelpText(
-    loaded,
-    repeated,
-    loaded.length - counted.length,
-  );
+  elements.resultHelp.textContent = resultHelpText(loaded, summed, loaded.length - counted.length);
   elements.completeness.textContent = completenessText(metadata, loaded);
   elements.activity.replaceChildren(
     ...loaded.flatMap((item) => [

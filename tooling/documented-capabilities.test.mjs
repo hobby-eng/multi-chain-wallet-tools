@@ -59,6 +59,7 @@ describe("the documented capabilities", () => {
       "included_in",
       "token_network",
       "token_id",
+      "deleted_account_ids",
     ]) {
       expect(header).toContain(column);
       expect(readme).toContain(`\`${column}\``);

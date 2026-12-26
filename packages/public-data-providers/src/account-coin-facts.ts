@@ -172,6 +172,36 @@ export function isAccountList(value: unknown, balance: string): value is Numbere
   return sum.toString() === balance;
 }
 
+/**
+ * Whether `value` lists the deleted accounts beside the live ones `accounts` (isAccountList): at
+ * least one, each a canonical number, in ascending order without repeats, none of them live.
+ */
+export function isDeletedList(
+  value: unknown,
+  accounts: readonly NumberedAccountView[],
+): value is string[] {
+  if (!Array.isArray(value) || value.length === 0 || value.length > MAX_NUMBERED_ACCOUNTS)
+    return false;
+  let previous = -1n;
+  for (const id of value) {
+    if (typeof id !== "string" || !NUMBERED_ACCOUNT.test(id)) return false;
+    const number = BigInt(id.slice("0.0.".length));
+    if (number <= previous || accounts.some((live) => live.id === id)) return false;
+    previous = number;
+  }
+  return true;
+}
+
+/** `keys` (sorted) with those of `optional` that `value` has. */
+export function keysWith(
+  value: unknown,
+  keys: readonly string[],
+  optional: readonly string[],
+): readonly string[] {
+  const own = typeof value === "object" && value !== null ? value : {};
+  return [...keys, ...optional.filter((key) => Object.hasOwn(own, key))].sort();
+}
+
 /** Whether `value` is a plain object with exactly the keys `keys` (sorted). */
 export function hasExactKeys(
   value: unknown,
@@ -187,7 +217,8 @@ export function hasExactKeys(
  * coin that numbers its accounts (`numbered`) the address exists exactly when it names one.
  */
 function isStateOf(value: unknown, address: string, numbered: boolean): value is AccountStateView {
-  if (!hasExactKeys(value, numbered ? NUMBERED_STATE_KEYS : STATE_KEYS)) return false;
+  const keys = numbered ? keysWith(value, NUMBERED_STATE_KEYS, ["deletedAccounts"]) : STATE_KEYS;
+  if (!hasExactKeys(value, keys)) return false;
   const { exists, used, balance, sequence } = value;
   return (
     value.address === address &&
@@ -198,7 +229,11 @@ function isStateOf(value: unknown, address: string, numbered: boolean): value is
     (sequence === null || isUint256Decimal(sequence)) &&
     (exists || (balance === "0" && sequence === null)) &&
     (!numbered ||
-      (isAccountList(value.accounts, String(balance)) && value.accounts.length > 0 === exists))
+      (isAccountList(value.accounts, String(balance)) &&
+        value.accounts.length > 0 === exists &&
+        // A deleted account was used.
+        (value.deletedAccounts === undefined ||
+          (used && isDeletedList(value.deletedAccounts, value.accounts)))))
   );
 }
 
@@ -211,8 +246,8 @@ function isBelow(lowest: unknown, height: unknown): boolean {
  * The states of `addresses` that `view` holds, checked wherever they arrive: the coin's own, one
  * entry per address in order, each naming its address, an existing account marked used,
  * non-negative integer balances and sequences, and on a coin that numbers its accounts the
- * canonical accounts the address finds with the balances it sums, nothing else. Anything else fails as a provider error,
- * never as an empty account (CORE-22).
+ * canonical accounts the address finds with the balances it sums and the deleted ones, nothing
+ * else. Anything else fails as a provider error, never as an empty account (CORE-22).
  */
 export function assertAccountStatesView(
   facts: AccountCoinFacts,

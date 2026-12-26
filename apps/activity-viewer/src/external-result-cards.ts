@@ -119,7 +119,9 @@ export function resultCard(
           [
             "Account IDs",
             result.accounts.length === 0
-              ? "None on the network"
+              ? result.deletedAccounts === undefined
+                ? "None on the network"
+                : "None in use"
               : result.accounts.map(({ id }) => id).join(", "),
           ] as const,
         ]),
@@ -133,6 +135,9 @@ export function resultCard(
               .join(", "),
           ] as const,
         ]),
+    ...(result.deletedAccounts === undefined
+      ? []
+      : [["Deleted accounts", result.deletedAccounts.join(", ")] as const]),
     ...(result.nonce === null || metadata.nonceLabel === undefined
       ? []
       : [[metadata.nonceLabel, groupedCount(result.nonce)] as const]),

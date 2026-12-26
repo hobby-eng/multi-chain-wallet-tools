@@ -4,6 +4,7 @@ import { TokenService } from "@ckd/public-data-providers/tokens/token-service.js
 import {
   allTokensService,
   TOKEN_BALANCE_PROVIDERS,
+  TOKEN_HISTORY_PROVIDERS,
   tokenNetwork,
 } from "@ckd/public-data-providers/tokens/token-networks.js";
 import { hederaLookupOf } from "@ckd/coins/hedera/account.js";
@@ -49,7 +50,7 @@ describe("a stablecoin summary", () => {
       [{ id: "0.0.439909", balance: 162_296_466n }],
     ]);
     const total = loadedBalance(countedOnce(atCommonScale(usdc, loaded).loaded));
-    expect(total).toEqual({ balance: 162_296_466n, repeated: 1 });
+    expect(total).toEqual({ balance: 162_296_466n, repeated: 1, conflicting: [] });
   });
 
   it("adds the history of a Hedera account two lookups reach once after it left the token (B1-V-API001)", async () => {
@@ -131,7 +132,118 @@ describe("a stablecoin summary", () => {
       result("Ethereum", "0xabc", 7n),
       result("Polygon", "0xabc", 11n),
     ]);
-    expect(total).toEqual({ balance: 23n, repeated: 1 });
+    expect(total).toEqual({ balance: 23n, repeated: 1, conflicting: [] });
+  });
+
+  // AUD-048-FUN005: the mirror node may answer the balance and the history read of one key with
+  // different accounts, so the history names those it read.
+  describe("of a Hedera account typed by its number and by its key", () => {
+    const ACCOUNT = "0.0.5000";
+    const SECOND = "0.0.5001";
+    const ALIAS = `0.0.302a300506032b6570032100${"5a".repeat(32)}`;
+    const publicKey = "5a".repeat(32);
+    const account = (id: string, deleted = false) => ({
+      account: id,
+      deleted,
+      balance: { balance: 0, timestamp: "1700000000.000000000", tokens: [] },
+      created_timestamp: "1700000000.000000000",
+      evm_address: null,
+      key: { _type: "ED25519", key: publicKey },
+    });
+
+    /**
+     * The summary of both lookups, the key's first where `keyFirst`, whose key read finds
+     * `atBalance` and then `atHistory`: the received and sent totals and the transactions.
+     */
+    async function totals(
+      atBalance: readonly object[],
+      atHistory: readonly object[],
+      keyFirst: boolean,
+    ) {
+      let keyReads = 0;
+      vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+        const url = new URL(String(input instanceof Request ? input.url : input));
+        const id = /accounts\/(0\.0\.\d+)/u.exec(url.pathname)?.[1];
+        if (url.pathname.endsWith("/tokens"))
+          return Response.json({ tokens: [], links: { next: null } });
+        if (id !== undefined) return Response.json(account(id));
+        if (url.searchParams.has("account.publickey")) {
+          keyReads += 1;
+          const accounts = keyReads === 1 ? atBalance : atHistory;
+          return Response.json({ accounts, links: { next: null } });
+        }
+        const moved = url.searchParams.get("account.id");
+        const transfer = (seconds: number, amount: number) => ({
+          consensus_timestamp: `${seconds}.000000000`,
+          result: "SUCCESS",
+          token_transfers: [{ token_id: "0.0.456858", account: moved, amount }],
+        });
+        return Response.json({
+          transactions: [transfer(1_700_000_100, 300), transfer(1_700_000_200, -300)],
+          links: { next: null },
+        });
+      });
+      const usdc = createTokenActivityAdapter(
+        { id: "usdc", label: "USDC", symbol: "USDC" },
+        new TokenService(
+          [{ ...tokenNetwork("usdc", "hedera") }],
+          TOKEN_BALANCE_PROVIDERS,
+          TOKEN_HISTORY_PROVIDERS,
+        ),
+      );
+      const signal = new AbortController().signal;
+      const loaded: AddressResult[] = [];
+      for (const value of keyFirst ? [ALIAS, ACCOUNT] : [ACCOUNT, ALIAS])
+        loaded.push(
+          ...(await usdc.queryAll!(usdc.normalize(value, "mainnet"), "mainnet", signal, {})),
+        );
+      const counted = countedOnce(atCommonScale(usdc, loaded).loaded);
+      return summaryStats(page, usdc, counted, counted, loadedBalance(counted).balance)
+        .slice(1, 4)
+        .map((card) => (card as unknown as CardElement).children[2]?.textContent);
+    }
+    const once = ["0.0003 USDC", "0.0003 USDC", "2"];
+    const unknown = ["Unavailable", "Unavailable", "Unavailable"];
+
+    it.each([
+      ["finds the account both times", [account(ACCOUNT)], [account(ACCOUNT)], once],
+      ["finds it for the history only", [], [account(ACCOUNT)], once],
+      ["finds it for the balance only", [account(ACCOUNT)], [], once],
+      ["finds it deleted for the history", [account(ACCOUNT)], [account(ACCOUNT, true)], unknown],
+      [
+        "finds another account beside it for the history",
+        [account(ACCOUNT)],
+        [account(ACCOUNT), account(SECOND)],
+        unknown,
+      ],
+    ])("counts its transfers once where the key %s", async (_, atBalance, atHistory, expected) => {
+      for (const keyFirst of [false, true])
+        expect(await totals(atBalance, atHistory, keyFirst)).toEqual(expected);
+    });
+  });
+
+  // AUD-048-FUN015: nothing in two reads of one account says which is the later.
+  it("gives no balance where two reads of one account differ, in either order", () => {
+    const read = (balance: bigint | null) =>
+      ({
+        address: "typed",
+        balanceAtomic: balance ?? 0n,
+        accounts: balance === null ? [] : [{ id: "0.0.5", balance }],
+        ...(balance === null ? { deletedAccounts: ["0.0.5"] } : {}),
+        history: { note: "" },
+      }) as unknown as AddressResult;
+    const summed = (...held: (bigint | null)[]) =>
+      [held, [...held].reverse()].map((reads) => loadedBalance(reads.map(read)));
+    const both = (balance: bigint | null, repeated: number, conflicting: string[]) =>
+      Array.from({ length: 2 }, () => ({ balance, repeated, conflicting }));
+    expect(summed(14_285n, 14_285n)).toEqual(both(14_285n, 1, []));
+    expect(summed(null, null)).toEqual(both(0n, 1, []));
+    expect(summed(14_285n, 14_000n)).toEqual(both(null, 0, ["0.0.5"]));
+    expect(summed(14_285n, null)).toEqual(both(null, 0, ["0.0.5"]));
+    const differing = [read(14_285n), read(null)];
+    expect(resultHelpText(differing, loadedBalance(differing), 0)).toContain(
+      "The provider gave different states of 0.0.5 to the lookups that reached it, so the summary shows no balance.",
+    );
   });
 
   it("adds the history of an account two lookups reached once, and none of a partial overlap", () => {
@@ -190,10 +302,10 @@ describe("the summary balance of a stablecoin's networks (AUD-035-FUN006)", () =
     const none = [network("Ethereum", null), network("Avalanche", null), network("BNB", null)];
     expect(loadedBalance(none).balance).toBe(null);
     expect(balanceCard(none)).toEqual(["Current balance", "Unavailable"]);
-    expect(resultHelpText(none, 0, 0)).toContain(
+    expect(resultHelpText(none, loadedBalance(none), 0)).toContain(
       "No balance could be read for Ethereum, Avalanche, BNB",
     );
-    expect(resultHelpText(none, 0, 0)).not.toContain("leaves out");
+    expect(resultHelpText(none, loadedBalance(none), 0)).not.toContain("leaves out");
   });
 
   it("shows a measured zero or amount as partial while another network is unknown", () => {
@@ -205,7 +317,8 @@ describe("the summary balance of a stablecoin's networks (AUD-035-FUN006)", () =
       "Partial balance",
       "1.5 USDT",
     ]);
-    expect(resultHelpText([network("Ethereum", 0n), network("Avalanche", null)], 0, 0)).toContain(
+    const partial = [network("Ethereum", 0n), network("Avalanche", null)];
+    expect(resultHelpText(partial, loadedBalance(partial), 0)).toContain(
       "The balance leaves out Avalanche, whose balance could not be read",
     );
   });

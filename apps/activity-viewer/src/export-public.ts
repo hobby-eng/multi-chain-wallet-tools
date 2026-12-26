@@ -57,6 +57,7 @@ export class PublicActivityReport {
         "included_in",
         "token_network",
         "token_id",
+        "deleted_account_ids",
       ],
       ...state.results.map((result) => [
         state.coin,
@@ -91,6 +92,9 @@ export class PublicActivityReport {
         // A stablecoin's result: its network, and its contract, mint, issuer or token ID there.
         result.token?.network ?? null,
         result.token?.id ?? null,
+        // The deleted accounts a Hedera lookup found: a live and a deleted read of one account
+        // disagree, and the screen then shows no sum (AUD-048-FUN015).
+        result.deletedAccounts?.join(" ") ?? null,
       ]),
     ];
   }

@@ -163,6 +163,7 @@ describe("Hedera's reader", () => {
           { id: "0.0.200", balance: "6" },
           { id: HEDERA.account, balance: "14284" },
         ],
+        deletedAccounts: ["0.0.150"],
       },
       {
         address: HEDERA.sixth,
@@ -171,6 +172,7 @@ describe("Hedera's reader", () => {
         balance: "0",
         sequence: null,
         accounts: [],
+        deletedAccounts: ["0.0.150"],
       },
     ]);
   });
@@ -246,6 +248,7 @@ describe("Hedera's reader", () => {
       balance: "3",
       sequence: null,
       accounts: [{ id: "0.0.800", balance: "3" }],
+      deletedAccounts: ["0.0.700"],
     });
   });
 
@@ -435,10 +438,15 @@ describe("USDC on Hedera at an account read twice (AUD-042-FUN007)", () => {
         balance: "30",
         used: true,
         accounts: [{ id: "0.0.800", balance: "30" }],
+        deletedAccounts: ["0.0.700"],
       },
     ]);
     const read = await history();
-    expect(read).toMatchObject({ status: "partial", totalReceivedAtomic: null });
+    expect(read).toMatchObject({
+      status: "partial",
+      totalReceivedAtomic: null,
+      accountIds: ["0.0.800"],
+    });
     expect(read.note).toContain("deleted accounts (0.0.700)");
   });
 });

@@ -66,6 +66,8 @@ export interface TokenBalanceRead {
   readonly height: bigint | null;
   /** Where the network numbers its accounts (Hedera), the live ones found, with their balances. */
   readonly accounts?: readonly { readonly id: string; readonly balance: bigint }[];
+  /** The deleted accounts found there, where there are any. */
+  readonly deletedAccounts?: string[];
 }
 
 /**
@@ -103,6 +105,7 @@ export function tokenBalancesView(
                 balance: rescaleAtomic(balance, read.decimals, decimals).toString(),
               })),
             }),
+        ...(read.deletedAccounts === undefined ? {} : { deletedAccounts: read.deletedAccounts }),
       };
     }),
   };

@@ -144,7 +144,7 @@ async function readHistory(address: string, read: TokenRead): Promise<RecoveryHi
     budget -= account.pages;
     complete &&= account.complete;
   }
-  return totals.result(
+  const result = totals.result(
     history.operator,
     complete,
     deleted.length === 0
@@ -152,6 +152,7 @@ async function readHistory(address: string, read: TokenRead): Promise<RecoveryHi
       : `The value also names deleted accounts (${deleted.join(", ")}); their history is not read.`,
     `Accounts read: ${accounts.length === 0 ? "none on the network" : accounts.join(", ")}.`,
   );
+  return { ...result, accountIds: accounts };
 }
 
 /** The mirror node's token history reader (api "hedera-hts"). */
