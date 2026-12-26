@@ -2940,8 +2940,9 @@
                 <div class="recovery-help-popover">
                   <h3>Seed Envelope · Gordian</h3>
                   <p>
-                    Encrypts BIP39 entropy in a Gordian Envelope that a password, a recipient's private key or an SSKR
-                    quorum can open. Password permits use Argon2id with 19 MiB of memory.
+                    Stores BIP39 entropy in a Gordian Envelope. With at least one permit it is encrypted, and a
+                    password, a recipient's private key or an SSKR quorum opens it. Without a permit it is a plain
+                    record that anyone can read. Password permits use Argon2id with 19 MiB of memory.
                   </p>
                   <p>
                     Uses the Blockchain Commons Seed Envelope profile, deterministic CBOR and UR transport. Recipient
