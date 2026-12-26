@@ -1,10 +1,23 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { selectedSelfTests } from "../src/feature-selection.js";
 import * as bitcoin from "../src/self-test-bitcoin.js";
 import * as dash from "../src/self-test-dash.js";
 import { expectSame } from "../src/self-test-checks.js";
+import { InspectorSelfTest } from "../src/self-test.js";
+import { CompleteIdPage } from "../../../test/support/complete-id-page.js";
 
 const { startup, full } = selectedSelfTests();
+
+describe("the Inspector's startup badge", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("reports no pass, and opens no workflow, when no check ran (AUD-046-BLD001)", async () => {
+    const page = new CompleteIdPage();
+    const selfTest = new InspectorSelfTest({ startup: [], full: [] });
+    expect(await selfTest.start()).toBe(false);
+    expect(page.require("psbt-self-test-status").className).toBe("self-test-badge failed");
+  });
+});
 
 describe("the Inspector's known-answer checks", () => {
   it("name the PSBT decoders at start and the BIP-322 and BIP38 vectors in the full self-test", () => {

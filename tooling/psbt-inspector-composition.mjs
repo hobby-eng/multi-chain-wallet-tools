@@ -135,7 +135,8 @@ export function psbtCoinMarkers(id) {
 
 /**
  * The known answers of the selected features for the selected coins (self-test-<coin>.ts): quick
- * ones at every start, slower ones (scrypt, the BIP-322 library) in the full self-test only. A
+ * ones at every start, slower ones (scrypt, the BIP-322 library) in the full self-test only, but
+ * for the first of them in a build that has no quick one, such as one of BIP38 alone. A
  * build without a coin carries none of that coin's checks or vectors. Each check is the coin's
  * export `<coin><Check>`, for the coins of tooling/psbt-inspector-coins.mjs that have it.
  */
@@ -171,6 +172,9 @@ export function selectedSelfTestSource(root, options) {
     symbols[descriptorCoin.id].push(symbol);
     startup.push(symbol);
   }
+  // A build whose features have slower checks only runs the first of them at every start: with none
+  // the startup badge would report a pass that checked nothing (AUD-046-BLD001).
+  if (startup.length === 0) startup.push(...full.splice(0, 1));
   const imports = Object.entries(symbols)
     .filter(([, names]) => names.length > 0)
     .map(

@@ -5,6 +5,7 @@ import {
   selectedCoinRegistrySource,
   selectedSelfTestSource,
 } from "./psbt-inspector-composition.mjs";
+import { psbtFeatureCoins } from "./psbt-inspector-coins.mjs";
 
 function options(coins, features) {
   return { hasCoin: (coin) => coins.includes(coin), has: (feature) => features.includes(feature) };
@@ -87,6 +88,34 @@ describe("the Inspector's self-test composition", () => {
     expect(source.startup).toEqual(["bitcoinScriptDecoder"]);
     expect(source.full).toEqual([]);
     expect(source.imports.join("\n")).not.toContain("self-test-dash");
+  });
+
+  it("runs the first slow check at start only in a build that has no quick one (AUD-046-BLD001)", () => {
+    const checks = (coins, features) => {
+      const { startup, full } = selectedSelfTestSource("/workspace", options(coins, features));
+      return { startup, full };
+    };
+    expect(checks(["dash"], ["bip38-decrypt"])).toEqual({
+      startup: ["dashBip38Decrypt"],
+      full: [],
+    });
+    expect(checks(["bitcoin", "dash"], ["bip38-decrypt"])).toEqual({
+      startup: ["bitcoinBip38Decrypt"],
+      full: ["dashBip38Decrypt"],
+    });
+    expect(checks(["dash"], ["script-decoder", "bip38-decrypt"])).toEqual({
+      startup: ["dashScriptDecoder"],
+      full: ["dashBip38Decrypt"],
+    });
+  });
+
+  it("gives a build of any one feature for any coin it serves a check at start", () => {
+    for (const feature of ALL)
+      for (const coin of psbtFeatureCoins(feature))
+        expect(
+          selectedSelfTestSource("/workspace", options([coin], [feature])).startup,
+          `${feature} for ${coin}`,
+        ).toHaveLength(1);
   });
 });
 

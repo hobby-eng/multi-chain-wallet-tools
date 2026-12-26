@@ -52,6 +52,8 @@ export class InspectorSelfTest {
   /** The startup checks; true when every one passed. */
   async start(): Promise<boolean> {
     try {
+      // The composition gives every build a startup check; without one nothing was tested.
+      if (this.#checks.startup.length === 0) throw new Error("This build has no startup check.");
       const milliseconds = await runChecks(this.#checks.startup);
       this.#badge.className = "self-test-badge passed";
       this.#badge.textContent = SELF_TEST_TEXT.badgePassed;
