@@ -192,7 +192,7 @@ describe("the Inspector's decoder invites only the input its build decodes (R65 
       "Decode script or descriptor",
       "Inspect raw Script hex or a Bitcoin output descriptor/Miniscript exported by wallets such as Nunchuk.",
       "Script hex or output descriptor",
-      "522102…53ae or tr(xpub…/0/*,{multi_a(…)})#checksum",
+      "522102…53ae or tr(xpub…/0/*,multi_a(…))#checksum",
     ]);
   });
 });
