@@ -2,7 +2,7 @@ import { mockNetwork, restoreTimersAndGlobals } from "./recovery-scan-fixture.js
 import { TEST_MNEMONIC as MNEMONIC } from "@ckd/test-support/helpers.js";
 import { mapRecoveryTasks, RecoveryConcurrencyLimiter } from "../src/concurrency.js";
 import { createRecoveryExport } from "../src/export.js";
-import { RecoveryNetworkGateway } from "../src/network-gateway.js";
+import { RecoveryNetworkGateway, type PublicRequest } from "../src/network-gateway.js";
 import { executeRecoveryNetworkRequest } from "../src/network-executor.js";
 import { DirectRecoveryNetworkService } from "../src/network-service.js";
 import { MultiChainRecoveryNetworkService } from "../src/network-service-multichain.js";
@@ -139,6 +139,24 @@ describe("recovery secret boundary", () => {
     ).rejects.toThrow(/Blocked/u);
     expect(calls).toBe(1);
     expect(gateway.operationStats(["ping"]).count).toBe(1);
+  });
+
+  it("lets a passphrase equal the page's own words, and no other field (AUD-047-FUN002)", async () => {
+    for (const passphrase of ["mainnet", "testnet", "ethereum", "usdc"]) {
+      const guard = new SecretEgressGuard();
+      guard.registerString("BIP39 passphrase", passphrase);
+      const gateway = new RecoveryNetworkGateway(guard, mockNetwork());
+      const run = (request: PublicRequest) =>
+        gateway.runPublic(request, "fixture", async () => "asked", new AbortController().signal);
+      const words = { network: "mainnet", coin: "ethereum", token: "usdc" };
+      await expect(
+        run({ ...words, addresses: ["XwBmL8ryJfRwhMKkS57cMcmVXkZ4gBCSCS"] }),
+      ).resolves.toBe("asked");
+      await expect(run({ ...words, addresses: [passphrase] })).rejects.toThrow();
+      await expect(run({ ...words, note: { deep: passphrase } })).rejects.toThrow();
+      // The network is one of two words, never free text that would pass unseen.
+      await expect(run({ network: "elsewhere" })).rejects.toThrow();
+    }
   });
 
   it("does not expose a direct fetch method inside the Secret Vault gateway", async () => {
