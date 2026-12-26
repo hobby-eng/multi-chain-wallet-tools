@@ -2,6 +2,7 @@ import type { DashSectionScan } from "./section-scan.js";
 import { DASHSCAN_ENDPOINTS } from "@ckd/dash-network/public-address.js";
 import { rootFromSeed } from "@ckd/core/bip32.js";
 import { getDashNetwork } from "@ckd/core/networks.js";
+import type { RecoveryScanConfig } from "../../types.js";
 import { RECOVERY_CORE_ADDRESS_BATCH } from "@ckd/network-boundary/protocol.js";
 import { customScanPaths } from "../custom-path.js";
 import { AddressFindings, scanBranch } from "../../address-book.js";
@@ -12,6 +13,28 @@ import { ADDRESS_DISCOVERY_GAP, fetchDashScanIndexedHeight } from "./util.js";
 // DashScan accepts 100 P2PKH addresses while the resulting URL remains within
 // the request-line limits of supported browsers and the deployed proxy.
 const ADDRESS_CHUNK = RECOVERY_CORE_ADDRESS_BATCH;
+
+/** The branches a scan with `config` derives, as its section names them (AUD-047-UI008). */
+function scannedBranches(config: RecoveryScanConfig): string {
+  const standard = (["receive", "change"] as const).filter(
+    (branch) =>
+      config.scanCore &&
+      (branch === "receive" ? config.coreReceiveCount : config.coreChangeCount) > 0,
+  );
+  const names = [
+    ...(standard.length === 0
+      ? []
+      : [`BIP44 ${standard.join(" and ")} branch${standard.length === 1 ? "" : "es"}`]),
+    ...(config.scanCustomPath === true
+      ? [
+          config.customPathRangeEnd === undefined
+            ? "selected custom P2PKH path"
+            : "selected range of custom P2PKH accounts",
+        ]
+      : []),
+  ];
+  return names.join(" and the ");
+}
 
 export const scanDashCore: DashSectionScan<DashCoreReads> = async (
   inputId,
@@ -147,7 +170,7 @@ export const scanDashCore: DashSectionScan<DashCoreReads> = async (
   return {
     id: "core",
     title: "Dash Core · L1",
-    description: `BIP44 receive and change branches${config.scanCustomPath === true ? " plus the selected custom P2PKH path are" : " are"} derived locally; only public addresses are sent in batches to DashScan.`,
+    description: `Scans the ${scannedBranches(config)}. Addresses are derived locally; only they are sent, in batches, to DashScan.`,
     state: addresses.book.gap.state,
     metrics: addresses.metrics({
       label: "Addresses checked",

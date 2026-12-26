@@ -30,7 +30,8 @@ export const DASH_COIN: RecoveryCoinFacts = {
     Object.entries(DASH_SECTIONS).map(([section, [title]]) => [section, title]),
   ),
   customPath: {
-    description: "The standard Dash scan still runs.",
+    description:
+      "The Dash components ticked in the scan coverage are scanned too. With Dash Core off, the custom path is the only Core path checked.",
     placeholder: "m/44'/5'/0'/0/{index}",
     defaultTemplate: (network) => `m/44'/${network === "mainnet" ? 5 : 1}'/0'/0/{index}`,
     formats: [{ id: "p2pkh", label: "Dash Core · P2PKH" }],
