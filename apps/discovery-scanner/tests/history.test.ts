@@ -400,6 +400,36 @@ describe("EVM history", () => {
     // The status is never fetched per transaction: one request for each list.
     expect(fetch).toHaveBeenCalledTimes(2);
   });
+  // AUD-048-FUN013: a stale or reorganized index puts one transaction in two blocks.
+  it("refuses a transaction that the provider places in two blocks or at two times", async () => {
+    const later = new Date(1700086400000).toISOString();
+    const histories = (status: string, internal: object, tx = 1) => {
+      fetchMock((url) => ({
+        items: url.endsWith("/internal-transactions")
+          ? [{ ...trace(tx, 1, other, eth, "7"), ...internal }]
+          : [ethTx(1, other, eth, "100", status)],
+        next_page_params: null,
+      }));
+      return Promise.all(
+        (
+          [
+            [BLOCKSCOUT, "ETH"],
+            [ETC_BLOCKSCOUT, "ETC"],
+          ] as const
+        ).map(([endpoint, asset]) => evmAddressHistory(eth, endpoint, unit(asset))),
+      );
+    };
+    for (const [history] of [await histories("ok", {})])
+      expect(history).toMatchObject({ status: "complete", totalReceivedAtomic: "107" });
+    for (const status of ["ok", "error"])
+      for (const moved of [{ block_number: 2 }, { timestamp: later }])
+        await expect(histories(status, moved)).rejects.toThrow(
+          "EVM history places one transaction in two blocks.",
+        );
+    // A record of a transaction outside the address's own list has nothing to disagree with.
+    for (const history of await histories("ok", { block_number: 9, timestamp: later }, 5))
+      expect(history).toMatchObject({ status: "partial", totalReceivedAtomic: null });
+  });
   it("follows numeric cursors without trusting arbitrary provider URLs", async () => {
     fetchMock((url) =>
       url.endsWith("/internal-transactions")

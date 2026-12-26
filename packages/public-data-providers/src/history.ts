@@ -257,16 +257,31 @@ export async function evmAddressHistory(
     transactions = new Set<string>(),
     traceIds = new Set<string>(),
     unsettled = new Set<string>();
+  // Where the provider placed each transaction. One that its two lists, or two internal records,
+  // put in different blocks or at different times was read across a reorganization or from a stale
+  // index, so the history has no totals.
+  const places = new Map<string, string>();
+  const place = (id: string, block: number, date: string): void => {
+    const found = `${block} ${date}`;
+    if ((places.get(id) ?? found) !== found)
+      throw new Error("EVM history places one transaction in two blocks.");
+    places.set(id, found);
+  };
+  const parties = (tx: Record<string, unknown>, label: string) => {
+    const from = evmAddress(tx.from),
+      to = evmAddress(tx.to ?? tx.created_contract ?? null);
+    if (from !== target && to !== target) throw new Error(`Unrelated EVM ${label}.`);
+    return { from, to };
+  };
   const normalComplete = await evmPages(`${url}/transactions`, signal, (tx) => {
     if (tx.block_number === null) return;
-    unsignedInteger(tx.block_number, "EVM block number");
+    const block = unsignedInteger(tx.block_number, "EVM block number");
     const id = hash(tx.hash, true);
     if (statuses.has(id)) throw new Error("Repeated EVM transaction.");
     transactions.add(id);
     const date = timestamp(tx.timestamp);
-    const from = evmAddress(tx.from),
-      to = evmAddress(tx.to ?? tx.created_contract ?? null);
-    if (from !== target && to !== target) throw new Error("Unrelated EVM transaction.");
+    place(id, block, date);
+    const { from, to } = parties(tx, "transaction");
     if (tx.status !== "ok" && tx.status !== "error")
       throw new Error("Unknown EVM transaction status.");
     statuses.set(id, tx.status);
@@ -290,10 +305,9 @@ export async function evmAddressHistory(
     const traceId = `${id}:${index}`;
     if (traceIds.has(traceId)) throw new Error("Repeated EVM internal transaction.");
     traceIds.add(traceId);
-    unsignedInteger(tx.block_number, "EVM internal block number");
-    const from = evmAddress(tx.from),
-      to = evmAddress(tx.to ?? tx.created_contract ?? null);
-    if (from !== target && to !== target) throw new Error("Unrelated EVM internal transaction.");
+    const date = timestamp(tx.timestamp);
+    place(id, unsignedInteger(tx.block_number, "EVM internal block number"), date);
+    const { from, to } = parties(tx, "internal transaction");
     if (typeof tx.success !== "boolean") throw new Error("Unknown EVM internal status.");
     if (index === 0 && statuses.has(id) && tx.type !== "selfdestruct") return;
     if (tx.success !== true || tx.error != null) return;
@@ -314,7 +328,7 @@ export async function evmAddressHistory(
     received += incoming;
     sent += outgoing;
     transactions.add(id);
-    activity(h, timestamp(tx.timestamp), incoming, outgoing);
+    activity(h, date, incoming, outgoing);
   });
   const paged = normalComplete && internalComplete;
   h.status = paged && unsettled.size === 0 ? "complete" : "partial";
