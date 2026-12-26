@@ -1162,8 +1162,10 @@
             ><button id="download-dash-json" class="secondary compact" type="button">Save RPC JSON</button>
           </div>
           <p id="dash-import-warning" class="field-note" hidden>
-            <code>timestamp:"now"</code> scans only from the current time. For historical recovery, review the
-            descriptor and replace it with an early timestamp or <code>0</code> before import.
+            <code>importdescriptors</code> with <code>timestamp:"now"</code> scans only from the current time: for an
+            address that has already received funds, review the descriptor and give an early timestamp or
+            <code>0</code> before import. <code>importmulti</code> has rescanning turned off, whatever its timestamp:
+            run <code>rescanblockchain</code> after it to find earlier payments.
           </p>
           <p class="result-help">
             Back up the script, the public keys in their exact order and the lock condition, and for HD cosigners every
