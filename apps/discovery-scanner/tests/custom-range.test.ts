@@ -6,6 +6,7 @@ import { customScanPaths, parseCustomAccountRange } from "../src/coins/custom-pa
 import { describeCustomPath, editCustomPath } from "../src/custom-path-editor.js";
 import { BITCOIN_RECOVERY_ADAPTER } from "../src/coins/bitcoin/index.js";
 import { ETHEREUM_RECOVERY_ADAPTER } from "../src/coins/ethereum/index.js";
+import { coreReads } from "./recovery-scan-fixture.js";
 import { scanDashCore } from "../src/coins/dash/core-scanner.js";
 import { RecoveryNetworkGateway } from "../src/network-gateway.js";
 import { seedLookupsPerPhrase } from "../src/scan-estimate.js";
@@ -261,7 +262,7 @@ describe("custom account range and free-form editor", () => {
             customPathTemplate: `m/44'/${coin}'/7'/0/{index}`,
             customPathRangeEnd: `m/44'/${coin}'/8'/0/{index}`,
           },
-          gateway,
+          coreReads(gateway, network),
           new AbortController().signal,
           () => {},
           () => {},

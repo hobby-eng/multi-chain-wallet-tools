@@ -2,29 +2,29 @@ import type { DashSectionScan } from "./section-scan.js";
 import { DASHSCAN_ENDPOINTS } from "@ckd/dash-network/public-address.js";
 import { rootFromSeed } from "@ckd/core/bip32.js";
 import { getDashNetwork } from "@ckd/core/networks.js";
-import { RecoveryNetworkGateway } from "../../network-gateway.js";
 import { RECOVERY_CORE_ADDRESS_BATCH } from "@ckd/network-boundary/protocol.js";
 import { customScanPaths } from "../custom-path.js";
 import { AddressFindings, scanBranch } from "../../address-book.js";
 import { DashScanAddresses } from "./dashscan-addresses.js";
+import type { DashCoreReads } from "./core-reads.js";
 import { ADDRESS_DISCOVERY_GAP, fetchDashScanIndexedHeight } from "./util.js";
 
 // DashScan accepts 100 P2PKH addresses while the resulting URL remains within
 // the request-line limits of supported browsers and the deployed proxy.
 const ADDRESS_CHUNK = RECOVERY_CORE_ADDRESS_BATCH;
 
-export const scanDashCore: DashSectionScan<RecoveryNetworkGateway> = async (
+export const scanDashCore: DashSectionScan<DashCoreReads> = async (
   inputId,
   seed,
   config,
-  gateway,
+  reads,
   signal,
   onProgress,
   onFinding,
 ) => {
   const endpoint = DASHSCAN_ENDPOINTS[config.network];
-  const indexedHeight = await fetchDashScanIndexedHeight(gateway, config.network, signal);
-  const addresses = new DashScanAddresses(gateway, config.network, "core", signal);
+  const indexedHeight = await fetchDashScanIndexedHeight(reads.gateway, config.network, signal);
+  const addresses = new DashScanAddresses(reads, "core");
   const found = new AddressFindings(onFinding);
   const customPaths = customScanPaths(config);
   const network = getDashNetwork(config.network);

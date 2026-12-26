@@ -14,6 +14,7 @@ import type {
   RecoverySeedInput,
   RecoveryWalletResult,
 } from "../../types.js";
+import { DashCoreReads } from "./core-reads.js";
 import { scanDashCore } from "./core-scanner.js";
 import { coinJoinPreview, scanDashCoinJoin } from "./coinjoin-scanner.js";
 import { scanDashProviderCollateral } from "./funding-scanner.js";
@@ -151,6 +152,7 @@ export const DASH_SEED_RECOVERY_ADAPTER: RecoveryCoinAdapter = {
     validateConfig(config);
     const { secrets, seed, gateway } = SeedScanSecrets.forSeed(input, context);
     const platformClient = new DashPlatformClient(config.network, gateway);
+    const coreReads = new DashCoreReads(gateway, config.network, context.signal);
     const walletScan = new WalletScan(input, DASH_COIN, config.network);
     const onProgress = (progress: RecoveryProgress): void => context.onProgress(progress);
     const onFinding =
@@ -211,15 +213,15 @@ export const DASH_SEED_RECOVERY_ADAPTER: RecoveryCoinAdapter = {
           "core",
           config.scanCore || config.scanCustomPath === true,
           scanDashCore,
-          gateway,
+          coreReads,
         ),
-        scanSection("legacyCore", config.scanLegacyCore, scanDashLegacyCore, gateway),
-        scanSection("coinjoin", config.scanCoinJoin, scanDashCoinJoin, gateway),
+        scanSection("legacyCore", config.scanLegacyCore, scanDashLegacyCore, coreReads),
+        scanSection("coinjoin", config.scanCoinJoin, scanDashCoinJoin, coreReads),
         scanSection(
           "providerCollateral",
           config.scanProviderCollateral,
           scanDashProviderCollateral,
-          gateway,
+          coreReads,
         ),
         scanSection(
           "platform",

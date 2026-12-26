@@ -7,8 +7,8 @@ import type {
 } from "../../types.js";
 
 /**
- * The scan of one Dash section from a seed: `source` is what the section asks, the DashScan
- * gateway for Core-chain sections and the Platform client for Platform ones.
+ * The scan of one Dash section from a seed: `source` is what the section asks, the wallet's
+ * DashScan reads for Core-chain sections and the Platform client for Platform ones.
  */
 export type DashSectionScan<Source> = (
   inputId: string,

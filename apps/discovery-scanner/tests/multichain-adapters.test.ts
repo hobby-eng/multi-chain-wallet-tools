@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { mnemonicToSeed } from "@ckd/core/bip39.js";
 import { BITCOIN_RECOVERY_ADAPTER } from "../src/coins/bitcoin/index.js";
+import { coreReads } from "./recovery-scan-fixture.js";
 import { scanDashCore } from "../src/coins/dash/core-scanner.js";
 import { ETHEREUM_RECOVERY_ADAPTER } from "../src/coins/ethereum/index.js";
 import { RecoveryNetworkGateway } from "../src/network-gateway.js";
@@ -134,18 +135,21 @@ describe("Multi-Chain recovery adapters", () => {
         customPathFormat: "p2pkh",
         customPathCount: 1,
       },
-      new RecoveryNetworkGateway(
-        guard,
-        api({
-          coreStatus: async () => ({ status: "ok" }),
-          coreTip: async () => ({
-            resultSet: [{ height: 2_300_000, timestamp: "2026-09-02T00:00:00.000Z" }],
+      coreReads(
+        new RecoveryNetworkGateway(
+          guard,
+          api({
+            coreStatus: async () => ({ status: "ok" }),
+            coreTip: async () => ({
+              resultSet: [{ height: 2_300_000, timestamp: "2026-09-02T00:00:00.000Z" }],
+            }),
+            coreAddressInfo: async (_network, addresses) => {
+              requested.push(...addresses);
+              return addresses.map((address) => ({ address, balance: "0", txCount: 0 }));
+            },
           }),
-          coreAddressInfo: async (_network, addresses) => {
-            requested.push(...addresses);
-            return addresses.map((address) => ({ address, balance: "0", txCount: 0 }));
-          },
-        }),
+        ),
+        "mainnet",
       ),
       new AbortController().signal,
       () => {},

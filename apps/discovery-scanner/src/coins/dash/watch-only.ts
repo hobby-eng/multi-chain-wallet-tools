@@ -33,6 +33,7 @@ import {
   RECOVERY_PLATFORM_ADDRESS_BATCH,
 } from "@ckd/network-boundary/protocol.js";
 import { scanBranch, showsResource } from "../../address-book.js";
+import { DashCoreReads } from "./core-reads.js";
 import { DashScanAddresses } from "./dashscan-addresses.js";
 import {
   ADDRESS_DISCOVERY_GAP,
@@ -96,7 +97,10 @@ async function scanTransparentXpub(
     );
   }
   const indexedHeight = await fetchDashScanIndexedHeight(gateway, config.network, context.signal);
-  const addresses = new DashScanAddresses(gateway, config.network, sectionId, context.signal);
+  const addresses = new DashScanAddresses(
+    new DashCoreReads(gateway, config.network, context.signal),
+    sectionId,
+  );
   const findings: RecoveryFinding[] = [];
   let scanned = 0;
   const walletScan = new WalletScan(input, DASH_COIN, config.network);

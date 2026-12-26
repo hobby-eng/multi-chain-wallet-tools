@@ -1,5 +1,5 @@
 // The streamed Dash Core recovery scan: the chunks it derives and queries, and its address gap.
-import { mockNetwork, restoreTimersAndGlobals } from "./recovery-scan-fixture.js";
+import { coreReads, mockNetwork, restoreTimersAndGlobals } from "./recovery-scan-fixture.js";
 import { TEST_MNEMONIC as MNEMONIC } from "@ckd/test-support/helpers.js";
 import { mnemonicToSeed } from "@ckd/core/bip39.js";
 import { scanDashCoinJoin } from "../src/coins/dash/coinjoin-scanner.js";
@@ -62,7 +62,7 @@ describe("streamed Core recovery scan", () => {
         "seed-1",
         seed,
         config,
-        gateway,
+        coreReads(gateway, config.network),
         new AbortController().signal,
         () => {},
         () => {},
@@ -129,7 +129,7 @@ describe("streamed Core recovery scan", () => {
           "seed-1",
           seed,
           config,
-          gateway,
+          coreReads(gateway, config.network),
           new AbortController().signal,
           () => {},
           () => {},
@@ -206,7 +206,7 @@ describe("streamed Core recovery scan", () => {
         "seed-1",
         seed,
         config,
-        gateway,
+        coreReads(gateway, config.network),
         new AbortController().signal,
         (value) => progress.push(value.completed),
         (finding) => findings.push(finding.title),
@@ -284,7 +284,7 @@ describe("streamed Core recovery scan", () => {
           "seed-1",
           seed,
           config,
-          gateway,
+          coreReads(gateway, config.network),
           new AbortController().signal,
           () => {},
           () => {},
@@ -293,7 +293,7 @@ describe("streamed Core recovery scan", () => {
           "seed-1",
           seed,
           config,
-          gateway,
+          coreReads(gateway, config.network),
           new AbortController().signal,
           () => {},
           () => {},
@@ -302,7 +302,7 @@ describe("streamed Core recovery scan", () => {
           "seed-1",
           seed,
           config,
-          gateway,
+          coreReads(gateway, config.network),
           new AbortController().signal,
           () => {},
           () => {},
@@ -401,7 +401,7 @@ describe("dynamic recovery discovery gap and history filter", () => {
         "gap",
         seed,
         config,
-        gateway,
+        coreReads(gateway, config.network),
         new AbortController().signal,
         () => {},
         () => {},
@@ -481,7 +481,7 @@ describe("dynamic recovery discovery gap and history filter", () => {
         "history",
         seed,
         config,
-        gateway,
+        coreReads(gateway, config.network),
         new AbortController().signal,
         () => {},
         () => {},

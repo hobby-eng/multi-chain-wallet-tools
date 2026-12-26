@@ -3,11 +3,11 @@ import { DASHSCAN_ENDPOINTS } from "@ckd/dash-network/public-address.js";
 import { rootFromSeed } from "@ckd/core/bip32.js";
 import { BIP32_HARDENED_OFFSET } from "@ckd/core/bip32-limits.js";
 import { getDashNetwork } from "@ckd/core/networks.js";
-import { RecoveryNetworkGateway } from "../../network-gateway.js";
 import { RECOVERY_CORE_ADDRESS_BATCH } from "@ckd/network-boundary/protocol.js";
 import type { RecoveryFinding, RecoveryScanConfig, RecoverySectionId } from "../../types.js";
 import { scanBranch } from "../../address-book.js";
 import { DashScanAddresses } from "./dashscan-addresses.js";
+import type { DashCoreReads } from "./core-reads.js";
 import { ADDRESS_DISCOVERY_GAP, fetchDashScanIndexedHeight } from "./util.js";
 
 const ADDRESS_CHUNK = RECOVERY_CORE_ADDRESS_BATCH;
@@ -32,12 +32,12 @@ export interface TransparentFamilySpec {
 /** The scan of the family that `familyOf` describes for a scan's settings. */
 export function familyScan(
   familyOf: (config: RecoveryScanConfig) => TransparentFamilySpec,
-): DashSectionScan<RecoveryNetworkGateway> {
-  return async (inputId, seed, config, gateway, signal, onProgress, onFinding) => {
+): DashSectionScan<DashCoreReads> {
+  return async (inputId, seed, config, reads, signal, onProgress, onFinding) => {
     const spec = familyOf(config);
     const endpoint = DASHSCAN_ENDPOINTS[config.network];
-    const indexedHeight = await fetchDashScanIndexedHeight(gateway, config.network, signal);
-    const addresses = new DashScanAddresses(gateway, config.network, spec.id, signal);
+    const indexedHeight = await fetchDashScanIndexedHeight(reads.gateway, config.network, signal);
+    const addresses = new DashScanAddresses(reads, spec.id);
     const network = getDashNetwork(config.network);
     const root = rootFromSeed(seed, network.versions);
     const findings: RecoveryFinding[] = [];

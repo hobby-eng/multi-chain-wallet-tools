@@ -4,6 +4,9 @@
 // that the WebAssembly mock stands before the scanner's modules load.
 import { vi } from "vitest";
 import type { RecoveryNetworkApi } from "@ckd/network-boundary/protocol.js";
+import { DashCoreReads } from "../src/coins/dash/core-reads.js";
+import type { RecoveryNetworkGateway } from "../src/network-gateway.js";
+import type { RecoveryNetwork } from "../src/types.js";
 
 vi.mock("@ckd/dash-wasm/dash_shielded_wasm_bg.wasm", async () => {
   const { readFileSync } = await import("node:fs");
@@ -46,4 +49,12 @@ export function mockNetwork(overrides: Partial<RecoveryNetworkApi> = {}): Recove
     accountStates: unavailable,
     ...overrides,
   };
+}
+
+/** The Core reads of a scan that a test runs alone, without the wallet's other sections. */
+export function coreReads(
+  gateway: RecoveryNetworkGateway,
+  network: RecoveryNetwork,
+): DashCoreReads {
+  return new DashCoreReads(gateway, network, new AbortController().signal);
 }

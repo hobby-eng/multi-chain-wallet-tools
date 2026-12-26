@@ -8,20 +8,18 @@ import { requirePublic } from "@ckd/core/bip32.js";
 import { bytesToHex, encodeP2pkh, hash160, wipe } from "@ckd/core/crypto.js";
 import { isAbortError } from "@ckd/core/error-handling.js";
 import { getDashNetwork } from "@ckd/core/networks.js";
-import type { RecoveryNetworkGateway } from "../../network-gateway.js";
 import type {
   RecoveryField,
   RecoveryFinding,
   RecoveryMetric,
-  RecoveryNetwork,
   RecoverySectionId,
 } from "../../types.js";
+import type { DashCoreReads } from "./core-reads.js";
 import { dashCoreHistory } from "./history.js";
 import { AddressBook, type BatchOptions } from "../../address-book.js";
 import {
   seenFields,
   formatDashFromDuffs,
-  validateDashScanAddressBatch,
   validateDashScanAddressHistory,
   type DashScanAddressInfo,
   type DashScanHistorySummary,
@@ -49,26 +47,17 @@ export interface DashScanBatchOptions extends BatchOptions {
 
 export class DashScanAddresses {
   readonly book: AddressBook<DashScanAddressInfo>;
-  readonly #gateway: RecoveryNetworkGateway;
-  readonly #network: RecoveryNetwork;
+  readonly #reads: DashCoreReads;
   readonly #p2pkh: number;
   readonly #section: RecoverySectionId;
-  readonly #signal: AbortSignal;
   #historyFailures = 0;
 
-  constructor(
-    gateway: RecoveryNetworkGateway,
-    network: RecoveryNetwork,
-    section: RecoverySectionId,
-    signal: AbortSignal,
-  ) {
-    this.#gateway = gateway;
-    this.#network = network;
-    this.#p2pkh = getDashNetwork(network).p2pkh;
+  constructor(reads: DashCoreReads, section: RecoverySectionId) {
+    this.#reads = reads;
+    this.#p2pkh = getDashNetwork(reads.network).p2pkh;
     this.#section = section;
-    this.#signal = signal;
     this.book = new AddressBook({
-      lookUp: (addresses) => this.#lookUp(addresses),
+      lookUp: (addresses) => reads.states(addresses, `${section}.address-info`),
       balance: (info) => info.balance,
       used: (info) => info.txCount > 0 || info.balance > 0n,
     });
@@ -154,23 +143,14 @@ export class DashScanAddresses {
     ];
   }
 
-  async #lookUp(addresses: readonly string[]): Promise<DashScanAddressInfo[]> {
-    const value = await this.#gateway.runPublic(
-      { network: this.#network, addresses },
-      `${this.#section}.address-info`,
-      () => this.#gateway.networkApi.coreAddressInfo(this.#network, [...addresses], this.#signal),
-      this.#signal,
-    );
-    return validateDashScanAddressBatch(value, addresses);
-  }
-
   async #history(address: string): Promise<DashScanHistorySummary | undefined> {
+    const { gateway, network, signal } = this.#reads;
     try {
-      const value = await this.#gateway.runPublic(
-        { network: this.#network, address },
+      const value = await gateway.runPublic(
+        { network, address },
         `${this.#section}.address-history`,
-        () => this.#gateway.networkApi.coreAddressHistory(this.#network, address, this.#signal),
-        this.#signal,
+        () => gateway.networkApi.coreAddressHistory(network, address, signal),
+        signal,
       );
       return validateDashScanAddressHistory(value, address);
     } catch (cause) {

@@ -42,17 +42,22 @@ function groupSections(
     .filter((section): section is RecoverySection => section !== undefined);
 }
 
-function groupSummary(sections: readonly RecoverySection[]): {
+/** What a component tab says beside its name: the funded and listed resources, and any shortfall. */
+export function groupSummary(sections: readonly RecoverySection[]): {
   label: string;
   tone: "skipped" | "failed" | "partial" | "complete";
 } {
   if (sections.every(({ state }) => state === "skipped"))
     return { label: "skipped", tone: "skipped" };
-  const funded = sections.reduce(
-    (sum, section) =>
-      sum + section.findings.filter(({ balanceAtomic }) => (balanceAtomic ?? 0n) > 0n).length,
-    0,
-  );
+  const coreIds = RECOVERY_SECTION_GROUPS.members("core");
+  // An address that two Core families reach is listed by both and funded once (AUD-047-FUN001).
+  const funded = new Set(
+    sections.flatMap(({ id, findings }) =>
+      findings
+        .filter(({ balanceAtomic }) => (balanceAtomic ?? 0n) > 0n)
+        .map((finding) => (coreIds.includes(id) ? finding.title : finding.id)),
+    ),
+  ).size;
   const listed = sections.reduce((sum, section) => sum + section.findings.length, 0);
   const count = funded === listed ? `${funded} funded` : `${funded} funded · ${listed} listed`;
   if (sections.some(({ state }) => state === "failed"))
