@@ -4,6 +4,8 @@ import { InspectorNetworkLifecycleCase } from "../browser-cases/inspector-networ
 import { Bip38LifecycleCase } from "../browser-cases/bip38-lifecycle.mjs";
 import { InspectorResultLifecycleCase } from "../browser-cases/inspector-result-lifecycle.mjs";
 import { InspectorCoinsCase } from "../browser-cases/inspector-coins.mjs";
+import { InspectorClearCase } from "../browser-cases/inspector-clear.mjs";
+import { InspectorDisplayFormsCase } from "../browser-cases/inspector-display-forms.mjs";
 import { BrowserHarness } from "./host.mjs";
 const { open, waitText } = BrowserHarness;
 import { BrowserFixtures } from "./fixtures.mjs";
@@ -102,6 +104,16 @@ export class InspectorBrowserCases {
   static coins = async (context, profile, run) => {
     const page = await open(context, profile, "psbt-inspector", run);
     run.checks.push(await new InspectorCoinsCase(page).run(profile.id));
+  };
+  /** Clear and Clear all of every tab, in both editions. */
+  static clear = async (context, profile, run) => {
+    const page = await open(context, profile, "psbt-inspector", run);
+    run.checks.push(await new InspectorClearCase(page).run());
+  };
+  /** Rare but valid forms, named for what they are, by the coins and tabs of each edition. */
+  static displayForms = async (context, profile, run) => {
+    const page = await open(context, profile, "psbt-inspector", run);
+    run.checks.push(await new InspectorDisplayFormsCase(page).run(profile.id));
   };
   /** Shared descriptorFollowup boundary for the native browser cases. */
   static descriptorFollowup = descriptorFollowup;

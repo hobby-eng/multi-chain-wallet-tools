@@ -57,7 +57,6 @@ import { ChildWalletLifecycleCase } from "./browser-cases/child-wallet-lifecycle
 import { SourceClipboardLifecycleCase } from "./browser-cases/source-clipboard-lifecycle.mjs";
 import { CoreFlowAdmissionCase } from "./browser-cases/core-flow-admission.mjs";
 import { CoreTransactionLookupCase } from "./browser-cases/core-transaction-lookup.mjs";
-import { InspectorClearCase } from "./browser-cases/inspector-clear.mjs";
 import { OrchardBoundaryCase } from "./browser-cases/orchard-boundary.mjs";
 import { ScannerShellLinkCase } from "./browser-cases/scanner-shell-link.mjs";
 import { FramedPagesCase } from "./browser-cases/framed-pages.mjs";
@@ -218,10 +217,11 @@ for (const browserName of (process.env.BROWSER_ENGINES ?? "chromium,firefox").sp
       });
       cases.push({
         name: "inspector-clear",
-        execute: async (context, run) => {
-          const page = await open(context, profile, "psbt-inspector", run);
-          run.checks.push(await new InspectorClearCase(page).run());
-        },
+        execute: (context, run) => InspectorBrowserCases.clear(context, profile, run),
+      });
+      cases.push({
+        name: "inspector-display-forms",
+        execute: (context, run) => InspectorBrowserCases.displayForms(context, profile, run),
       });
       cases.push({
         name: "core-transaction-lookup",
