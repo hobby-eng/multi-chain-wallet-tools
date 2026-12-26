@@ -10,10 +10,13 @@ import type {
   RecoveryFinding,
   RecoveryProgress,
   RecoveryScanConfig,
+  RecoverySection,
 } from "../../types.js";
 import { showsResource } from "../../address-book.js";
 import { DashPlatformClient } from "./platform-client.js";
 import { platformHistoryFields, validatePlatformHistory } from "./platform-history.js";
+import { runUntilStopped, stoppedSection } from "../../stopped-section.js";
+import { HeightRange, heightsText } from "../height-range.js";
 import {
   exactSafeInteger,
   exactUnsigned,
@@ -223,8 +226,11 @@ async function queryIdentityIndex(
 interface IdentityDetails {
   readonly history: ReturnType<typeof validatePlatformHistory> | null;
   readonly fundingFields: RecoveryField[] | null;
-  /** A read failed or its answer did not match the proof-verified balance. */
-  readonly failed: boolean;
+  /**
+   * The read that failed, or whose answer did not match the proof-verified balance: the history,
+   * or the Core transaction that a history already read names (AUD-047-UI005).
+   */
+  readonly failed?: "history" | "funding";
 }
 
 /** Reads one identity's history and, when asked, the Core transaction that funded it. */
@@ -246,17 +252,18 @@ async function identityDetails(
       identity.balance,
     );
     if (!scan.config.scanIdentityFunding || history.fundingCoreTx === null)
-      return { history, fundingFields: null, failed: false };
+      return { history, fundingFields: null };
     const fundingFields = identityFundingFields(
       scan.root,
       scan.network,
       scan.config.identityFundingCount,
       await client.coreTransaction(history.fundingCoreTx, signal),
     );
-    return { history, fundingFields, failed: false };
-  } catch (cause) {
-    if (signal.aborted) throw cause;
-    return { history, fundingFields: null, failed: true };
+    return { history, fundingFields };
+  } catch {
+    // Cancel leaves the details unknown, not failed; the identity and its balance stay.
+    const failed = history === null ? "history" : "funding";
+    return { history, fundingFields: null, ...(signal.aborted ? {} : { failed }) };
   }
 }
 
@@ -284,6 +291,38 @@ function identityFinding(
   };
 }
 
+/** How many of a scan's identities had each auxiliary read fail. */
+interface DetailFailures {
+  readonly history: number;
+  readonly funding: number;
+}
+
+/** What the section says of a scan limit reached before the gap, and of each kind of failed read. */
+function identityWarnings(
+  endedByGap: boolean,
+  failures: DetailFailures,
+  readsFunding: boolean,
+): string[] {
+  const identities = (count: number): string => `${count} identit${count === 1 ? "y" : "ies"}`;
+  return [
+    ...(endedByGap
+      ? []
+      : [
+          "The configured scan limit was reached before the identity gap limit. Increase the scan limit for an authoritative result.",
+        ]),
+    ...(failures.history === 0
+      ? []
+      : [
+          `Historical details were unavailable or failed the DAPI balance cross-check for ${identities(failures.history)}${readsFunding ? ", so no L1 funding could be looked up there" : ""}; proof-verified balances remain valid.`,
+        ]),
+    ...(failures.funding === 0
+      ? []
+      : [
+          `The L1 funding transaction could not be read for ${identities(failures.funding)}; the history and the proof-verified balance of each remain valid.`,
+        ]),
+  ];
+}
+
 /** The average and longest of the DAPI query durations; zero when none was made. */
 function durationStats(durationsMs: readonly number[]): { averageMs: number; maxMs: number } {
   if (durationsMs.length === 0) return { averageMs: 0, maxMs: 0 };
@@ -305,18 +344,19 @@ export const scanDashIdentities: DashSectionScan<DashPlatformClient> = async (
   const findings: RecoveryFinding[] = [];
   const seen = new Set<string>();
   let totalBalance = 0n;
-  let proofHeight = 0n;
+  // Each index is proven at its own height; the proof names them all (AUD-047-UI004).
+  const proofHeights = new HeightRange();
   let protocolVersion = 0;
   let consecutiveEmpty = 0;
   let scanned = 0;
   let proofQueries = 0;
-  let historyDetailFailures = 0;
+  const detailFailures = { history: 0, funding: 0 };
   let historyDetails = 0;
   let fundingDetails = 0;
   let historyIndexedHeight = 0;
   const dapiDurationsMs: number[] = [];
   const scanStartedAt = Date.now();
-  try {
+  const scan = async (): Promise<void> => {
     while (scanned < config.identityScanLimit && consecutiveEmpty < config.identityGapLimit) {
       if (signal.aborted) throw new DOMException("Identity scan cancelled.", "AbortError");
       const batchSize = Math.min(
@@ -348,7 +388,7 @@ export const scanDashIdentities: DashSectionScan<DashPlatformClient> = async (
       for (const result of batch) {
         proofQueries += result.proofQueries;
         dapiDurationsMs.push(...result.dapiDurationsMs);
-        proofHeight = proofHeight > result.proofHeight ? proofHeight : result.proofHeight;
+        proofHeights.include(result.proofHeight);
         protocolVersion = Math.max(protocolVersion, result.protocolVersion);
         if (result.identities.length === 0) {
           consecutiveEmpty += 1;
@@ -370,7 +410,7 @@ export const scanDashIdentities: DashSectionScan<DashPlatformClient> = async (
               historyIndexedHeight = Math.max(historyIndexedHeight, details.history.indexedHeight);
             }
             if (details.fundingFields !== null) fundingDetails += 1;
-            if (details.failed) historyDetailFailures += 1;
+            if (details.failed !== undefined) detailFailures[details.failed] += 1;
             const finding = identityFinding(identity, result, details);
             findings.push(finding);
             onFinding(finding);
@@ -386,14 +426,18 @@ export const scanDashIdentities: DashSectionScan<DashPlatformClient> = async (
         });
       }
     }
-  } finally {
-    root.wipePrivateData();
-  }
+  };
+  const stop = await runUntilStopped(scan, () => scanned).finally(() => root.wipePrivateData());
 
   const endedByGap = consecutiveEmpty >= config.identityGapLimit;
+  const warnings = identityWarnings(
+    endedByGap || stop !== undefined,
+    detailFailures,
+    config.scanIdentityFunding,
+  );
   const elapsedMs = Date.now() - scanStartedAt;
   const { averageMs: providerAverageMs, maxMs: providerMaxMs } = durationStats(dapiDurationsMs);
-  return {
+  const section: RecoverySection = {
     id: "identity",
     title: "Dash Platform identities",
     description:
@@ -423,22 +467,8 @@ export const scanDashIdentities: DashSectionScan<DashPlatformClient> = async (
     scanned,
     source:
       "Dash Platform DAPI · trusted quorum discovery; synchronized Platform Explorer · auxiliary history",
-    proof: `Balance proof verified at Platform height ${proofHeight} · protocol ${protocolVersion} · ${proofQueries} logical proof queries · DAPI average ${providerAverageMs.toFixed(0)} ms, max ${providerMaxMs.toFixed(0)} ms · concurrency ${IDENTITY_QUERY_CONCURRENCY}${historyIndexedHeight > 0 ? ` · history indexed through height ${historyIndexedHeight}` : ""}`,
-    ...(!endedByGap || historyDetailFailures > 0
-      ? {
-          warning: [
-            ...(!endedByGap
-              ? [
-                  "The configured scan limit was reached before the identity gap limit. Increase the scan limit for an authoritative result.",
-                ]
-              : []),
-            ...(historyDetailFailures > 0
-              ? [
-                  `Historical details were unavailable or failed the DAPI balance cross-check for ${historyDetailFailures} identit${historyDetailFailures === 1 ? "y" : "ies"}; proof-verified balances remain valid.`,
-                ]
-              : []),
-          ].join(" "),
-        }
-      : {}),
+    proof: `Balance proof verified at Platform ${heightsText(proofHeights.heights, "height") ?? "an unknown height"} · protocol ${protocolVersion} · ${proofQueries} logical proof queries · DAPI average ${providerAverageMs.toFixed(0)} ms, max ${providerMaxMs.toFixed(0)} ms · concurrency ${IDENTITY_QUERY_CONCURRENCY}${historyIndexedHeight > 0 ? ` · history indexed through height ${historyIndexedHeight}` : ""}`,
+    ...(warnings.length === 0 ? {} : { warning: warnings.join(" ") }),
   };
+  return stoppedSection(section, stop);
 };

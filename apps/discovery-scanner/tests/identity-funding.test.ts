@@ -138,6 +138,82 @@ describe("Dash identity registration funding", () => {
       "Registration funding key path": path,
     });
     expect(section.metrics).toContainEqual({ label: "L1 funding details", value: "1/1 linked" });
+    expect(section.warning).toBeUndefined();
+
+    // Each auxiliary read fails by its own name; the balance stays (AUD-047-UI005).
+    const failing = async (failed: "coreTransaction" | "platformIdentityHistory") => {
+      identityLookup = 0;
+      const bytes = mnemonicToSeed(MNEMONIC);
+      try {
+        return await scanDashIdentities(
+          "seed-1",
+          bytes,
+          config,
+          new DashPlatformClient(
+            "mainnet",
+            new RecoveryNetworkGateway(new SecretEgressGuard(), {
+              ...networkApi,
+              [failed]: unavailable,
+            }),
+          ),
+          new AbortController().signal,
+          () => {},
+          () => {},
+        );
+      } finally {
+        wipe(bytes);
+      }
+    };
+    const unfunded = await failing("coreTransaction");
+    expect(unfunded.warning).toBe(
+      "The L1 funding transaction could not be read for 1 identity; the history and the proof-verified balance of each remain valid.",
+    );
+    expect(unfunded.findings[0]?.history?.status).not.toBe("unavailable");
+    expect(unfunded.findings[0]?.balanceAtomic).toBe(150_000_000_000n);
+    const unread = await failing("platformIdentityHistory");
+    expect(unread.warning).toBe(
+      "Historical details were unavailable or failed the DAPI balance cross-check for 1 identity, so no L1 funding could be looked up there; proof-verified balances remain valid.",
+    );
+    expect(unread.findings[0]?.balanceAtomic).toBe(150_000_000_000n);
+  });
+
+  it("names every height its identities were proven at (AUD-047-UI004)", async () => {
+    const seed = mnemonicToSeed(MNEMONIC);
+    let height = 99;
+    const networkApi: RecoveryNetworkApi = {
+      ...baseApi(),
+      platformIdentityByPublicKeyHash: async () => {
+        height += 1;
+        return {
+          identities: [],
+          metadata: {
+            height: String(height),
+            coreChainLockedHeight: 99,
+            protocolVersion: 1,
+            timeMs: "1",
+          },
+          proofQueries: 1,
+          dapiDurationsMs: [2],
+        };
+      },
+    };
+    try {
+      const section = await scanDashIdentities(
+        "seed-1",
+        seed,
+        { ...config, scanIdentityFunding: false, identityGapLimit: 3, identityScanLimit: 3 },
+        new DashPlatformClient(
+          "mainnet",
+          new RecoveryNetworkGateway(new SecretEgressGuard(), networkApi),
+        ),
+        new AbortController().signal,
+        () => {},
+        () => {},
+      );
+      expect(section.proof).toContain("Platform heights 100–102");
+    } finally {
+      wipe(seed);
+    }
   });
 
   it("limits proof lookups to two concurrent unique-key requests", async () => {
