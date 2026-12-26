@@ -19,7 +19,7 @@ Version 2's `confirmedDuffs` is replaced by `reportedBalanceDuffs`; `unconfirmed
 
 CSV and the XLSX Addresses worksheet keep the reported balance in the `address_summary` row's `amount_atomic` with `amount_unit=duffs`. Their `metadata` contains `reported_balance_duffs`, `balance_discrepancy_duffs`, `total_received_duffs`, and `total_sent_duffs`, including zero values. The XLSX Summary worksheet's `balance_atomic` is the same reported balance. Amounts remain exact strings in JSON and XLSX; CSV writes decimal integers without floating-point conversion.
 
-Core transaction `status` in CSV/XLSX and `confirmationStatus` in JSON are `confirmed`, `unconfirmed`, or `pending`. Positive confirmations establish `confirmed`; zero confirmations establish `unconfirmed`. When the confirmation count is unavailable, a reported block height, including zero, establishes `confirmed`; otherwise the status is `pending`. InstantSend and ChainLock flags remain independent fields in JSON and metadata in CSV/XLSX. A lock never substitutes for confirmation status.
+Core transaction `status` in CSV/XLSX and `confirmationStatus` in JSON are `confirmed`, `unconfirmed`, or `pending`. Positive confirmations establish `confirmed`; zero confirmations establish `unconfirmed`. When the confirmation count is unavailable, a reported block height, including zero, establishes `confirmed`; otherwise the status is `pending`. In JSON, the transactions of an address, a looked-up transaction and a masternode's `activity` all carry `confirmationStatus`. InstantSend and ChainLock flags remain independent fields in JSON and metadata in CSV/XLSX. A lock never substitutes for confirmation status.
 
 ## Core transactions and masternodes
 

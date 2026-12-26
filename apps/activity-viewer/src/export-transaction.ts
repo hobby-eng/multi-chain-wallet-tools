@@ -16,9 +16,17 @@ import {
 import { exportQueryLabel } from "./export-labels.js";
 import type { CoreHashExportState } from "./export-model.js";
 
+/** `record` with its confirmation status, as the CSV and an address's JSON transactions give it. */
+function withStatus<T extends Parameters<typeof CoreActivityState.confirmationStatus>[0]>(
+  record: T,
+): T & { confirmationStatus: string } {
+  return { ...record, confirmationStatus: CoreActivityState.confirmationStatus(record) };
+}
+
 /** The public JSON projection of a transaction or masternode lookup; amounts stay bigints. */
 export function transactionJsonData(state: CoreHashExportState): unknown {
   const { snapshot } = state;
+  const { transaction, masternode } = snapshot;
   return {
     lookup: snapshot.lookup,
     hash: snapshot.hash,
@@ -27,9 +35,10 @@ export function transactionJsonData(state: CoreHashExportState): unknown {
     indexedHeight: snapshot.indexedHeight,
     indexedTimeMs: snapshot.indexedTimeMs,
     requests: snapshot.requests,
-    found: snapshot.transaction !== null,
-    transaction: snapshot.transaction,
-    masternode: snapshot.masternode,
+    found: transaction !== null,
+    transaction: transaction === null ? null : withStatus(transaction),
+    masternode:
+      masternode === null ? null : { ...masternode, activity: masternode.activity.map(withStatus) },
     masternodeError: snapshot.masternodeError,
   };
 }

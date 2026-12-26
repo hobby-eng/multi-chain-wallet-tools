@@ -9,53 +9,7 @@ import { DashScanTransactionFixture as Fixture } from "@ckd/test-support/dashsca
 import { createActivityRenderers } from "../src/activity-renderers.js";
 import { CoreActivityState } from "../src/core-activity-state.js";
 import { createCoreTransactionResultsView } from "../src/core-transaction-results-view.js";
-
-/** A node of a minimal document: its text, its children and the class list the views touch. */
-interface Node {
-  tag: string;
-  className: string;
-  textContent: string;
-  hidden: boolean;
-  children: Node[];
-  append(...nodes: Node[]): void;
-  replaceChildren(...nodes: Node[]): void;
-  classList: { add(): void; remove(): void; toggle(): void };
-}
-
-function node(tag: string): Node {
-  return {
-    tag,
-    className: "",
-    textContent: "",
-    hidden: false,
-    children: [],
-    append(...nodes) {
-      this.children.push(...nodes);
-    },
-    replaceChildren(...nodes) {
-      this.children = nodes;
-    },
-    classList: { add() {}, remove() {}, toggle() {} },
-  };
-}
-
-const document = { createElement: node } as unknown as Document;
-
-/** The rows of a detail card, by their labels. */
-function rows(card: Node): Record<string, string> {
-  const list = card.children.find((child) => child.tag === "dl");
-  if (list === undefined) throw new Error("The card has no rows.");
-  const out: Record<string, string> = {};
-  for (let at = 0; at < list.children.length; at += 2)
-    out[list.children[at]!.textContent] = list.children[at + 1]!.textContent;
-  return out;
-}
-
-/** The value of the summary's stat named `label`. */
-function stat(summary: Node, label: string): string | undefined {
-  const card = summary.children.find(({ children }) => children[1]?.textContent === label);
-  return card?.children[2]?.textContent;
-}
+import { document, resultsArea, rows, stat, type Node } from "./minimal-document.js";
 
 interface Case {
   readonly confirmations: number | null;
@@ -199,19 +153,7 @@ describe("a Core transaction's confirmation", () => {
       const view = {
         document,
         renderers,
-        ...Object.fromEntries(
-          [
-            "results",
-            "resultsHeading",
-            "resultsDescription",
-            "resultHelp",
-            "summary",
-            "activityList",
-            "completeness",
-            "ledgerTitle",
-            "ledgerOrder",
-          ].map((name) => [name, node("div")]),
-        ),
+        ...resultsArea(),
       } as unknown as Parameters<typeof createCoreTransactionResultsView>[0];
       createCoreTransactionResultsView(view).renderTransaction(registration(recorded, item));
       const cards = (view.activityList as unknown as Node).children.map(rows);

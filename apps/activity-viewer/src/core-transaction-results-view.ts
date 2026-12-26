@@ -40,7 +40,13 @@ function overviewRows(transaction: CoreTransactionDetail): Rows {
   return [
     ["Date / time", formatDate(transaction.timestampMs)],
     ["Block height", confirmation.height],
-    ["Block hash", transaction.blockHash ?? "Unconfirmed"],
+    [
+      "Block hash",
+      transaction.blockHash ??
+        (CoreActivityState.confirmationStatus(transaction) === "confirmed"
+          ? NOT_REPORTED
+          : "Unconfirmed"),
+    ],
     ["Confirmations", confirmation.count],
     ["Dash lock status", CoreActivityState.lockText(transaction)],
     [
