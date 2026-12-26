@@ -83,7 +83,7 @@ export class DerivationWorkspaceTabs {
     // panel hides, and spoke of the main results, such as a large request to confirm with their
     // hidden Derive button: they are cleared for the panel's own messages (R68 L-3).
     if (this.supplemental) view.clearMessages();
-    markSelectedProtocolTab(view.controls.protocolTabs, this.#options.adapter().id, next);
+    this.#markSelected();
     this.presentResults();
     this.#options.placeDisclosure();
     this.updatePathPreview();
@@ -115,11 +115,23 @@ export class DerivationWorkspaceTabs {
     }
   }
 
-  /** Refresh the tabs that depend on the chosen variant: Silent Payments and CoinJoin. */
+  /**
+   * Refresh the tabs that depend on the chosen variant: Silent Payments and CoinJoin. The variant's
+   * controls were drawn again before, with its own tab checked and its own paths previewed: a
+   * workspace that stays open takes both back, since it is what Derive derives (AUD-045-UI001).
+   */
   sync(): void {
     this.#sync("silent-payment", this.#silent);
     this.#sync("coinjoin", this.#coinJoin);
     this.#presentFields();
+    if (this.#active === null) return;
+    this.#markSelected();
+    this.updatePathPreview();
+  }
+
+  #markSelected(): void {
+    const tabs = this.#options.view.controls.protocolTabs;
+    markSelectedProtocolTab(tabs, this.#options.adapter().id, this.#active);
   }
 
   /**

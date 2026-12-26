@@ -3,6 +3,7 @@ import { CompleteIdPage } from "@ckd/test-support/complete-id-page.js";
 import { COIN_FAMILIES, getCoinAdapter } from "@ckd/coins/registry.js";
 import { DerivationWorkspaceTabs } from "../src/ui/derivation-workspace-tabs.js";
 import type { KeyDerivationView } from "../src/ui/view.js";
+import { DeriverViewFixture } from "@ckd/test-support/deriver-view.js";
 
 /** The original wallet's Silent Payments option, tab and panel, nested as the page's template nests them. */
 function workspace(adapterId: string, silentPaymentAvailable = true) {
@@ -143,5 +144,64 @@ describe("The fields that the open workspace hides", () => {
     expect(disabled()).toEqual(closed);
     // Bitcoin's variants have no branch to choose: their branch input stays out throughout.
     expect(f.standard.branchInput.disabled).toBe(true);
+  });
+});
+
+describe("An open CoinJoin workspace", () => {
+  /** The controls as the page draws them, with the Dash legacy option and the CoinJoin tab. */
+  function coinJoin(adapterId: string) {
+    const { view, page } = new DeriverViewFixture();
+    let adapter = getCoinAdapter(adapterId);
+    view.controls.includeCoinJoin.checked = true;
+    const tab = page.require("coinjoin-tab");
+    tab.className = "protocol-tab";
+    tab.dataset.featureTab = "coinjoin";
+    tab.setAttribute("role", "radio");
+    view.controls.protocolTabs.append(tab as unknown as Node);
+    const tabs: DerivationWorkspaceTabs = new DerivationWorkspaceTabs({
+      view,
+      adapter: () => adapter,
+      hasResults: () => false,
+      silentPaymentAvailable: false,
+      activate: (feature) => tabs.select(feature),
+      schedule: () => undefined,
+      placeDisclosure: () => undefined,
+    });
+    /** Draws the controls again, as the controller does for the legacy option. */
+    const draw = (legacy: boolean, id = adapter.id) => {
+      adapter = getCoinAdapter(id);
+      view.controls.includeLegacyMobile.checked = legacy;
+      view.configureControls(adapter);
+      view.controls.includeCoinJoin.checked = adapter.coinJoin !== undefined;
+      tabs.sync();
+    };
+    const shown = () => ({
+      checked: page
+        .querySelectorAll('[role="radio"]')
+        .filter((radio) => radio.getAttribute("aria-checked") === "true")
+        .map((radio) => radio.dataset.adapterId ?? radio.dataset.featureTab),
+      preview: view.controls.preview.textContent,
+    });
+    draw(false);
+    return { tabs, draw, shown };
+  }
+
+  it("stays the one checked type, with its own paths, when the legacy option is switched (AUD-045-UI001)", () => {
+    const f = coinJoin("dash-core");
+    const core = f.shown();
+    expect(core.checked).toEqual(["dash-core"]);
+    f.tabs.select("coinjoin");
+    const open = f.shown();
+    expect(open.checked).toEqual(["coinjoin"]);
+    expect(open.preview).toMatch(/^m\/9'\/5'\/4'\/0'\/0\/.* · {2}m\/9'\/5'\/4'\/0'\/1\//u);
+    for (const legacy of [true, false]) {
+      f.draw(legacy);
+      expect(f.shown(), String(legacy)).toEqual(open);
+    }
+    f.tabs.select(null);
+    for (const legacy of [true, false]) {
+      f.draw(legacy);
+      expect(f.shown(), String(legacy)).toEqual(core);
+    }
   });
 });
