@@ -616,6 +616,14 @@ export function installPolicyBuilderFeature(): void {
     syncBuilderControls();
   });
   usePreimageBuilderButton.addEventListener("click", () => {
+    // MuSig2 has no script, and the controls would turn the HTLC back into its multisig
+    // (AUD-046-UI001).
+    preimageError.hidden = builderWrapper.value !== "p2tr-musig2";
+    if (!preimageError.hidden) {
+      preimageError.textContent =
+        "A MuSig2 output has no script to hold a hashlock. Select another address type above, then press Use in HTLC again.";
+      return;
+    }
     // The values written below raise no input events, so the old result is retired here.
     retirePolicyResult();
     htlcHashKind.value = "sha256";

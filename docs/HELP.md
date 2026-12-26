@@ -3034,7 +3034,7 @@ In the Multi-Chain Edition, for Bitcoin only. **Bitcoin script context** is SegW
 
 #### Preimage and HTLC commitment calculator
 
-Type a phrase (kept in this page, masked until **Show**) and press **Calculate**. A phrase of exactly 32 UTF-8 bytes becomes the preimage as it is; any other length is hashed with SHA-256 to 32 bytes. The page shows the bytes, the preimage, the rule applied, and the `sha256()`, `hash256()`, `ripemd160()` and `hash160()` commitments; **Use in HTLC** copies the commitment into the hashlock field. Anyone who learns the phrase can spend the hashlock path.
+Type a phrase (kept in this page, masked until **Show**) and press **Calculate**. A phrase of exactly 32 UTF-8 bytes becomes the preimage as it is; any other length is hashed with SHA-256 to 32 bytes. The page shows the bytes, the preimage, the rule applied, and the `sha256()`, `hash256()`, `ripemd160()` and `hash160()` commitments; **Use in HTLC** copies the commitment into the hashlock field. A MuSig2 output has no script to hold a hashlock, so with that address type selected the page asks for another one first. The hashlock path needs the preimage and the signatures of the primary threshold, such as 2-of-3; the delayed path has its own lock and keys. Keep the phrase secret all the same: whoever learns it meets the preimage half of the first path.
 
 <a id="inspector-policy-results"></a>
 

@@ -94,6 +94,28 @@ describe("the builder offers the policy script only where the output has one (AU
     }
   });
 
+  it("leaves the policy as it is when a MuSig2 output cannot take the hashlock (AUD-046-UI001)", () => {
+    const { page } = builderPage();
+    page.require("preimage-phrase").value = "abc";
+    page.require("calculate-preimage").click();
+    const digest = page.require("preimage-sha256").textContent;
+    expect(digest).toMatch(/^[0-9a-f]{64}$/u);
+    page.require("use-preimage-builder").click();
+    expect(page.require("preimage-error").hidden).toBe(false);
+    expect(page.require("preimage-error").textContent).toMatch(/^A MuSig2 output has no script/u);
+    expect(page.require("policy-mode").value).toBe("locked-multisig");
+
+    for (const wrapper of ["p2wsh", "p2sh", "p2tr"]) {
+      edit(page.require("builder-wrapper"), wrapper, "change");
+      page.require("use-preimage-builder").click();
+      expect(page.require("preimage-error").hidden, wrapper).toBe(true);
+      expect(page.require("policy-mode").value, wrapper).toBe("htlc");
+      expect(page.require("htlc-hash-digest").value, wrapper).toBe(digest);
+      expect(page.require("lock-kind").value, wrapper).toBe("relative-blocks");
+      page.require("policy-mode").value = "locked-multisig";
+    }
+  });
+
   it("refuses to copy an empty field instead of clearing the clipboard", async () => {
     const { page, copied } = builderPage();
     // The page writes the error line hidden.
