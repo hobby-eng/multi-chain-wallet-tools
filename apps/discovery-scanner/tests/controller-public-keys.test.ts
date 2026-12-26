@@ -1,4 +1,4 @@
-// A public-key run of several keys whose scans end differently.
+// A public-key run of several keys whose scans end differently, and one that needs many lookups.
 import { PUBLIC_KEY, publicHarness, result, settle, snapshot } from "./controller-fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RecoveryWatchOnlyInput } from "../src/types.js";
@@ -100,5 +100,38 @@ describe("a public-key batch with a key whose scan fails (AUD-047-API002)", () =
     expect(h.view.setStatus).toHaveBeenCalledWith(
       "Public-key scan complete. Review the results by coin and export the public report.",
     );
+  });
+});
+
+describe("a public-key scan above the large-scan limit (AUD-047-UI010)", () => {
+  it("asks no provider until the warning is confirmed", async () => {
+    vi.stubGlobal("window", { addEventListener: vi.fn() });
+    const h = publicHarness();
+    const at = h.adapters.findIndex(({ id }) => id === "dash");
+    h.adapters[at] = { ...h.adapters[at]!, minimumWatchOnlyLookups: () => 1_001 };
+    const confirmed = (largeScanConfirmed: boolean) =>
+      vi.mocked(h.view.readInputs).mockImplementation(() => ({
+        ...snapshot(),
+        coinId: "dash",
+        sourceMode: "public",
+        watchOnlyKeys: PUBLIC_KEY,
+        largeScanConfirmed,
+      }));
+    confirmed(false);
+    h.controller.start();
+    await settle();
+    h.recoveryNetworkApi.mockClear();
+    h.controls.startButton.click();
+    await settle();
+    expect(h.scanKey).not.toHaveBeenCalled();
+    expect(h.recoveryNetworkApi).not.toHaveBeenCalled();
+    expect(h.view.showError).toHaveBeenCalledWith(
+      "This scan needs at least 1,001 provider lookups. Confirm the warning above the Start button first.",
+    );
+    confirmed(true);
+    const ended = h.runEnd();
+    h.controls.startButton.click();
+    await ended;
+    expect(h.scanKey).toHaveBeenCalledOnce();
   });
 });

@@ -312,6 +312,7 @@ export function publicHarness(
     minimumSeedLookups: minimumSeedLookups(id),
     scan: scanSeed,
     detectWatchOnly: (value) => ({ coinId: id, kind: "public-key", value }),
+    minimumWatchOnlyLookups: () => 1,
     scanWatchOnly: (input, config, context) => scanKey(id, input, config, context),
   }));
   const getRecoveryCoin = (id: string) => adapters.find((adapter) => adapter.id === id)!;
@@ -355,6 +356,7 @@ export function publicHarness(
     controller,
     view,
     controls,
+    adapters,
     nextCall,
     runEnd,
     scanSeed,

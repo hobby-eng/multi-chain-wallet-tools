@@ -5,7 +5,12 @@ import {
   RECOVERY_PLATFORM_ADDRESS_BATCH,
 } from "@ckd/network-boundary/protocol.js";
 import { customScanPaths } from "./coins/custom-path.js";
-import type { RecoveryCoinAdapter, RecoveryInputMode, RecoveryScanConfig } from "./types.js";
+import type {
+  RecoveryCoinAdapter,
+  RecoveryInputMode,
+  RecoveryNetwork,
+  RecoveryScanConfig,
+} from "./types.js";
 import type { RecoveryInputSnapshot } from "./view.js";
 
 export function estimateInteger(value: string, minimum: number): number {
@@ -190,6 +195,17 @@ export function dashSeedLookups(settings: SeedLookupSettings): number {
   return dash.addressBatches + dash.identityCalls;
 }
 
+/**
+ * The coins of a scan across several that have `network`. It reports each other one as not
+ * supported and asks no provider about it, so the estimate counts none for it (AUD-047-UI011).
+ */
+export function coinsOn<Coin extends Pick<RecoveryCoinAdapter, "networks">>(
+  coins: readonly Coin[],
+  network: RecoveryNetwork,
+): Coin[] {
+  return coins.filter(({ networks }) => networks.includes(network));
+}
+
 type LookupCoin = Pick<RecoveryCoinAdapter, "id" | "minimumSeedLookups" | "fewestSeedLookups">;
 
 function phraseLookups(
@@ -279,6 +295,17 @@ export function needsLargeScanConfirmation(estimate: LookupEstimate): boolean {
   return estimate.lookups > LARGE_SCAN_LOOKUPS;
 }
 
+/** Refuses a scan above the large-scan limit unless the person confirmed the warning. */
+export function assertEstimateConfirmed(
+  estimate: LookupEstimate,
+  confirmed: boolean | undefined,
+): void {
+  if (needsLargeScanConfirmation(estimate) && confirmed !== true)
+    throw new Error(
+      `This scan needs ${lookupCountText(estimate)} provider lookups. Confirm the warning above the Start button first.`,
+    );
+}
+
 /**
  * Refuses a seed scan with `settings`, the scan's parsed config, above the large-scan limit unless
  * the person confirmed the warning. The same rule as the view's estimate: one phrase in single
@@ -297,11 +324,10 @@ export function assertLargeScanConfirmed(
     inputMode === "single"
       ? 1
       : (snapshot.candidateList?.count ?? countCandidateLines(snapshot.batchMnemonics));
-  const estimate = seedScanLookupEstimate(phrases, coins, settings, snapshot.requestConcurrency);
-  if (needsLargeScanConfirmation(estimate) && snapshot.largeScanConfirmed !== true)
-    throw new Error(
-      `This scan needs ${lookupCountText(estimate)} provider lookups. Confirm the warning above the Start button first.`,
-    );
+  assertEstimateConfirmed(
+    seedScanLookupEstimate(phrases, coins, settings, snapshot.requestConcurrency),
+    snapshot.largeScanConfirmed,
+  );
 }
 
 /**
@@ -324,6 +350,11 @@ function formatDuration(seconds: number): string {
   return rest === 0 ? `about ${hours} h` : `about ${hours} h ${rest} min`;
 }
 
+/** The minimum lookups of a scan and the time they take, as its estimate line ends. */
+export function lookupLoadText(estimate: LookupEstimate): string {
+  return `${lookupCountText(estimate)} provider lookup${estimate.lookups === 1 ? "" : "s"} · ${formatDuration(estimate.seconds)}`;
+}
+
 export function formatLookupEstimate(phrases: number, estimate: LookupEstimate): string {
-  return `${phrases.toLocaleString()} phrase${phrases === 1 ? "" : "s"} · ${lookupCountText(estimate)} provider lookup${estimate.lookups === 1 ? "" : "s"} · ${formatDuration(estimate.seconds)}`;
+  return `${phrases.toLocaleString()} phrase${phrases === 1 ? "" : "s"} · ${lookupLoadText(estimate)}`;
 }

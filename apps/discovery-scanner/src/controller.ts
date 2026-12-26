@@ -36,7 +36,8 @@ import {
 import { wipeRecoveryInputSnapshot } from "./input-snapshot.js";
 import type { WatchOnlyTarget } from "./watch-only-input.js";
 import { WalletProgressTracker } from "./wallet-progress.js";
-import { assertLargeScanConfirmed } from "./scan-estimate.js";
+import { assertLargeScanConfirmed, coinsOn } from "./scan-estimate.js";
+import { assertLargeWatchOnlyScanConfirmed } from "./watch-only-estimate.js";
 import { ValidatedRecoveryExports } from "./validated-exports.js";
 
 interface DiscoveryScannerDependencies {
@@ -359,7 +360,7 @@ export function createDiscoveryScannerController(
       wipeInputSnapshot(snapshot);
       throw new Error("Select at least one coin for candidate scanning.");
     }
-    assertLargeScanConfirmed(snapshot, config, adapters, inputMode);
+    assertLargeScanConfirmed(snapshot, config, coinsOn(adapters, config.network), inputMode);
     const inputs =
       inputMode === "batch" && snapshot.candidateList !== undefined
         ? snapshot.candidateList.inputs()
@@ -607,6 +608,7 @@ export function createDiscoveryScannerController(
         if (!adapter.networks.includes(network ?? config.network))
           throw new Error(`${adapter.label} does not support ${config.network}.`);
       }
+      assertLargeWatchOnlyScanConfirmed(snapshot, config, targets);
       const { runController, networkLimiter, owns, secretGuard } = openRun(
         snapshot.clearInputOnStart,
         requestConcurrency,

@@ -4,7 +4,7 @@ import { evmWatchOnlyDetector } from "@ckd/recovery/watch-only/evm.js";
 import type { RecoveryCoinAdapter } from "../../types.js";
 import { watchOnlyAdapter, type RecoveryCoinFacts, type WatchOnlyScans } from "../registry.js";
 import { evmCoinFacts, type EvmCoinOptions } from "./coin.js";
-import { evmWatchOnlyScan } from "./watch-only.js";
+import { evmWatchOnlyLookups, evmWatchOnlyScan } from "./watch-only.js";
 
 /**
  * The watch-only half of the EVM network `facts` with the scan of the stablecoins of its network
@@ -17,6 +17,7 @@ export function evmWatchOnlyScans(
 ): WatchOnlyScans {
   return {
     detectWatchOnly: evmWatchOnlyDetector(facts),
+    minimumWatchOnlyLookups: evmWatchOnlyLookups(facts, tokens),
     scanWatchOnly: evmWatchOnlyScan(facts, coin, tokens),
   };
 }

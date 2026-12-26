@@ -360,6 +360,31 @@ describe("Discovery Scanner controller", () => {
       expect.stringContaining("at least 1,600 provider lookups"),
     );
   });
+
+  it("counts no lookup for a ticked coin that the network does not have (AUD-047-UI011)", async () => {
+    vi.stubGlobal("window", { addEventListener: vi.fn() });
+    const h = publicHarness();
+    const at = h.adapters.findIndex(({ id }) => id === "bitcoin");
+    h.adapters[at] = { ...h.adapters[at]!, networks: ["mainnet"] };
+    // The batch above, 1,600 lookups on mainnet, asks no provider about Bitcoin on testnet.
+    vi.mocked(h.view.readInputs).mockImplementation(() => ({
+      ...snapshot(),
+      network: "testnet",
+      automaticCandidates: true,
+      candidateCoinIds: ["bitcoin"],
+      coreReceiveCount: "100",
+      coreChangeCount: "100",
+      batchMnemonics: Array.from({ length: 200 }, () => snapshot().singleMnemonic).join("\n"),
+    }));
+    h.controller.start();
+    await settle();
+    h.controls.batchMode.click();
+    const ended = h.runEnd();
+    h.controls.startButton.click();
+    await ended;
+    expect(h.scanSeed).not.toHaveBeenCalled();
+    expect(h.view.showError).not.toHaveBeenCalledWith(expect.stringContaining("provider lookups"));
+  });
 });
 
 for (const sourceMode of ["seed", "public"] as const)

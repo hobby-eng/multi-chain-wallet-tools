@@ -33,10 +33,12 @@ import {
   offerSourceCoins,
 } from "./coin-choices.js";
 import {
+  coinsOn,
   countCandidateLines,
   dashScanEstimate,
   formatLookupEstimate,
   lookupCountText,
+  type LookupEstimate,
   needsLargeScanConfirmation,
   seedScanLookupEstimate,
 } from "./scan-estimate.js";
@@ -593,11 +595,22 @@ class ScannerView {
   }
 
   /**
-   * Shows the minimum lookups and time of a seed scan of `coinIds` with the parsed `settings`, and
+   * Shows the confirmation of a scan of `estimate` lookups above the limit, and hides it below;
+   * a scan without an estimate yet (`undefined`) shows none.
+   */
+  #showLargeScan(estimate: LookupEstimate | undefined): void {
+    const { largeScanWarning, largeScanLookups, largeScanConfirm } = this.#run;
+    const large = estimate !== undefined && needsLargeScanConfirmation(estimate);
+    largeScanWarning.hidden = !large;
+    if (large) largeScanLookups.textContent = lookupCountText(estimate);
+    else largeScanConfirm.checked = false;
+  }
+
+  /**
+   * Shows the minimum lookups and time of a seed scan of `coins` with the parsed `settings`, and
    * the confirmation above the limit.
    */
-  #showLookupEstimate(coinIds: readonly string[], settings: RecoveryScanConfig): string {
-    const { largeScanWarning, largeScanLookups, largeScanConfirm } = this.#run;
+  #showLookupEstimate(coins: readonly RecoveryCoinAdapter[], settings: RecoveryScanConfig): string {
     const phrases =
       this.#seedMode === "single"
         ? 1
@@ -605,14 +618,11 @@ class ScannerView {
           countCandidateLines(this.#seed.batchMnemonics.value));
     const lookupEstimate = seedScanLookupEstimate(
       phrases,
-      coinIds.map((id) => this.#adapterOf(id)),
+      coins,
       settings,
       this.#coverage.fields.requestConcurrencyInput.value,
     );
-    const large = needsLargeScanConfirmation(lookupEstimate);
-    largeScanWarning.hidden = !large;
-    largeScanLookups.textContent = lookupCountText(lookupEstimate);
-    if (!large) largeScanConfirm.checked = false;
+    this.#showLargeScan(lookupEstimate);
     return formatLookupEstimate(phrases, lookupEstimate);
   }
 
@@ -688,10 +698,8 @@ class ScannerView {
 
   /** The estimate of a public-key scan, and what the field recognizes. */
   #estimatePublicKeys(): void {
-    const { estimate, largeScanWarning, largeScanConfirm, startButtonLabel } = this.#run;
-    const { watchOnlyKeys, watchOnlyMinimum, watchOnlyDetection } = this.#source;
-    largeScanWarning.hidden = true;
-    largeScanConfirm.checked = false;
+    const { estimate, startButtonLabel } = this.#run;
+    const { watchOnlyKeys, watchOnlyMinimum, watchOnlyDetection, networkInput } = this.#source;
     startButtonLabel.textContent = "Scan public keys";
     this.#nameNetworks();
     const description = describeWatchOnlyInput(
@@ -699,15 +707,20 @@ class ScannerView {
       this.#coinAdapters,
       this.#chosenCoinId(),
       watchOnlyKeys.value,
-      watchOnlyMinimum.value,
+      {
+        minimum: watchOnlyMinimum.value,
+        network: networkInput.value === "testnet" ? "testnet" : "mainnet",
+        requests: this.#coverage.fields.requestConcurrencyInput.value,
+      },
     );
+    this.#showLargeScan(description.lookups);
     watchOnlyDetection.textContent = description.detection;
     estimate.textContent = description.estimate;
   }
 
   /** The estimate of a seed scan across the coins chosen. */
   #estimateCandidates(): void {
-    const { estimate, largeScanWarning, startButtonLabel } = this.#run;
+    const { estimate, startButtonLabel } = this.#run;
     const { coreReceiveInput, coreChangeInput, includeUsedZeroInput } = this.#coverage.fields;
     defined(coreReceiveInput.parentElement).hidden = false;
     defined(coreChangeInput.parentElement).hidden = false;
@@ -718,28 +731,43 @@ class ScannerView {
     startButtonLabel.textContent =
       this.#seedMode === "single" ? "Scan selected coins" : "Check seed candidates";
     const selected = this.#candidatePicker.selectedIds();
+    const adapters = selected.map((id) => this.#adapterOf(id));
     let lookupText: string;
+    let scanned = adapters;
     try {
       const settings = this.#parsedSettings();
       this.#showCoinJoinPaths(selected, settings);
-      lookupText = this.#showLookupEstimate(selected, settings);
+      scanned = coinsOn(adapters, settings.network);
+      lookupText = this.#showLookupEstimate(scanned, settings);
     } catch {
       this.#showCoinJoinPaths(selected, undefined);
-      largeScanWarning.hidden = true;
+      this.#showLargeScan(undefined);
       lookupText = "enter valid scan counts";
     }
-    estimate.textContent = `${selected.map((id) => this.#coinAdapters.get(id)?.label).join(" · ") || "Select at least one coin"} · ${lookupText} · selected coins in parallel · shared network concurrency${includeUsedZeroInput.checked ? " · zero-balance history enabled" : ""}`;
+    const labels = (coins: readonly RecoveryCoinAdapter[]): string =>
+      coins.map(({ label }) => label).join(" · ");
+    const excluded = adapters.filter((adapter) => !scanned.includes(adapter));
+    const coinsText =
+      adapters.length === 0
+        ? "Select at least one coin"
+        : [
+            ...(scanned.length === 0 ? [] : [labels(scanned)]),
+            ...(excluded.length === 0
+              ? []
+              : [`not on the selected network, so not scanned: ${labels(excluded)}`]),
+          ].join(" · ");
+    estimate.textContent = `${coinsText} · ${lookupText} · selected coins in parallel · shared network concurrency${includeUsedZeroInput.checked ? " · zero-balance history enabled" : ""}`;
   }
 
   /** The estimate of a seed scan of the one coin chosen. */
   #estimateSeed(): void {
-    const { estimate, largeScanWarning, startButtonLabel } = this.#run;
+    const { estimate, startButtonLabel } = this.#run;
     const coverage = this.#coverage.fields;
     const coinId = this.#chosenCoinId();
     try {
       const settings = this.#parsedSettings();
       this.#showCoinJoinPaths([coinId], settings);
-      const lookupText = this.#showLookupEstimate([coinId], settings);
+      const lookupText = this.#showLookupEstimate([this.#adapterOf(coinId)], settings);
       const requests = coverage.requestConcurrencyInput.value;
       const standardScan = this.#coinAdapters.get(coinId)?.standardScan;
       if (standardScan !== undefined) {
@@ -751,7 +779,7 @@ class ScannerView {
       estimate.textContent = `${dashScanEstimate(settings, requests)} · ${lookupText}`;
     } catch {
       this.#showCoinJoinPaths([coinId], undefined);
-      largeScanWarning.hidden = true;
+      this.#showLargeScan(undefined);
       estimate.textContent = "Enter valid scan counts";
     }
   }

@@ -2481,7 +2481,7 @@ Controls at the end of the Scan coverage panel.
 
 #### Large scan confirmation
 
-Above 1,000 estimated provider lookups, the page shows the count and asks you to tick **I understand, start anyway**: at this volume public services may slow or block your IP address, and results may be incomplete. The time estimate assumes about one second per lookup.
+Above 1,000 estimated provider lookups, of a phrase scan or a public-key scan alike, the page shows the count and asks you to tick **I understand, start anyway**: at this volume public services may slow or block your IP address, and results may be incomplete. The time estimate assumes about one second per lookup.
 
 <a id="scanner-start"></a>
 

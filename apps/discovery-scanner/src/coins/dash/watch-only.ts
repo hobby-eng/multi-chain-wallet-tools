@@ -34,6 +34,7 @@ import {
   RECOVERY_PLATFORM_ADDRESS_BATCH,
 } from "@ckd/network-boundary/protocol.js";
 import { scanBranch, showsResource } from "../../address-book.js";
+import { lookupBatches } from "../../scan-estimate.js";
 import { runUntilStopped, stoppedSection } from "../../stopped-section.js";
 import { HeightRange, heightsText } from "../height-range.js";
 import { DashCoreReads } from "./core-reads.js";
@@ -103,6 +104,29 @@ function transparentBranches(
       ? ([0, 1] as const).map((branch) => ({ branch, node: node.deriveChild(branch) }))
       : [{ branch: namedBranch, node }];
   return { accountDepth, branchDepth, familyLabel, sectionId, node, namedBranch, branches };
+}
+
+/** The lookups of a public input as the scans below read it. */
+export function dashWatchOnlyLookups(
+  material: DetectedWatchOnlyMaterial,
+  { network, minimumCount }: Pick<RecoveryWatchOnlyScanConfig, "network" | "minimumCount">,
+): number {
+  switch (material.kind) {
+    case "dash-legacy-xpub":
+    case "dash-core-xpub":
+    case "dash-coinjoin-xpub":
+      return (
+        transparentBranches(material, getDashNetwork(network)).branches.length *
+        lookupBatches(minimumCount, RECOVERY_CORE_ADDRESS_BATCH)
+      );
+    case "dash-platform-xpub":
+      return lookupBatches(minimumCount, RECOVERY_PLATFORM_ADDRESS_BATCH);
+    // One exact key is looked up on Core, on Platform and as an identity's key.
+    case "public-key":
+      return 3;
+    default:
+      return 1;
+  }
 }
 
 async function scanTransparentXpub(

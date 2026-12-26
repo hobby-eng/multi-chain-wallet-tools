@@ -43,7 +43,7 @@ export type RecoveryCoinFacts = Pick<
 
 /** The watch-only half of an adapter. */
 export type WatchOnlyScans = Required<
-  Pick<RecoveryCoinAdapter, "detectWatchOnly" | "scanWatchOnly">
+  Pick<RecoveryCoinAdapter, "detectWatchOnly" | "minimumWatchOnlyLookups" | "scanWatchOnly">
 >;
 
 /** The adapter of a build that scans watch-only keys but no seeds. */

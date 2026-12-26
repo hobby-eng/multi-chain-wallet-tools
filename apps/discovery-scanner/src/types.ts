@@ -264,6 +264,15 @@ export interface RecoveryCoinAdapter {
    */
   detectWatchOnly?(raw: string, mode: { auto: boolean }): DetectedWatchOnlyMaterial;
   /**
+   * The fewest provider lookups that `scanWatchOnly` makes of `material` with `settings`, before
+   * post-use gaps extend a branch: one for a key checked exactly, the batches of every branch that
+   * an extended key derives. Throws for a key the scan refuses.
+   */
+  minimumWatchOnlyLookups?(
+    material: DetectedWatchOnlyMaterial,
+    settings: Pick<RecoveryWatchOnlyScanConfig, "network" | "minimumCount">,
+  ): number;
+  /**
    * Derives every candidate public address/hash locally from the already
    * public `input.value`, then queries only that public data. No extended or
    * viewing key ever reaches `context.networkApi`.

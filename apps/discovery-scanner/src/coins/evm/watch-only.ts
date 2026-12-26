@@ -15,6 +15,7 @@ import {
   type EvmNetworkFacts,
 } from "@ckd/public-data-providers/evm-network-facts.js";
 import type {
+  RecoveryCoinAdapter,
   RecoveryFinding,
   RecoveryScanContext,
   RecoverySection,
@@ -23,6 +24,7 @@ import type {
   RecoveryWatchOnlyScanConfig,
 } from "../../types.js";
 import { AddressBook, scanBranches, showsResource } from "../../address-book.js";
+import { lookupBatches } from "../../scan-estimate.js";
 import type { RecoveryCoinFacts } from "../registry.js";
 import { NO_TOKENS, type TokenScan, type WithTokens } from "../token-scan.js";
 import { heightsText } from "../height-range.js";
@@ -85,6 +87,23 @@ function extendedKey(value: string, label: string): HDKey {
       `This extended public key has depth ${node.depth}. Only an account xpub (depth 3), a branch xpub (depth 4), or a leaf xpub (depth 5) can be scanned.`,
     );
   return node;
+}
+
+/** The lookups of a public key on the EVM network `facts`, as its scan below reads them. */
+export function evmWatchOnlyLookups(
+  facts: EvmNetworkFacts,
+  tokens: TokenScan = NO_TOKENS,
+): NonNullable<RecoveryCoinAdapter["minimumWatchOnlyLookups"]> {
+  return (material, { network, minimumCount }) => {
+    const node =
+      material.kind === "public-key" ? undefined : extendedKey(material.value, facts.label);
+    // An exact account key is one lookup, whatever the minimum.
+    const lookups = (perRequest: number): number =>
+      node === undefined || node.depth === 5
+        ? 1
+        : candidateProfiles(node).length * lookupBatches(minimumCount, perRequest);
+    return lookups(RECOVERY_EVM_ACCOUNT_BATCH) + tokens.lookups(lookups, network);
+  };
 }
 
 /** The watch-only scan of the EVM network `facts`, reported as the coin `coin`. */

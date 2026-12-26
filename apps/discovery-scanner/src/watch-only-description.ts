@@ -3,8 +3,9 @@
 import { defined } from "@ckd/core/defined.js";
 import { isPrivateMaterialError } from "@ckd/secret-boundary/private-material-error.js";
 import type { DiscoveryFeatureRuntime } from "./feature-selection.js";
-import { estimateInteger } from "./scan-estimate.js";
-import type { RecoveryCoinAdapter } from "./types.js";
+import { estimateInteger, lookupLoadText, type LookupEstimate } from "./scan-estimate.js";
+import { watchOnlyLookupEstimate } from "./watch-only-estimate.js";
+import type { RecoveryCoinAdapter, RecoveryNetwork } from "./types.js";
 
 /** The public-key field's note while the field is empty. */
 const WATCH_ONLY_EMPTY_NOTE =
@@ -14,6 +15,18 @@ const WATCH_ONLY_EMPTY_NOTE =
 export interface WatchOnlyDescription {
   readonly detection: string;
   readonly estimate: string;
+  /** The scan's minimum lookups; none while the keys, their coin or the minimum are not settled. */
+  readonly lookups?: LookupEstimate;
+}
+
+/** The settings a public-key scan is described with, as typed. */
+interface WatchOnlySettings {
+  /** The fewest addresses on each branch. */
+  readonly minimum: string;
+  /** The network of a key whose form names none. */
+  readonly network: RecoveryNetwork;
+  /** How many network requests run at once. */
+  readonly requests: string;
 }
 
 /** The note on the recognized formats of `targets`, and whether a coin must be chosen first. */
@@ -45,8 +58,8 @@ function formatNote(
 }
 
 /**
- * Describes the public keys `keys` for the coin `selectedCoin` ("auto" for Auto-detect), with
- * `minimum` addresses per derived branch. Input the page cannot read is described too: a key it
+ * Describes the public keys `keys` for the coin `selectedCoin` ("auto" for Auto-detect), scanned
+ * with `settings`. Input the page cannot read is described too: a key it
  * does not recognize, or private material, which the field refuses.
  */
 export function describeWatchOnlyInput(
@@ -54,7 +67,7 @@ export function describeWatchOnlyInput(
   coinAdapters: ReadonlyMap<string, RecoveryCoinAdapter>,
   selectedCoin: string,
   keys: string,
-  minimum: string,
+  settings: WatchOnlySettings,
 ): WatchOnlyDescription {
   try {
     const assertWatchOnlyBatchInput = features.assertWatchOnlyBatchInput;
@@ -87,11 +100,22 @@ export function describeWatchOnlyInput(
         : hasEncodedNetwork
           ? "The network encoded in the key is used."
           : "Using the selected network.";
+    const minimumCount = estimateInteger(settings.minimum, 1);
+    const detection = `${format.text} ${networkText} Only the public-key tab is scanned.`;
+    if (format.needsCoin) return { detection, estimate: "Select one coin to continue" };
+    const lookups = watchOnlyLookupEstimate(
+      targets.map(({ adapterId, material, network }) => ({
+        adapter: defined(coinAdapters.get(adapterId)),
+        input: material,
+        ...(network === undefined ? {} : { network }),
+      })),
+      { network: settings.network, minimumCount },
+      settings.requests,
+    );
     return {
-      detection: `${format.text} ${networkText} Only the public-key tab is scanned.`,
-      estimate: format.needsCoin
-        ? "Select one coin to continue"
-        : `${targets.length} coin scan${targets.length === 1 ? "" : "s"} · ${estimateInteger(minimum, 1)} minimum addresses per derived branch; single public keys are checked exactly`,
+      detection,
+      estimate: `${targets.length} coin scan${targets.length === 1 ? "" : "s"} · ${minimumCount} minimum addresses per derived branch; single public keys are checked exactly · ${lookupLoadText(lookups)}`,
+      lookups,
     };
   } catch (cause) {
     return {

@@ -25,6 +25,7 @@ import type {
   RecoveryWatchOnlyScanConfig,
 } from "../../types.js";
 import { AddressBook, scanBranches, showsResource } from "../../address-book.js";
+import { lookupBatches } from "../../scan-estimate.js";
 import {
   addressFor,
   bitcoinAddressSource,
@@ -275,7 +276,7 @@ async function scanBitcoinPublicKey(
 
 /** The account or branch key of a descriptor or bare xpub, its script type, and what the scan covers. */
 function watchOnlyBranchKey(
-  input: RecoveryWatchOnlyInput,
+  input: Pick<RecoveryWatchOnlyInput, "kind" | "value">,
   network: ReturnType<typeof getBitcoinNetwork>,
 ): {
   account: HDKey;
@@ -314,6 +315,40 @@ function watchOnlyBranchKey(
   };
 }
 
+/** The chains that the scan of a descriptor or an extended key derives, and what it covers. */
+function watchOnlyProfiles(
+  input: Pick<RecoveryWatchOnlyInput, "kind" | "value">,
+  network: ReturnType<typeof getBitcoinNetwork>,
+): { profiles: CandidateProfile[]; description: string } {
+  const { account, branch, mode, node, description } = watchOnlyBranchKey(input, network);
+  if (input.kind !== "bitcoin-descriptor")
+    return { profiles: candidateProfiles(node, mode), description };
+  const label = BITCOIN_MODES.find(({ mode: candidate }) => candidate === mode)?.label ?? mode;
+  return {
+    profiles: [
+      {
+        id: `${mode}:${branch}`,
+        label: `${label} · branch ${branch}`,
+        mode: defined(mode),
+        path: `descriptor/${branch}/i`,
+        deriveChild: (index) => account.deriveChild(defined(branch)).deriveChild(index),
+      },
+    ],
+    description,
+  };
+}
+
+/** The lookups of a public key as its scan below reads them. */
+export function bitcoinWatchOnlyLookups(
+  material: Pick<RecoveryWatchOnlyInput, "kind" | "value">,
+  { network, minimumCount }: Pick<RecoveryWatchOnlyScanConfig, "network" | "minimumCount">,
+): number {
+  // Every address form of one exact key fits one lookup.
+  if (material.kind === "public-key") return 1;
+  const { profiles } = watchOnlyProfiles(material, getBitcoinNetwork(network));
+  return profiles.length * lookupBatches(minimumCount, RECOVERY_UTXO_ADDRESS_BATCH);
+}
+
 export async function scanBitcoinWatchOnly(
   input: RecoveryWatchOnlyInput,
   config: RecoveryWatchOnlyScanConfig,
@@ -330,27 +365,8 @@ export async function scanBitcoinWatchOnly(
   if (input.kind === "public-key")
     return scanBitcoinPublicKey(input, config, context, { book, network, walletScan });
 
-  const {
-    account,
-    branch,
-    mode: descriptorMode,
-    node,
-    description,
-  } = watchOnlyBranchKey(input, network);
+  const { profiles, description } = watchOnlyProfiles(input, network);
   try {
-    const profiles =
-      input.kind === "bitcoin-descriptor"
-        ? [
-            {
-              id: `${descriptorMode}:${branch}`,
-              label: `${BITCOIN_MODES.find(({ mode: candidateMode }) => candidateMode === descriptorMode)?.label ?? descriptorMode} · branch ${branch}`,
-              mode: defined(descriptorMode),
-              path: `descriptor/${branch}/i`,
-              deriveChild: (index: number) =>
-                account.deriveChild(defined(branch)).deriveChild(index),
-            },
-          ]
-        : candidateProfiles(node, descriptorMode);
     const findings: RecoveryFinding[] = [];
     const { scanned, stop } = await scanBranches(profiles, (profile, before) => ({
       initial: config.minimumCount,

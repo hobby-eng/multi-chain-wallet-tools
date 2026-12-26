@@ -157,7 +157,11 @@ describe("Discovery Scanner controller exports", () => {
           reject = fail;
         });
         const scan = vi.fn(async () => result());
-        const adapter = { ...dashCoin(scan), scanWatchOnly: scan };
+        const adapter = {
+          ...dashCoin(scan),
+          minimumWatchOnlyLookups: () => 1,
+          scanWatchOnly: scan,
+        };
         const dependencies = controllerDependencies(scan, {
           createRecoveryExport: (_results: unknown, format: "csv" | "json") => ({
             filename: `report.${format}`,
