@@ -10,8 +10,23 @@ import { requestBodyText, requestUrl } from "../../../test/support/fetch-request
 import { allTokensService, tokenNetwork } from "../src/tokens/token-networks.js";
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
+
+/** What `start` settles as, its provider's paced waits passed at once. */
+async function unpaced<T>(start: () => Promise<T>): Promise<T> {
+  vi.useFakeTimers();
+  const settled = start().then(
+    (value) => () => value,
+    (cause: unknown) => () => {
+      throw cause;
+    },
+  );
+  await vi.runAllTimersAsync();
+  vi.useRealTimers();
+  return (await settled)();
+}
 
 interface Exchange {
   readonly request: { readonly url: string; readonly body?: unknown };
@@ -295,6 +310,61 @@ describe("each token network's recorded answers", () => {
       }
     }
     expect(sent()).toBe(recording.exchanges.length);
+  });
+});
+
+describe("the pages of a NearBlocks history (AUD-048-FUN011)", () => {
+  /** The recorded event list served as `pages`, each with its cursor, and the cursors asked for. */
+  async function served(pages: readonly { events: number[]; next?: string | null }[]) {
+    const { history, recording } = await read("usdt-near");
+    const listed = recording.exchanges[2]!.response.body as { data: { receipt_id: string }[] };
+    const events = listed.data;
+    const asked: (string | null)[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const page = pages[asked.length];
+        if (page === undefined) throw new Error("No such page.");
+        asked.push(new URL(requestUrl(input)).searchParams.get("next"));
+        // An event past the two recorded ones is a copy with a receipt of its own.
+        const data = page.events.map((at) => ({
+          ...events[at % events.length],
+          ...(at < events.length ? {} : { receipt_id: `receipt${at}` }),
+        }));
+        const meta = page.next === undefined ? {} : { meta: { next_page: page.next } };
+        return new Response(JSON.stringify({ data, ...meta }));
+      }),
+    );
+    return { result: unpaced(history), asked };
+  }
+  const range = (from: number, length: number) => Array.from({ length }, (_, i) => from + i);
+
+  it("ends at a short page without a cursor and follows the cursor of a short page", async () => {
+    const whole = await (await served([{ events: [0, 1] }])).result;
+    expect(whole).toMatchObject({ status: "complete", transactionCount: 2 });
+    const { result, asked } = await served([
+      { events: [0], next: "abc" },
+      { events: [1], next: null },
+    ]);
+    expect(await result).toEqual(whole);
+    expect(asked).toEqual([null, "abc"]);
+  });
+
+  it("refuses a repeated cursor, and leaves a full last page and a spent page budget partial", async () => {
+    const repeated = served([
+      { events: [0], next: "abc" },
+      { events: [1], next: "abc" },
+    ]);
+    await expect(repeated.then(({ result }) => result)).rejects.toThrow(
+      /malformed history cursor/u,
+    );
+    const full = await served([{ events: range(0, 100) }]);
+    expect(await full.result).toMatchObject({ status: "partial", totalReceivedAtomic: null });
+    const budget = await served(
+      range(0, 5).map((page) => ({ events: [page], next: `cursor${page}` })),
+    );
+    expect(await budget.result).toMatchObject({ status: "partial", totalReceivedAtomic: null });
+    expect(budget.asked).toHaveLength(5);
   });
 });
 

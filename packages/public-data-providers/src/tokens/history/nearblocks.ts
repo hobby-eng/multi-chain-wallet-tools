@@ -2,7 +2,8 @@
 // events of the token contract (/v3/accounts/{account}/ft-txns), newest first, 100 a page,
 // followed by the page's cursor, at a slow pace, since NearBlocks serves clients without a key at
 // a few requests a minute and asks for its attribution, which the history's source carries. Each
-// event is the account's signed change of balance; a page shorter than 100 is the last.
+// event is the account's signed change of balance. A page that names a cursor is followed by it,
+// however short; one shorter than 100 without a cursor is the last.
 import type { RecoveryHistory } from "../../types.js";
 import { fetchTokenJson } from "../token-fetch.js";
 import type { TokenHistoryProvider, TokenRead } from "../token-service.js";
@@ -61,11 +62,11 @@ async function readHistory(address: string, read: TokenRead): Promise<RecoveryHi
       answer.meta === undefined
         ? undefined
         : checks.record(answer.meta, "a malformed page").next_page;
-    // A full page is followed by its cursor: a full page without one cannot be read as the end, so
-    // the history stays partial.
-    if (items.length < PAGE_SIZE) cursor = null;
-    else if (next === undefined || next === null) break;
-    else if (typeof next !== "string" || !CURSOR.test(next) || next === cursor)
+    if (next === undefined || next === null) {
+      // A full page without a cursor cannot be read as the end, so the history stays partial.
+      if (items.length === PAGE_SIZE) break;
+      cursor = null;
+    } else if (typeof next !== "string" || !CURSOR.test(next) || next === cursor)
       throw checks.fail("a malformed history cursor");
     else cursor = next;
   }
