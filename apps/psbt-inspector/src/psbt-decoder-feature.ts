@@ -18,7 +18,7 @@ import { utxoBindingCheck } from "./psbt-verification.js";
 import { analyzeInputSigning, commitmentRows } from "./signing-commitments.js";
 import { FOLD_INPUTS_ABOVE, summarizeChecks } from "./verification-summary.js";
 import { v2UnsignedTransaction } from "./psbt-v2-transaction.js";
-import { describeOpReturn, describePreviousScriptSig } from "./transaction-display.js";
+import { describeOpReturn, describePreviousScriptSig, feeRateText } from "./transaction-display.js";
 import {
   detailRows,
   required,
@@ -89,11 +89,10 @@ export function installPsbtDecoderFeature(): void {
     const transaction = parsed.transaction ?? v2UnsignedTransaction(parsed);
     if (transaction === null)
       return "Unavailable · the inputs' required locks cannot be met by one locktime";
-    const rate = Number(parsed.fee) / transaction.raw.length;
     const coin = InspectorNetworkChoice.coin(parsed.chain);
     // A coin without SegWit counts its fee per byte: it has no virtual size.
     const unit = coin.witness === "none" ? "byte" : "vB";
-    return `${rate.toFixed(2)} ${coin.atomicUnit}/${unit} · not the final transaction fee rate; signatures increase serialized size`;
+    return `${feeRateText(parsed.fee, transaction.raw.length)} ${coin.atomicUnit}/${unit} · not the final transaction fee rate; signatures increase serialized size`;
   }
 
   function transactionOutputRows(
@@ -120,7 +119,7 @@ export function installPsbtDecoderFeature(): void {
     }
     rows.push(
       ["scriptPubKey ASM", outputAsm(output.script, chain, selectedNetwork)],
-      ["scriptPubKey", bytesToHex(output.script)],
+      ["scriptPubKey", output.script.length === 0 ? "Empty" : bytesToHex(output.script)],
     );
     return rows;
   }
@@ -418,6 +417,8 @@ export function installPsbtDecoderFeature(): void {
   }
 
   function outputAsm(script: Uint8Array, chain: PsbtChain, network: PsbtNetwork): string {
+    // The decoder's refusal of no bytes asks for typed Script hex; an output may hold none.
+    if (script.length === 0) return "Empty";
     try {
       return decodeScript(bytesToHex(script), chain, network, "script-pubkey").asm;
     } catch (error) {

@@ -67,6 +67,16 @@ function validateDerSignature(value: Uint8Array): void {
     throw new Error("PSBT partial signature has a non-canonical S integer.");
 }
 
+/** Whether `value` has the form of a strict-DER ECDSA signature and its one sighash byte. */
+export function hasDerSignatureForm(value: Uint8Array): boolean {
+  try {
+    validateDerSignature(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Strict-DER ECDSA and its sighash byte, or, where the coin allows one, a Schnorr signature: on
  * Bitcoin Cash (its 2019 upgrade) a 65-byte value is either, and both are signatures its nodes read.

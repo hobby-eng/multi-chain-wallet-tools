@@ -37,7 +37,7 @@ export const DISABLED_INSPECTOR_MODULES = {
   "./signing-commitments.js":
     "const unavailable=()=>{throw new Error('PSBT decoding is not included in this build.');}; export const analyzeInputSigning=unavailable, commitmentRows=unavailable, scriptSigSighashLabel=unavailable;",
   "./transaction-display.js":
-    "const unavailable=()=>{throw new Error('PSBT transaction display is not included in this build.');}; export const describeOpReturn=unavailable, describePreviousScriptSig=unavailable;",
+    "const unavailable=()=>{throw new Error('PSBT transaction display is not included in this build.');}; export const describeOpReturn=unavailable, describePreviousScriptSig=unavailable, feeRateText=unavailable;",
   "./dash-import.js":
     "export function buildDashCoreImport(){ throw new Error('Dash support is not included in this build.'); }",
 };

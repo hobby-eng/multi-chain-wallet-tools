@@ -1,3 +1,5 @@
+import { hexToBytes } from "@ckd/core/crypto.js";
+import { hasDerSignatureForm } from "./psbt-validation.js";
 import { decodeScript } from "./script.js";
 import { scriptSigSighashLabel } from "./signing-commitments.js";
 import type { PsbtChain, PsbtNetwork } from "./psbt.js";
@@ -10,6 +12,13 @@ interface PreviousScriptSigDetails {
   readonly asm: string;
   readonly pushes: readonly string[];
   readonly raw: string;
+}
+
+/** `fee` for each of `bytes`, rounded half up to hundredths in integers, which lose no digit. */
+export function feeRateText(fee: bigint, bytes: number): string {
+  const size = BigInt(bytes);
+  const hundredths = (fee * 200n + size) / (size * 2n);
+  return `${hundredths / 100n}.${(hundredths % 100n).toString().padStart(2, "0")}`;
 }
 
 interface OpReturnDetails {
@@ -53,7 +62,7 @@ export function describePreviousScriptSig(
       ? defined(decoded.operations[1]).data
       : null;
   const standardP2pkh =
-    signature !== null && publicKey !== null && /^30[0-9a-f]{14,142}$/u.test(signature);
+    signature !== null && publicKey !== null && hasDerSignatureForm(hexToBytes(signature));
   const sighashByte = standardP2pkh ? Number.parseInt(signature.slice(-2), 16) : null;
   return {
     signature: standardP2pkh ? signature : null,
@@ -82,9 +91,11 @@ export function describeOpReturn(
     return null;
   }
   if (decoded.operations[0]?.opcode !== 0x6a) return null;
-  const payloadOperations = decoded.operations.slice(1);
-  if (payloadOperations.some(({ data }) => data === null)) return null;
-  const payloads = payloadOperations.map(({ data }) => data ?? "");
+  // OP_0 pushes an empty vector, as a push of no bytes does; no other opcode is payload.
+  const payloads = decoded.operations
+    .slice(1)
+    .flatMap(({ opcode, data }) => (opcode === 0 ? [""] : data === null ? [] : [data]));
+  if (payloads.length !== decoded.operations.length - 1) return null;
   return {
     payloadHex: payloads.join(""),
     payloadSize: payloads.reduce((total, payload) => total + payload.length / 2, 0),
