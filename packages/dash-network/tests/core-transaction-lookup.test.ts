@@ -12,6 +12,9 @@ function query(fixture: Fixture, value: string, limit = 3, fetcher: FetchLike = 
   return queryCoreTransaction(value, "mainnet", limit, undefined, fetcher);
 }
 
+const PAYEE = Fixture.payoutAddress;
+const OTHER_PAYEE = "Xy4Vx4N3stfrp5xP3wScRy6jk2DHkBo8ak";
+
 /** The fields of the recorded ProRegTx that the refusal tests change. */
 interface RecordedTransaction {
   hash: unknown;
@@ -291,6 +294,66 @@ describe("Core transaction lookup", () => {
     await expect(query(fixture, `txid:${Fixture.coinbase}`)).rejects.toMatchObject({
       code: "core.transaction.shape",
     });
+  });
+
+  // AUD-048-FUN003: DashScan names a payee as `address`, in the list `addresses` or in both.
+  it.each([
+    ["the one address", { address: PAYEE, addresses: undefined }, PAYEE, []],
+    ["a list of one", { address: undefined, addresses: [PAYEE] }, PAYEE, []],
+    ["both, agreeing", { address: PAYEE, addresses: [PAYEE] }, PAYEE, []],
+    ["a list that repeats it", { address: PAYEE, addresses: [PAYEE, PAYEE] }, PAYEE, []],
+    [
+      "a list of several",
+      { address: undefined, addresses: [PAYEE, OTHER_PAYEE] },
+      null,
+      [PAYEE, OTHER_PAYEE],
+    ],
+    [
+      "one of a list of several",
+      { address: OTHER_PAYEE, addresses: [PAYEE, OTHER_PAYEE] },
+      null,
+      [PAYEE, OTHER_PAYEE],
+    ],
+    ["none", { address: undefined, addresses: [] }, null, []],
+  ])("reads an output that names %s", async (_name, payee, address, sharedAddresses) => {
+    const fixture = new Fixture();
+    const coinbase = fixture.transactions.get(Fixture.coinbase) as unknown as RecordedTransaction;
+    Object.assign(coinbase.vOut![0]!, payee);
+    const snapshot = await query(fixture, `txid:${Fixture.coinbase}`);
+    expect(snapshot.transaction?.outputs[0]).toMatchObject({ address, sharedAddresses });
+  });
+
+  it.each([
+    ["an address outside its own list", { address: PAYEE, addresses: [OTHER_PAYEE] }],
+    ["an empty address in its list", { address: undefined, addresses: [""] }],
+    ["a list that is none", { address: undefined, addresses: PAYEE }],
+  ])("refuses an output with %s", async (_name, payee) => {
+    const fixture = new Fixture();
+    const coinbase = fixture.transactions.get(Fixture.coinbase) as unknown as RecordedTransaction;
+    Object.assign(coinbase.vOut![0]!, payee);
+    await expect(query(fixture, `txid:${Fixture.coinbase}`)).rejects.toMatchObject({
+      code: "core.transaction.shape",
+    });
+  });
+
+  it("counts a payout named only in an output's list, and none of an output shared by several", async () => {
+    const fixture = new Fixture();
+    const [listed, shared] = fixture.activityRows as unknown as RecordedTransaction[];
+    for (const row of [listed!, shared!])
+      for (const output of row.vOut!)
+        if (output.address === Fixture.payoutAddress)
+          Object.assign(output, {
+            address: undefined,
+            addresses: [Fixture.payoutAddress, ...(row === shared ? [OTHER_PAYEE] : [])],
+          });
+    const snapshot = await query(fixture, `protx:${Fixture.proTxHash}`);
+    expect(
+      snapshot.masternode?.activity.map((row) => [row.payoutReceivedDuffs, row.payoutNetDuffs]),
+    ).toEqual([
+      [70_994_324n, 70_994_324n],
+      [null, null],
+      [70_919_331n, 70_919_331n],
+    ]);
   });
 
   it("encodes a P2SH payout script as a P2SH address", async () => {

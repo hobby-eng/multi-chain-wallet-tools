@@ -115,6 +115,35 @@ export function dashScanFee(
   return inputs - outputs;
 }
 
+function transactionShape(): CoreTransactionError {
+  return new CoreTransactionError("core.transaction.shape");
+}
+
+function reportedAddress(value: unknown): string | null {
+  if (value === undefined || value === null || value === "") return null;
+  if (typeof value !== "string") throw transactionShape();
+  return value;
+}
+
+/**
+ * The addresses an output names, each once: DashScan writes a payee as `address`, as the list
+ * `addresses` or as both, and only a script shared by several names more than one. An `address`
+ * outside its own list is refused as "core.transaction.shape" (AUD-048-FUN003).
+ */
+export function dashScanOutputAddresses(output: Record<string, unknown>): string[] {
+  const address = reportedAddress(output.address);
+  if (output.addresses === undefined || output.addresses === null)
+    return address === null ? [] : [address];
+  if (!Array.isArray(output.addresses)) throw transactionShape();
+  const listed = output.addresses.map((value: unknown) => {
+    const read = reportedAddress(value);
+    if (read === null) throw transactionShape();
+    return read;
+  });
+  if (address !== null && !listed.includes(address)) throw transactionShape();
+  return [...new Set(listed)];
+}
+
 /** Admits a whole transaction before exposing any exact address flow. */
 export class CoreTransaction {
   readonly #view: CoreAddressTransaction;
@@ -124,13 +153,13 @@ export class CoreTransaction {
     const tx = CoreTransaction.#record(value);
     const inputs = dashScanRows(tx.vIn, tx.type, "inputs").map((value) => {
       const input = CoreTransaction.#record(value);
-      const inputAddress = CoreTransaction.#address(input.address);
+      const inputAddress = reportedAddress(input.address);
       return { matches: inputAddress === address, amount: dashScanAmount(input.amount) };
     });
     const outputs = dashScanRows(tx.vOut, tx.type, "outputs").map((value) => {
       const output = CoreTransaction.#record(value);
       return {
-        matches: CoreTransaction.#addresses(output).includes(address),
+        matches: dashScanOutputAddresses(output).includes(address),
         amount: dashScanAmount(output.value),
       };
     });
@@ -168,34 +197,6 @@ export class CoreTransaction {
     } catch {
       throw new CoreTransactionError("core.transaction.shape");
     }
-  }
-
-  static #rows(value: unknown): unknown[] {
-    if (!Array.isArray(value)) throw new CoreTransactionError("core.transaction.shape");
-    return value;
-  }
-
-  static #address(value: unknown): string | null {
-    if (value === undefined || value === null) return null;
-    if (typeof value !== "string") throw new CoreTransactionError("core.transaction.shape");
-    return value;
-  }
-
-  static #addresses(output: Record<string, unknown>): string[] {
-    const address = this.#address(output.address);
-    if (output.addresses === undefined || output.addresses === null) {
-      return address === null ? [] : [address];
-    }
-    const values = this.#rows(output.addresses);
-    const addresses: string[] = [];
-    for (const value of values) {
-      if (typeof value !== "string") throw new CoreTransactionError("core.transaction.shape");
-      addresses.push(value);
-    }
-    if (address !== null && !addresses.includes(address)) {
-      throw new CoreTransactionError("core.transaction.shape");
-    }
-    return addresses;
   }
 
   static #flow(items: readonly FlowItem[]): bigint {

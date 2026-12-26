@@ -8,6 +8,7 @@ import {
   CoreTransactionError,
   dashScanAmount,
   dashScanFee,
+  dashScanOutputAddresses,
   dashScanRows,
   dashScanTotal,
 } from "./core-transaction.js";
@@ -30,10 +31,14 @@ export interface CoreTransactionInputView {
   readonly amountDuffs: bigint | null;
 }
 
-/** One output: its address where it pays one, its script type and the transaction that spent it. */
+/**
+ * One output: its address where it pays one, its script type and the transaction that spent it. A
+ * script that several addresses share pays none of them alone: they are in `sharedAddresses`.
+ */
 export interface CoreTransactionOutputView {
   readonly index: number;
   readonly address: string | null;
+  readonly sharedAddresses: readonly string[];
   readonly scriptType: string | null;
   readonly valueDuffs: bigint;
   readonly spentByTxid: string | null;
@@ -141,12 +146,16 @@ function outputView(value: unknown, position: number, network: ViewerNetwork) {
   const output = record(value, shape);
   const valueDuffs = dashScanAmount(output.value);
   if (valueDuffs === null) throw new CoreTransactionError("core.transaction.amount");
+  const payees = dashScanOutputAddresses(output).flatMap(
+    (payee) => address(payee, network, shape) ?? [],
+  );
   const scriptType = output.scriptPubKeyType ?? null;
   if (scriptType !== null && (typeof scriptType !== "string" || !SCRIPT_TYPE.test(scriptType)))
     throw shape();
   return {
     index: integer(output.number, shape) ?? position,
-    address: address(output.address, network, shape),
+    address: payees.length === 1 ? (payees[0] ?? null) : null,
+    sharedAddresses: payees.length > 1 ? payees : [],
     scriptType,
     valueDuffs,
     spentByTxid: hash(output.spentTxId, shape),

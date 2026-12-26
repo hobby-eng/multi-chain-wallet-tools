@@ -6,6 +6,7 @@ import {
   coreTransactionTypeLabel,
   type CoreSpecialField,
   type CoreTransactionDetail,
+  type CoreTransactionOutputView,
 } from "@ckd/dash-network/core-transaction-detail.js";
 import type { CoreTransactionLookupSnapshot } from "@ckd/dash-network/core-transaction-lookup.js";
 import type {
@@ -73,12 +74,17 @@ function inputRows(transaction: CoreTransactionDetail): Rows {
   return withOmitted(rows, transaction.inputs.length, "inputs");
 }
 
+function outputPayee({ address, sharedAddresses, scriptType }: CoreTransactionOutputView): string {
+  if (sharedAddresses.length > 0) return `shared by ${sharedAddresses.join(", ")}`;
+  return address ?? scriptType ?? "No address";
+}
+
 function outputRows(transaction: CoreTransactionDetail): Rows {
   const rows: Rows = transaction.outputs
     .slice(0, MAX_LISTED_ROWS)
     .map((output) => [
       `Output ${output.index}`,
-      `${output.address ?? output.scriptType ?? "No address"} · ${formatDashDuffs(output.valueDuffs)} · ${output.spentByTxid === null ? "unspent or spend not reported" : `spent by ${output.spentByTxid}`}`,
+      `${outputPayee(output)} · ${formatDashDuffs(output.valueDuffs)} · ${output.spentByTxid === null ? "unspent or spend not reported" : `spent by ${output.spentByTxid}`}`,
     ]);
   return withOmitted(rows, transaction.outputs.length, "outputs");
 }
@@ -125,15 +131,20 @@ function masternodeCompleteness(masternode: MasternodeSnapshot): string {
 
 type DetailsCard = ReturnType<typeof createActivityRenderers>["detailsCard"];
 
-/** Why the net for the payout address is unknown: no payout address, or an input amount. */
-function netUnavailable(received: bigint | null): string {
+/** Why the net for `payoutAddress` is unknown: no such address, a shared output or an input amount. */
+function netUnavailable(received: bigint | null, payoutAddress: string | null): string {
+  if (payoutAddress === null) return "Not reported: the list names no payout address";
   return received === null
-    ? "Not reported: the list names no payout address"
+    ? "Unavailable: an output names the payout address beside others"
     : "Unavailable: an input amount is not reported";
 }
 
 /** One transaction of a masternode's addresses, with its net effect on the payout address. */
-function activityCard(detailsCard: DetailsCard, activity: MasternodeActivity): HTMLElement {
+function activityCard(
+  detailsCard: DetailsCard,
+  activity: MasternodeActivity,
+  payoutAddress: string | null,
+): HTMLElement {
   const net = activity.payoutNetDuffs;
   const sign = net === null || net === 0n ? 0 : net > 0n ? 1 : -1;
   const received = activity.payoutReceivedDuffs;
@@ -150,7 +161,7 @@ function activityCard(detailsCard: DetailsCard, activity: MasternodeActivity): H
       ["Received by payout address", received === null ? NOT_REPORTED : formatDashDuffs(received)],
       [
         "Net for payout address",
-        net === null ? netUnavailable(received) : formatDashDuffs(net, true),
+        net === null ? netUnavailable(received, payoutAddress) : formatDashDuffs(net, true),
       ],
     ],
     sign > 0 ? "positive" : sign < 0 ? "negative" : "",
@@ -223,8 +234,13 @@ function transactionCards(
       outputRows(transaction),
     ),
   );
-  if (masternode !== null && masternode.state !== null)
-    cards.push(...masternode.activity.map((activity) => activityCard(detailsCard, activity)));
+  const state = masternode?.state ?? null;
+  if (masternode !== null && state !== null)
+    cards.push(
+      ...masternode.activity.map((activity) =>
+        activityCard(detailsCard, activity, state.payoutAddress),
+      ),
+    );
   return cards;
 }
 

@@ -40,8 +40,9 @@ export interface MasternodeState {
 
 /**
  * One transaction of the masternode's addresses: what its outputs paid to the payout address, and
- * that less what its inputs spent from it. Both are null when the list names no payout address;
- * the net is null too when an input from the payout address has no reported amount.
+ * that less what its inputs spent from it. Both are null when the list names no payout address, or
+ * when an output names it beside other addresses, so that no amount is its own; the net is null too
+ * when an input from the payout address has no reported amount.
  */
 export interface MasternodeActivity {
   readonly txid: string;
@@ -153,7 +154,7 @@ function activityOf(
   if (txid === null) throw shape();
   const detail = readCoreTransactionDetail(row, txid, network);
   const received =
-    payout === null
+    payout === null || detail.outputs.some((o) => o.sharedAddresses.includes(payout))
       ? null
       : dashScanTotal(detail.outputs.filter((o) => o.address === payout).map((o) => o.valueDuffs));
   const spent =

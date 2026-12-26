@@ -85,6 +85,7 @@ function transactionRecords(transaction: CoreTransactionDetail): RecordFields[] 
       transactionHash: txid,
       metadata: metadata([
         ["address", output.address],
+        ["shared_addresses", output.sharedAddresses.length === 0 ? null : output.sharedAddresses],
         ["script_type", output.scriptType],
         ["spent_by_txid", output.spentByTxid],
       ]),
