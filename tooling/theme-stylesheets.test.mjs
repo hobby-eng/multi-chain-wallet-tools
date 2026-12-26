@@ -37,6 +37,7 @@ const COMPONENT_SHEETS = [
   `${STYLES}dash-community.css`,
   "apps/psbt-inspector/src/styles.css",
   "apps/activity-viewer/src/styles.css",
+  "apps/activity-viewer/src/results-styles.css",
   "apps/discovery-scanner/src/styles.css",
   "apps/discovery-scanner/src/shell.html",
 ];
