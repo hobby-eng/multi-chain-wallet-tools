@@ -222,7 +222,7 @@ function bip85Markup(profile, derivationHelp) {
           <div class="actions"><button id="open-bip85-wallet" class="secondary" type="button" aria-expanded="false" hidden data-doc="deriver-bip85-open-wallet">Show derived wallet</button></div>
           <section id="bip85-wallet-workspace" class="nested-wallet-workspace" hidden>
             <div class="supplemental-heading"><span class="step">↳</span><h3>Child wallet</h3></div>
-            <p class="warning-callout">These addresses belong to the child phrase above, not to your recovery phrase. Funds sent here are found only with the child phrase, or with the parent phrase and this BIP85 index.</p>
+            <p class="warning-callout">These addresses belong to the child phrase above, not to your recovery phrase. To find funds sent here, you need the child phrase, or the parent phrase with its own BIP39 passphrase, if it has one, and the same number of words and BIP85 index. Either way you also need the child wallet's passphrase, if you set one below, and the same coin, derivation type and account.</p>
             <div class="child-wallet-passphrase">
               <div class="field-heading-row"><label for="bip85-child-passphrase">Child-wallet BIP39 passphrase</label>${BIP85_CHILD_PASSPHRASE_HELP}<span class="optional">optional, <span class="nowrap">case-sensitive</span></span></div>
               <div class="secret-input-wrap"><input id="bip85-child-passphrase" type="password" autocomplete="off" placeholder="Leave blank unless this child wallet uses one"><button id="toggle-bip85-child-passphrase" class="secret-toggle" type="button" aria-pressed="false">Show</button></div>
