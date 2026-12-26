@@ -498,11 +498,14 @@ class ScannerView {
    */
   #scanSettings(): RecoveryScanSettings {
     const { networkInput, accountInput } = this.#source;
+    // A hidden Dash setting is never read, so that one left empty blocks no other coin's scan
+    // (AUD-047-UI009).
+    const dash = this.#scannedCoinIds().includes("dash");
     return {
       network: networkInput.value,
       account: accountInput.value,
       ...this.#customPath.read(this.#customPathSupport()),
-      ...this.#coverage.settings(this.#chosenCoinId() === "dash" || this.#candidateMode()),
+      ...this.#coverage.settings(dash),
     };
   }
 
@@ -535,14 +538,16 @@ class ScannerView {
     return this.#source.coinInput?.value ?? this.#profileCoinId ?? "dash";
   }
 
-  /** Shows the settings of the coin chosen for a seed scan: custom paths, components, labels. */
+  /** The ids of the coins a seed scan checks: the ones ticked across several, or the one chosen. */
+  #scannedCoinIds(): string[] {
+    return this.#candidateMode() ? this.#candidatePicker.selectedIds() : [this.#chosenCoinId()];
+  }
+
+  /** Shows the settings of the coins of a seed scan: custom paths, components, labels. */
   #setComponentSettings(): void {
     const { coinScanHelp, genericCoinScanNote, networkInput } = this.#source;
-    const coinId =
-      this.#candidateMode() && this.#candidatePicker.selectedIds().includes("dash")
-        ? "dash"
-        : this.#chosenCoinId();
-    const dash = coinId === "dash";
+    const scanned = this.#scannedCoinIds();
+    const dash = scanned.includes("dash");
     // The note of the one coin a seed scan checks; a scan across several coins and the public-key
     // scan have none. Dash's note points to the "?" of each of its components.
     coinScanHelp.hidden = this.#candidateMode() || this.#sourceMode === "public";
@@ -551,9 +556,10 @@ class ScannerView {
     for (const element of this.#coverage.fields.dashCoverage) element.hidden = !dash;
     this.#customPath.present(this.#customPathSupport(), networkInput.value);
     // A coin with a standard scan form (every coin but Dash) states its own labels and notes.
-    const standardScan = dash ? undefined : this.#coinAdapters.get(coinId)?.standardScan;
-    if (standardScan !== undefined) {
-      this.#presentStandardScan(standardScan);
+    if (!dash) {
+      const standardScan = this.#coinAdapters.get(scanned[0] ?? "")?.standardScan;
+      if (standardScan === undefined) this.#coverage.hideComponents();
+      else this.#presentStandardScan(standardScan);
       return;
     }
     this.#source.receiveLabel.textContent = "Core receive minimum";
@@ -584,12 +590,7 @@ class ScannerView {
 
   /** Shows a provider key's field while its coin is chosen for a seed scan, and hides it else. */
   #showProviderKeyFields(): void {
-    const chosen =
-      this.#sourceMode !== "seed"
-        ? []
-        : this.#candidateMode()
-          ? this.#candidatePicker.selectedIds()
-          : [this.#source.coinInput?.value ?? this.#profileCoinId ?? ""];
+    const chosen = this.#sourceMode === "seed" ? this.#scannedCoinIds() : [];
     for (const [coinId, { block }] of this.#providerKeyFields)
       block.hidden = !chosen.includes(coinId);
   }
