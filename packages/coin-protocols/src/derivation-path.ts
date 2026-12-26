@@ -21,10 +21,10 @@ export interface PathRange extends PathBranch {
   readonly count: number;
 }
 
-/** Path previews can span many worker batches, but may not cross the index domain. */
+/** Path previews can span many worker batches, up to every index of the domain, 0 to `max`. */
 export function assertPathRange(start: number, count: number, max = MAX_BIP32_INDEX): void {
   assertIndex(start, "Start index", max);
-  assertAddressCount(count, "Number of results");
+  assertAddressCount(count, "Number of results", 1, max + 1);
   if (count - 1 > max - start) throw new Error(`The requested path range exceeds index ${max}.`);
 }
 

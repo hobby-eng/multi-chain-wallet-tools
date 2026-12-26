@@ -103,6 +103,34 @@ function previewAtHighest(adapter: CoinAdapter, max: number): string {
 }
 
 describe("protocol path policy", () => {
+  // Arithmetic only: nothing is derived for these counts (AUD-045-UI008).
+  it("previews every range that the form admits, up to all of a uint32's indexes", () => {
+    for (const { adapter, max } of [
+      { adapter: resolveCoinProtocol(registry, "dash-shielded")!, max: MAX_DASH_DIVERSIFIER },
+      { adapter: resolveCoinProtocol(registry, "dash-core")!, max: MAX_BIP32_INDEX },
+    ]) {
+      const preview = (start: number, count: number) =>
+        adapter.pathPreview(
+          DerivationInput.fromFields(adapter, {
+            ...fieldsAt7(adapter),
+            start: String(start),
+            count: String(count),
+          }),
+        );
+      for (const count of [2 ** 31 - 1, 2 ** 31, 2 ** 31 + 1, 2 ** 32 - 1, 2 ** 32]) {
+        if (count <= max + 1) expect(preview(0, count)).toMatch(new RegExp(`0…${count - 1}$`, "u"));
+        else expect(() => preview(0, count)).toThrow();
+        // The same count from index 1 ends one index later.
+        if (count <= max) expect(preview(1, count)).toMatch(new RegExp(`1…${count}$`, "u"));
+        else expect(() => preview(1, count)).toThrow();
+      }
+      expect(preview(max, 1)).toMatch(new RegExp(`${max}$`, "u"));
+      expect(() =>
+        adapter.pathPreview({ ...adapter.defaults, network: "mainnet", start: 0, count: max + 2 }),
+      ).toThrow(`Number of results must be an integer from 1 to ${max + 1}.`);
+    }
+  });
+
   it.each(PATHS)(
     "%s shares its preview and actual boundary derivation path",
     async (id, branchPath, hardenedBranch) => {

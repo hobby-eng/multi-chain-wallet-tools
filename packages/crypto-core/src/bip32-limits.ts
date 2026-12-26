@@ -32,10 +32,18 @@ export function assertIndex(value: number, name: string, max = MAX_BIP32_INDEX):
   return value;
 }
 
-/** Refuses an address count that is not a whole number from `minimum` to BIP32_BRANCH_SIZE. */
-export function assertAddressCount(value: number, label: string, minimum = 1): number {
-  if (!Number.isSafeInteger(value) || value < minimum || value > BIP32_BRANCH_SIZE) {
-    throw new Error(`${label} must be an integer from ${minimum} to ${BIP32_BRANCH_SIZE}.`);
+/**
+ * Refuses an address count that is not a whole number from `minimum` to `maximum`: one BIP32 branch,
+ * unless the caller's index domain has another size.
+ */
+export function assertAddressCount(
+  value: number,
+  label: string,
+  minimum = 1,
+  maximum = BIP32_BRANCH_SIZE,
+): number {
+  if (!Number.isSafeInteger(value) || value < minimum || value > maximum) {
+    throw new Error(`${label} must be an integer from ${minimum} to ${maximum}.`);
   }
   return value;
 }
