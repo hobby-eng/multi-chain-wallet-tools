@@ -269,6 +269,8 @@ async function mnemocodeShares(context, profile, run) {
   const marked = shares[1].split(" ");
   marked[7] = "?";
   await tab("restore");
+  // Restore waits for this answer (AUD-045-FUN001).
+  await page.locator("#mnemocode-restore-mode").selectOption("direct");
   await page.locator("#mnemocode-restore-shares").fill(`${shares[0]}\n${marked.join(" ")}`);
   await page.locator("#mnemocode-restore").click();
   await waitText(page, "#mnemocode-restore-status", /The phrase is restored\./u);

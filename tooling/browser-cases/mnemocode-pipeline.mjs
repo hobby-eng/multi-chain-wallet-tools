@@ -81,6 +81,23 @@ async function restored(page, waitText, shares) {
   return shownField(page.locator("#mnemocode-restore-result textarea").last());
 }
 
+/** The restored shares again, with the Seedshift answer withdrawn, then denied (AUD-045-FUN001). */
+async function unansweredSeedshift(page, waitText) {
+  const phrases = page.locator("#mnemocode-restore-result textarea");
+  await page.locator("#mnemocode-restore-mode").selectOption("");
+  assert.equal(await phrases.count(), 0);
+  await page.locator("#mnemocode-restore").click();
+  await waitText(page, "#mnemocode-restore-status", /^Choose above whether Seedshift was used/u);
+  assert.equal(await phrases.count(), 0);
+  await page.locator("#mnemocode-restore-mode").selectOption("direct");
+  await waitText(page, "#mnemocode-restore-status", /The phrase is restored\./u);
+  assert.notEqual(await shownField(phrases.last()), BrowserFixtures.mnemonic);
+  assert.match(
+    (await page.locator("#mnemocode-restore-result").textContent()) ?? "",
+    /which the shares cannot confirm/u,
+  );
+}
+
 /** Encode's pipeline once per form, each with the sheet for heirs, read back to the phrase. */
 export class MnemoCodePipelineCase {
   /** Codes split 2 of 3: each share and the sheet saved apart, two shares restore the phrase. */
@@ -135,8 +152,10 @@ export class MnemoCodePipelineCase {
     const sheet = await MnemoCodePipeline.savedFile(page, "Save instructions for heirs");
     checkSheet(run, sheet.bytes, [/Restore/u, /MnemoCode Seedshift/u]);
     assert.equal(await restored(page, waitText, shares), BrowserFixtures.mnemonic);
+    await unansweredSeedshift(page, waitText);
     assert.deepEqual(run.requests, []);
     run.checks.push(
+      "Restore with the Seedshift question open again: the phrase goes, Restore phrase asks for the answer and restores nothing; No Seedshift gives the decoy, with a line that the shares cannot confirm it.",
       "Encode's pipeline, Unicode codes split 2 of 3 with the sheet for heirs: the summary and the sheet's line follow stage 3, each share and the sheet are saved apart; a share typed into Decode goes to Restore by itself, whose live line counts 1 then 2 of the 2 shares needed, and the second share restores the phrase without a press.",
     );
   }

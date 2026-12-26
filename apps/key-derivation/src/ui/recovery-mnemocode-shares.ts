@@ -115,6 +115,14 @@ function splitBackup(
 
 const MARKS = MNEMOCODE_MARKS;
 
+/** Said when Restore phrase is pressed before the Seedshift question is answered. */
+const SEEDSHIFT_UNANSWERED =
+  "Choose above whether Seedshift was used before the split. The shares do not say it, and a wrong answer gives another valid phrase.";
+
+/** Said of a phrase restored on the answer that no Seedshift was used, with no wallet compared. */
+const SEEDSHIFT_DENIED =
+  "Restored as shares made without Seedshift, which the shares cannot confirm. Compare the original fingerprint with your wallet's.";
+
 function chosenRadio(name: string): string | undefined {
   return document.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)?.value;
 }
@@ -131,6 +139,7 @@ function chosenRadio(name: string): string | undefined {
 class MnemoCodeRestoreTab {
   readonly #context: RecoveryFeatureContext;
   readonly #input = required<HTMLTextAreaElement>("#mnemocode-restore-shares");
+  readonly #question = required<HTMLSelectElement>("#mnemocode-restore-mode");
   readonly #dates = new DatesField("restore");
   readonly #lastWord = new LastWordField("restore");
   readonly #status = required<HTMLElement>("#mnemocode-restore-status");
@@ -154,7 +163,7 @@ class MnemoCodeRestoreTab {
     this.#job,
     this.#dates,
     "restore",
-    () => this.#mode(),
+    () => this.#shownMode(),
     (releases) => this.#clearResult(releases),
   );
 
@@ -184,11 +193,13 @@ class MnemoCodeRestoreTab {
     // Complete shares of one set start the restore by themselves once enough are there.
     const live = new RestoreLiveLine({
       input: this.#input,
-      mode: required<HTMLSelectElement>("#mnemocode-restore-mode"),
+      mode: this.#question,
       left: [this.#dates.input],
       answered: () => {
+        const mode = this.#mode();
+        if (mode === undefined) return false;
         const dates = this.#dates.input.value.trim();
-        const masking = Masking.of(this.#mode());
+        const masking = Masking.of(mode);
         // The Original Seedshift's last word, and dates to search, are the person's to press for.
         if (masking.namesLastWord) return false;
         return !masking.masked || (dates !== "" && !MARKS.test(dates));
@@ -203,18 +214,30 @@ class MnemoCodeRestoreTab {
     this.#changed();
   }
 
-  #mode(): MaskingMode {
-    const mode = required<HTMLSelectElement>("#mnemocode-restore-mode").value;
-    return isMaskingMode(mode) ? mode : "direct";
+  /**
+   * The Seedshift question's answer; none while it is open. Shares do not say whether Seedshift was
+   * used, and a wrong answer gives another valid phrase, so no restore starts without an answer
+   * (AUD-045-FUN001).
+   */
+  #mode(): MaskingMode | undefined {
+    const mode = this.#question.value;
+    return isMaskingMode(mode) ? mode : undefined;
+  }
+
+  /** The mode whose fields show: an open question shows neither dates nor the last word. */
+  #shownMode(): MaskingMode {
+    return this.#mode() ?? "direct";
   }
 
   /** A search of forgotten date digits needs the wallet to tell which phrase is yours. */
   #walletNeeded(): boolean {
-    return Masking.of(this.#mode()).dateSearchNeedsWallet && MARKS.test(this.#dates.input.value);
+    return (
+      Masking.of(this.#shownMode()).dateSearchNeedsWallet && MARKS.test(this.#dates.input.value)
+    );
   }
 
   #changed(): void {
-    this.#lastWord.showFor(this.#mode());
+    this.#lastWord.showFor(this.#shownMode());
     if (!this.#actions.changed()) return;
     this.#evidence.optional = !this.#walletNeeded();
     // A phrase shown for other inputs would be mistaken for theirs.
@@ -236,13 +259,19 @@ class MnemoCodeRestoreTab {
   }
 
   #start(): void {
+    const mode = this.#mode();
+    if (mode === undefined) {
+      this.#status.classList.add("warning");
+      this.#status.textContent = SEEDSHIFT_UNANSWERED;
+      this.#question.focus();
+      return;
+    }
     this.#actions.start(this.#context, this.#inputs, this.#status, (current) =>
-      this.#restore(current),
+      this.#restore(mode, current),
     );
   }
 
-  async #restore(current: () => boolean): Promise<void> {
-    const mode = this.#mode();
+  async #restore(mode: MaskingMode, current: () => boolean): Promise<void> {
     // Without a wallet that must be given, no choice means every phrase that fits.
     const wallet =
       this.#evidence.choice === undefined && !this.#walletNeeded()
@@ -312,6 +341,7 @@ class MnemoCodeRestoreTab {
             "warning-callout",
           ),
         );
+      else if (wallet === undefined) this.#result.append(paragraph(SEEDSHIFT_DENIED, "field-note"));
       // Each fingerprint stands directly under its own phrase, as MnemoCode's command line shows
       // them, so that the decoy's is never taken for the wallet's: the masked phrase is the
       // phrase masked again with the dates that restored it.

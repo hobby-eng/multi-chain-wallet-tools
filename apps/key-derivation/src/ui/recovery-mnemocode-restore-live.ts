@@ -20,7 +20,7 @@ const PAUSE_MS = 400;
 export interface RestoreStart {
   /** The shares' field. */
   readonly input: HTMLTextAreaElement;
-  /** The Seedshift question, answered once it holds a mode. */
+  /** The Seedshift question; `answered` says whether it holds a mode. */
   readonly mode: HTMLSelectElement;
   /** The fields read when the person leaves them: the dates. */
   readonly left: readonly HTMLElement[];
@@ -83,7 +83,7 @@ export class RestoreLiveLine {
     }
     this.#say(shareCountLine(facts));
     if (!sharesComplete(facts) || this.#started === this.#edits) return;
-    if (this.#tab.mode.value === "" || !this.#tab.answered() || !this.#tab.free()) return;
+    if (!this.#tab.answered() || !this.#tab.free()) return;
     this.#started = this.#edits;
     this.#tab.start();
   }

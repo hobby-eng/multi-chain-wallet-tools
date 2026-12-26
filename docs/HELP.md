@@ -1239,7 +1239,7 @@ Restore combines Shamir shares from Split or another SSKR tool into the seed phr
 
 ###### Was Seedshift used before it was split?
 
-**No** for standard shares; **MnemoCode Seedshift** asks for its dates, **Original Seedshift** for its dates and the word to remember. Shares store neither, and with a wrong answer they still combine, into another valid phrase.
+**No Seedshift** for standard shares; **MnemoCode Seedshift** asks for its dates, **Original Seedshift** for its dates and the word to remember. Shares store neither, and with a wrong answer they still combine, into another valid phrase, so **Restore phrase** waits until you choose. Compare the restored phrase's original fingerprint with your wallet's.
 
 <a id="deriver-mnemocode-restore-shares"></a>
 
