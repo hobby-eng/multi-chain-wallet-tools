@@ -7,11 +7,12 @@ import { formatAtomic, formatCount, stat } from "./external-result-cards.js";
 
 /**
  * The proof line of `loaded` lookups: the heights the account reads named; without any, confirmed
- * history where it was read, else the provider's current state, which claims no history.
+ * history where it was read, counted where it was for some of them only, and none claimed where
+ * every read failed; else the provider's current state, which claims no history.
  */
 export function lookupProof(
   adapter: Pick<ExternalActivityAdapter, "readsHistory">,
-  loaded: readonly Pick<AddressResult, "blockHeight">[],
+  loaded: readonly Pick<AddressResult, "blockHeight" | "history">[],
 ): string {
   const heights = [
     ...new Set(
@@ -19,9 +20,12 @@ export function lookupProof(
     ),
   ];
   if (heights.length > 0) return `Account query heights ${heights.join(", ")}`;
-  return adapter.readsHistory
+  if (!adapter.readsHistory) return "Current provider state; the provider reports no height";
+  const read = loaded.filter(({ history }) => ["complete", "partial"].includes(history.status));
+  if (read.length === 0) return "No confirmed history was read";
+  return read.length === loaded.length
     ? "Confirmed history"
-    : "Current provider state; the provider reports no height";
+    : `Confirmed history of ${groupedCount(read.length)} of ${groupedCount(loaded.length)} lookups`;
 }
 
 /**

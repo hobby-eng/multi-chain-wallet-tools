@@ -500,6 +500,42 @@ it.each([
   },
 );
 
+// AUD-048-UI003: a batch that finished without any answer read no history.
+it("names in the proof line how many lookups' confirmed history was read", async () => {
+  const history = (address: string, received: string) => {
+    if (address === FAILING) throw new Error("HTTP 404");
+    return {
+      ...emptyHistory("BTC", "satoshis", 8),
+      status: "complete",
+      source: "Esplora",
+      totalReceivedAtomic: received,
+      totalSentAtomic: "0",
+      transactionCount: received === "0" ? 0 : 1,
+    };
+  };
+  const FAILING = "1BgGZ9tcN4rm9KBzDn7KprQz87SZ26SAMH";
+  const ANSWERED = "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4";
+  for (const [lines, received, proof] of [
+    [[FAILING], "0", "No confirmed history was read"],
+    [[FAILING, ANSWERED], "1000", "Confirmed history of 1 of 2 lookups"],
+    [[ANSWERED], "0", "Confirmed history"],
+    [[ANSWERED], "1000", "Confirmed history"],
+  ] as const) {
+    const { element } = fixture(true);
+    await settle();
+    network.addressHistory.mockImplementation(async (_network, address: string) =>
+      history(address, received),
+    );
+    network.utxoAddresses.mockImplementation(async (_network, [address]: string[]) => [
+      { address, balance: received, transactionCount: 0 },
+    ]);
+    element("viewer-batch-input").value = lines.join("\n");
+    element("viewer-form").dispatchEvent(new Event("submit", { cancelable: true }));
+    await settle();
+    expect(element("diagnostic-proof").textContent).toBe(proof);
+  }
+});
+
 it("claims no history for a balance read without a height (Tron)", async () => {
   network.accountStates.mockImplementation(async (coin: string, _network, addresses: string[]) => ({
     coin,
