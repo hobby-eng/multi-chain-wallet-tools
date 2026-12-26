@@ -1,3 +1,4 @@
+/* long: one cascade for the page's panels, whose order decides the shared and narrow-width rules */
 .network-state-isolated {
   display: inline-flex;
   align-items: center;
