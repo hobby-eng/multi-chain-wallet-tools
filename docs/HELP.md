@@ -2969,7 +2969,7 @@ A hashlock makes the policy a contract between parties, such as a swap, not ordi
 
 #### Key order (Inspector)
 
-The order of the public keys is part of the script, so another order gives another address. **BIP67 sorted · `sortedmulti()`** ([BIP67](#bip67-sorted-multisig-keys)), the default, sorts the keys by their bytes, so every cosigner gets the same address however the keys were listed. **Supplied order · `multi()`** keeps the order entered; choose it only to match an existing wallet built in that exact order. For Taproot the keys are x-only and the option reads **Supplied x-only order · `multi_a()`**; MuSig2 always sorts. The [multisig wallet](#multisig-wallet-from-public-keys) offers the same choice.
+The order of the public keys is part of the script, so another order gives another address. **BIP67 sorted order** ([BIP67](#bip67-sorted-multisig-keys)), the default, sorts the keys by their bytes, so every cosigner gets the same address however the keys were listed. **Supplied order** keeps the order entered; choose it only to match an existing wallet built in that exact order. For Taproot the keys are x-only, and the options read **Lexicographic x-only order** and **Supplied x-only order**; MuSig2 always sorts. Which fragment holds the keys, such as `sortedmulti()`, `multi_a()` or a decaying policy's `thresh()`, depends on the preset, and **Requirement** names it. The [multisig wallet](#multisig-wallet-from-public-keys) offers the same choice.
 
 <a id="inspector-required-signatures"></a>
 

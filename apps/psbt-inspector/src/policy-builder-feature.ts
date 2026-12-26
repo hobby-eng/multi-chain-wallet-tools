@@ -267,6 +267,7 @@ export function installPolicyBuilderFeature(): void {
     policyMode.disabled = musig2;
     lockKind.disabled = musig2;
     builderKeyOrder.disabled = musig2;
+    // The order alone: which fragment holds the keys depends on the preset, and the result names it.
     const sortedOption = builderKeyOrder.querySelector<HTMLOptionElement>('option[value="bip67"]');
     const suppliedOption = builderKeyOrder.querySelector<HTMLOptionElement>(
       'option[value="supplied"]',
@@ -274,15 +275,13 @@ export function installPolicyBuilderFeature(): void {
     if (sortedOption !== null)
       sortedOption.textContent =
         builderWrapper.value === "p2tr"
-          ? "Lexicographic x-only order · multi_a()"
+          ? "Lexicographic x-only order"
           : builderWrapper.value === "p2tr-musig2"
             ? "BIP327 KeySort · required"
-            : "BIP67 sorted · sortedmulti()";
+            : "BIP67 sorted order";
     if (suppliedOption !== null)
       suppliedOption.textContent =
-        builderWrapper.value === "p2tr"
-          ? "Supplied x-only order · multi_a()"
-          : "Supplied order · multi()";
+        builderWrapper.value === "p2tr" ? "Supplied x-only order" : "Supplied order";
     if (musig2) builderKeyOrder.value = "bip67";
     presetPolicyFields.forEach((field) => {
       field.hidden = custom;
