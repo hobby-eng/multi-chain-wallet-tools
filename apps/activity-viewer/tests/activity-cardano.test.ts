@@ -4,9 +4,18 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { assetLine, cip67Label, createCardanoActivityAdapter } from "../src/activity-cardano.js";
 import { CARDANO_LOOKUP_FORM } from "../src/cardano-lookup-form.js";
 import { createPublicActivityExport, publicActivityRows } from "../src/export-public.js";
-import type { AddressResult } from "../src/external-activity.js";
+import { unreadResult, type AddressResult } from "../src/external-activity.js";
 import { formatAtomic, resultCard, transactionCard } from "../src/external-result-cards.js";
-import { countedOnce, loadedBalance, summaryStats } from "../src/external-result-summary.js";
+import {
+  countedOnce,
+  countedWhereRead,
+  distinctHistories,
+  loadedBalance,
+  resultHelpText,
+  summaryStats,
+} from "../src/external-result-summary.js";
+import { document as textDocument, type Node } from "./minimal-document.js";
+import { emptyRecoveryHistory } from "@ckd/network-boundary/recovery-history.js";
 import {
   ADDRESS as FIXTURE_ADDRESS,
   changed,
@@ -220,8 +229,7 @@ describe("Cardano activity adapter", () => {
       results: [result],
     });
     expect(JSON.stringify(rows)).not.toContain(KEY);
-    expect(rows[0]?.at(-4)).toBe("assets");
-    expect(rows[1]?.at(-4)).toBe(1);
+    expect(rows[1]?.[rows[0]?.indexOf("assets") ?? -1]).toBe(1);
   });
 
   it("shows the reader's waits during a lookup through its onWait, and stops listening after it", async () => {
@@ -339,6 +347,66 @@ describe("Cardano activity adapter", () => {
       "Transactions shown",
       "None: the provider lists 2 where it counts 3",
     ]);
+  });
+
+  // AUD-048-FUN004: a stake address counts its addresses only where its own lookup read a balance.
+  describe("in a batch of addresses and their stake address", () => {
+    const failed = (address: string) =>
+      unreadResult("cardano", address, emptyRecoveryHistory("ADA", "lovelace", 6));
+    /** What the page's balance card and the exports' rows make of `loaded`, in either order. */
+    const totals = (loaded: readonly AddressResult[]) =>
+      [loaded, [...loaded].reverse()].map((results) => {
+        const shown = countedWhereRead(results);
+        const { balance } = loadedBalance(countedOnce(shown));
+        const [header = [], ...table] = publicActivityRows(exportState(shown));
+        const cell = (row: (typeof table)[number], name: string) => row[header.indexOf(name)];
+        const named = new Set(table.map((row) => cell(row, "address")));
+        const own = table.filter((row) => !named.has(cell(row, "included_in")));
+        const read = own
+          .map((row) => cell(row, "balance_atomic"))
+          .filter((value) => value !== null && value !== undefined);
+        const sum = read.reduce<bigint>((total, value) => total + BigInt(value), 0n);
+        const exported = read.length === 0 ? null : sum;
+        expect(exported).toBe(balance);
+        const [card] = summaryStats(
+          textDocument,
+          { ...createCardanoActivityAdapter(reader()) },
+          shown,
+          countedOnce(shown),
+          balance,
+        );
+        return (card as unknown as Node).children.slice(1).map(({ textContent }) => textContent);
+      });
+    const both = (card: string[]) => [card, card];
+
+    it("counts an address where its stake address's lookup failed, as a partial balance", async () => {
+      const lookup = createCardanoActivityAdapter(reader()).providerKey!.open(KEY);
+      const address = await lookup.query(ADDRESS, "mainnet", signal);
+      const stake = await lookup.query(STAKE, "mainnet", signal);
+      const second = { ...address, address: ENTERPRISE };
+      expect(totals([address, stake])).toEqual(both(["Current balance", "1,004.500083 ADA"]));
+      expect(totals([address, second, stake])).toEqual(
+        both(["Current balance", "1,004.500083 ADA"]),
+      );
+      expect(totals([address, failed(STAKE)])).toEqual(both(["Partial balance", "1.5 ADA"]));
+      expect(totals([address, second, failed(STAKE)])).toEqual(both(["Partial balance", "3 ADA"]));
+      expect(totals([failed(ADDRESS), stake])).toEqual(
+        both(["Partial balance", "1,004.500083 ADA"]),
+      );
+      expect(totals([failed(ADDRESS), failed(STAKE)])).toEqual(
+        both(["Current balance", "Unavailable"]),
+      );
+      // The notes then name the failed lookup, and claim no address was counted in it.
+      const shown = countedWhereRead([address, failed(STAKE)]);
+      const counted = countedOnce(shown);
+      const help = resultHelpText(shown, loadedBalance(counted), shown.length - counted.length);
+      expect(help).toContain(`The balance leaves out ${STAKE}`);
+      expect(help).not.toContain("also counted in a stake address");
+      expect(distinctHistories(counted)?.map((result) => result.history.status)).toEqual([
+        "complete",
+        "unavailable",
+      ]);
+    });
   });
 
   it("names in every export the stake address that counts an address, so rows add up as on screen", async () => {

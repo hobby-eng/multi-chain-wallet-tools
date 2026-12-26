@@ -23,6 +23,7 @@ import {
   atCommonScale,
   completenessText,
   countedOnce,
+  countedWhereRead,
   loadedNoun,
   loadedBalance,
   lookupProof,
@@ -106,6 +107,7 @@ export interface AddressResult {
   /**
    * The value whose lookup already counts this one's balance and totals, where one does (the stake
    * address that a Cardano address names): when both are loaded, the summary counts them once.
+   * Absent where that lookup was loaded and read no balance (countedWhereRead).
    */
   includedIn?: string;
   /** The coin's own rows of the card, after the shared ones: Cardano's stake key and assets. */
@@ -610,14 +612,16 @@ class ExternalLookup {
     this.#host.setExternalRunning(true);
     this.#announce(selected, values.length);
     try {
-      const loaded = await loadAddresses(selected, reader, values, {
-        network,
-        signal: operation.controller.signal,
-        options,
-        batch: mode === "batch",
-        // A single lookup reads one value.
-        concurrency: mode === "batch" ? parseViewerConcurrency(concurrencyText) : 1,
-      });
+      const loaded = countedWhereRead(
+        await loadAddresses(selected, reader, values, {
+          network,
+          signal: operation.controller.signal,
+          options,
+          batch: mode === "batch",
+          // A single lookup reads one value.
+          concurrency: mode === "batch" ? parseViewerConcurrency(concurrencyText) : 1,
+        }),
+      );
       renderResults(this.#document, this.#elements, this.#host.lookupDiagnostics, selected, loaded);
       this.#export.replace({
         coin: selected.id,

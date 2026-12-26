@@ -123,6 +123,21 @@ function knownTotal<Value extends string | number>(
 }
 
 /**
+ * `loaded` with `includedIn` only where that lookup can count the result: a stake address whose
+ * lookup failed counts nothing, so an address naming it stands on its own, on the page and in the
+ * exports (AUD-048-FUN004).
+ */
+export function countedWhereRead(loaded: readonly AddressResult[]): AddressResult[] {
+  const unread = new Set(
+    loaded.filter(({ balanceAtomic }) => balanceAtomic === null).map(({ address }) => address),
+  );
+  return loaded.map((result) => {
+    const { includedIn, ...own } = result;
+    return includedIn !== undefined && unread.has(includedIn) ? own : result;
+  });
+}
+
+/**
  * The lookups of `loaded` that the summary sums: all but those that another loaded lookup already
  * counts (includedIn), such as a Cardano address beside its stake address.
  */

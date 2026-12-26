@@ -2755,7 +2755,7 @@ A `0x` address; a mixed-case one must pass its [EIP-55](#eip-55-checksummed-ethe
 
 #### Cardano address or stake address (Viewer)
 
-A mainnet base or enterprise address (`addr1…`) or stake address (`stake1…`). Testnet, Byron (`Ae2…`, `DdzFF…`) and pointer addresses are refused, and so is a public key, which names no address. The lookup needs your [Demeter API key](#demeter-api-key-viewer) and reads the balance, native assets, lifetime totals and the newest transactions up to the [history limit](#newest-history-entries-to-load). See [Cardano](#cardano).
+A mainnet base or enterprise address (`addr1…`) or stake address (`stake1…`). Testnet, Byron (`Ae2…`, `DdzFF…`) and pointer addresses are refused, and so is a public key, which names no address. The lookup needs your [Demeter API key](#demeter-api-key-viewer) and reads the balance, native assets, lifetime totals and the newest transactions up to the [history limit](#newest-history-entries-to-load). Where the provider lists another number of transactions than it counts, the newest may be missing, so the result keeps the totals but shows no transaction and no date, and says so. A batch counts an address within its stake address only when the stake address's own lookup succeeded. See [Cardano](#cardano).
 
 <a id="viewer-input-account-coins"></a>
 
