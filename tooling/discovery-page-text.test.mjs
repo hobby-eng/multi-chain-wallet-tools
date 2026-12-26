@@ -167,6 +167,39 @@ describe("the Scanner's watch-only pages take no phrase, in their footer too (R6
   });
 });
 
+describe("the Scanner's introduction names the input its build takes (AUD-047-DOC004)", () => {
+  const introduction = (page) => {
+    const flat = (text) => text.replace(/\s+/gu, " ").trim();
+    return {
+      step: /<strong>Enter locally<\/strong><small>([^<]*)<\/small>/u.exec(page)[1],
+      help: flat(/data-help="scanner-overview">[\s\S]*?<p>([\s\S]*?)<\/p>/u.exec(page)[1]),
+    };
+  };
+  const PROFILES = [
+    ["--profile", "multi-chain"],
+    ["--profile", "multi-chain", "--coins", "bitcoin"],
+    ["--profile", "dash-community"],
+  ];
+
+  it.each(PROFILES.map((args) => [args.slice(1).join(" "), args]))(
+    "in the builds of %s",
+    (_, args) => {
+      const both = introduction(vaultPage(...args));
+      expect(both.step).toBe("BIP39 phrases or a public key");
+      expect(both.help).toContain("from a BIP39 phrase, a batch of phrases or public keys, and");
+      const seeds = introduction(vaultPage(...args, "--features", "seed-discovery"));
+      expect(seeds.step).toBe("BIP39 phrases");
+      expect(seeds.help).toContain("from a BIP39 phrase or a batch of phrases, and");
+      expect(seeds.help).not.toContain("public key");
+      const keys = introduction(vaultPage(...args, "--features", "watch-only-discovery"));
+      expect(keys.step).toBe("Public keys only");
+      expect(keys.help).toContain("Derives a wallet's addresses from public keys, and");
+      expect(keys.help).toContain("The keys stay in a part of the page that cannot reach");
+      expect(keys.help).not.toMatch(/phrase/u);
+    },
+  );
+});
+
 describe("the Scanner's workflow and footer follow the build's coins (R67 L-4)", () => {
   it("names no Platform, Orchard or Evo SDK in a seed build without Dash", () => {
     const page = vaultPage("--profile", "multi-chain", "--coins", "bitcoin,ethereum");

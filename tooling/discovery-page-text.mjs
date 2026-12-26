@@ -1,5 +1,5 @@
 // The Scanner's vault text that follows the coins and the input of its build. The template words
-// it for a seed build with Dash; applyDiscoveryFeatureTemplate (discovery-composition.mjs) rewrites
+// it for a build with Dash that takes phrases and public keys; applyDiscoveryFeatureTemplate (discovery-composition.mjs) rewrites
 // it here for a build without Dash or without seeds.
 
 /** The template's text `text` as a pattern that matches it wherever Prettier breaks its lines. */
@@ -49,6 +49,15 @@ function footerPrivacy(options) {
   return undefined;
 }
 
+/** What a build without public keys takes, in its help and its first workflow step. */
+const SEED_ONLY_TEXT = [
+  [
+    flowing("from a BIP39 phrase, a batch of phrases or public keys,"),
+    "from a BIP39 phrase or a batch of phrases,",
+  ],
+  ["<small>BIP39 phrases or a public key</small>", "<small>BIP39 phrases</small>"],
+];
+
 /** The watch-only page's words and state in place of the seed page's, as the template has them. */
 const WATCH_ONLY_TEXT = [
   [
@@ -73,15 +82,22 @@ const WATCH_ONLY_TEXT = [
     /For the broadest search across supported(?: Dash)? wallet schemes, use your seed phrase and original BIP39 passphrase, if any\.(?: Trying different formats for one xpub does not search the separate Legacy, SegWit and Taproot accounts\.)?/u,
     "This watch-only build cannot search separate hardened accounts that are not reachable from the entered public key.",
   ],
+  [flowing("from a BIP39 phrase, a batch of phrases or public keys,"), "from public keys,"],
+  [
+    flowing("The phrase stays in a part of the page that cannot reach the network,"),
+    "The keys stay in a part of the page that cannot reach the network,",
+  ],
   [/Secret Vault/gu, "Public Input Boundary"],
 ];
 
 /**
- * The Dash text of a build without Dash (R66 L-4, R67 L-4) and the footer's privacy sentences of the
- * build's coins and input (R67 L-2, L-4).
+ * The Dash text of a build without Dash (R66 L-4, R67 L-4), what a build without public keys takes
+ * (AUD-047-DOC004) and the footer's privacy sentences of the build's coins and input (R67 L-2, L-4).
  */
 export function applyDiscoveryBuildText(template, options) {
-  const rendered = options.hasCoin("dash") ? template : DASH_TEXT.reduce(rewritten, template);
+  const coins = options.hasCoin("dash") ? template : DASH_TEXT.reduce(rewritten, template);
+  const seedOnly = options.has("seed-discovery") && !options.has("watch-only-discovery");
+  const rendered = seedOnly ? SEED_ONLY_TEXT.reduce(rewritten, coins) : coins;
   const privacy = footerPrivacy(options);
   return privacy === undefined ? rendered : rewritten(rendered, [FOOTER_PRIVACY, privacy]);
 }
