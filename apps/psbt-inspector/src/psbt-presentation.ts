@@ -1,6 +1,6 @@
 import { BIP32_HARDENED_OFFSET } from "@ckd/core/bip32-limits.js";
 import { bytesToHex, encodeBase58Check } from "@ckd/core/crypto.js";
-import { littleU32, reverseHex, type PsbtPair } from "./psbt-binary.js";
+import { Reader, littleU32, reverseHex, type PsbtPair } from "./psbt-binary.js";
 import { isUnsupportedField, type PsbtMapScope } from "./psbt-field-registry.js";
 import type { PsbtChain, PsbtNetwork } from "./psbt-types.js";
 import { InspectorNetworkProfile, type EncodedAddress } from "./network-profile.js";
@@ -100,10 +100,10 @@ export function pairSummary(
   const taprootDerivation =
     (scope === "input" && pair.type === 0x16n) || (scope === "output" && pair.type === 0x07n);
   if (taprootDerivation && pair.value.length > 0) {
-    const leafHashCount = defined(pair.value[0]);
-    if (leafHashCount >= 0xfd)
-      return "Taproot key origin uses an extended CompactSize leaf-hash count; inspect the raw value.";
-    return derivationSummary(pair.value, 1 + leafHashCount * 32);
+    // The count as validateMap read it: one byte up to 252 leaves, three from 253 on.
+    const reader = new Reader(pair.value);
+    reader.read(reader.compactNumber("Tapleaf hashes") * 32);
+    return derivationSummary(pair.value, pair.value.length - reader.remaining);
   }
   if (!InspectorNetworkChoice.coin(chain).psbt.musig) return null;
   if ((scope === "input" && pair.type === 0x1an) || (scope === "output" && pair.type === 0x08n)) {

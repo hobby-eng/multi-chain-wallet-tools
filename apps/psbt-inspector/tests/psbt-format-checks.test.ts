@@ -1,7 +1,40 @@
 import { describe, expect, it } from "vitest";
 import { feeUnavailableReason, parsePsbt, type ParsedPsbt, type PsbtChain } from "../src/psbt.js";
+import { pairSummary } from "../src/psbt-presentation.js";
 import { DOGECOIN_PSBT } from "../src/self-test-vectors-dogecoin.js";
 import { readRpcPsbtCorpus } from "./rpc-psbt-corpus.js";
+
+// BIP371's Taproot key origin: a CompactSize count of leaf hashes, the hashes, then BIP32's origin.
+describe("a Taproot key origin past its list of leaf hashes (AUD-046-UI009)", () => {
+  const origin = (leaves: number): Uint8Array =>
+    Uint8Array.from([
+      ...(leaves < 253 ? [leaves] : [253, leaves & 0xff, leaves >>> 8]),
+      ...new Uint8Array(leaves * 32).fill(7),
+      0xde,
+      0xad,
+      0xbe,
+      0xef,
+      7,
+      0,
+      0,
+      0,
+    ]);
+  const X_ONLY = new Uint8Array(32).fill(2);
+
+  it.each([0, 1, 252, 253, 300])(
+    "reads the origin after %i leaves, of inputs and outputs",
+    (leaves) => {
+      const value = origin(leaves);
+      for (const [scope, type] of [
+        ["input", 0x16n],
+        ["output", 0x07n],
+      ] as const)
+        expect(pairSummary(scope, { type, keyData: X_ONLY, value })).toBe(
+          "Master fingerprint deadbeef · path m/7",
+        );
+    },
+  );
+});
 
 const SCRIPT_COMMITMENTS = "Redeem/witness script commitments";
 const REDEEM_COMMITMENT = "Redeem script commitment";
