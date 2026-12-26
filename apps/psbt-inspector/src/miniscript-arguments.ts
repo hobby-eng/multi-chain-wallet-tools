@@ -26,6 +26,18 @@ const KEY_PATTERNS: Readonly<Record<MiniscriptKeyForm, RegExp>> = {
   "compressed-or-uncompressed": /^(?:(?:02|03)[0-9a-fA-F]{64}|04[0-9a-fA-F]{128})$/u,
 };
 
+/** Hexadecimal of 32 bytes or more: a key, or a digest, whose bytes the case does not change. */
+const LONG_HEX = /(?<![0-9a-zA-Z_])[0-9a-fA-F]{64,}(?![0-9a-zA-Z_])/gu;
+
+/**
+ * `miniscript` with its literal keys in lower case. The analyzer compares keys as text, so a key
+ * written once in lower and once in upper case passed as two keys, and the policy got an address
+ * whose descriptor Bitcoin Core refuses (AUD-046-FUN001).
+ */
+export function withCanonicalKeys(miniscript: string): string {
+  return miniscript.replaceAll(LONG_HEX, (hex) => hex.toLowerCase());
+}
+
 /**
  * The argument text of every fragment of `names` in `miniscript`, nested ones included, matched by
  * balanced parentheses. A name that ends a longer one (`multi` in `sortedmulti`) is not a match.

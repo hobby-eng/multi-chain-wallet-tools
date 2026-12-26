@@ -2,7 +2,11 @@ import { scriptNumberOf } from "./script-number.js";
 import { analyzeMiniscript, compileMiniscript } from "@bitcoinerlab/miniscript";
 import { hash160, hexToBytes } from "@ckd/core/crypto.js";
 import { validateMultisigConsensusLimits, type ScriptPolicyContext } from "./consensus-limits.js";
-import { assertMiniscriptArguments, assertMiniscriptKeys } from "./miniscript-arguments.js";
+import {
+  assertMiniscriptArguments,
+  assertMiniscriptKeys,
+  withCanonicalKeys,
+} from "./miniscript-arguments.js";
 import { notSaneReason, sanityVerdict, type NotSaneReason } from "./core-miniscript-rules.js";
 
 interface CompiledMiniscript {
@@ -48,7 +52,7 @@ export function validatePolicyMiniscript(
     const context = options.context ?? (options.tapscript === true ? "tapscript" : "p2wsh");
     validateMultisigConsensusLimits(miniscript, context);
     assertMiniscriptArguments(miniscript);
-    const analysis = analyzeMiniscript(miniscript, options);
+    const analysis = analyzeMiniscript(withCanonicalKeys(miniscript), options);
     if (!analysis.valid) throw invalidMiniscript(analysis.error ?? "type validation failed");
     return { analysis };
   } catch (error) {
@@ -157,7 +161,7 @@ export function compilePolicyMiniscript(
         : "compressed",
   );
   const { analysis } = validatePolicyMiniscript(miniscript, options);
-  const compiled = compileMiniscript(miniscript, options);
+  const compiled = compileMiniscript(withCanonicalKeys(miniscript), options);
   if (compiled.asm.length === 0) throw invalidMiniscript(compiled.error ?? "compilation failed");
   const tokens = compiled.asm.split(/\s+/u);
   const notSane = notSaneReason(analysis);

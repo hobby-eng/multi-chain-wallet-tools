@@ -64,6 +64,28 @@ describe("custom Miniscript that Bitcoin Core refuses is refused, never built wi
   }
 });
 
+describe.each(["p2wsh", "tapscript"] as const)("the letter case of a key in %s", (context) => {
+  const [key = "", other = ""] = keys(context, 1, 2);
+  const upper = key.toUpperCase();
+
+  it("does not make a repeated key two keys (AUD-046-FUN001)", () => {
+    // Bitcoin Core 32.1's getdescriptorinfo refuses the wsh() and the tr() of both spellings.
+    for (const second of [key, upper])
+      expect(() => customPolicy(context, `or_d(pk(${key}),pk(${second}))`)).toThrow(
+        refusal("a public key appears more than once"),
+      );
+  });
+
+  it("changes neither the script nor the text of a policy with distinct keys", () => {
+    const lower = customPolicy(context, `or_d(pk(${key}),pk(${other}))`);
+    const mixed = customPolicy(context, `or_d(pk(${upper}),pk(${other}))`);
+    expect(mixed.address).toBe(lower.address);
+    expect(mixed.redeemScript).toEqual(lower.redeemScript);
+    expect(mixed.miniscript).toBe(`or_d(pk(${upper}),pk(${other}))`);
+    expect(mixed.descriptor).toContain(upper);
+  });
+});
+
 describe("the resource limits of a P2WSH policy", () => {
   /** and_v() of `count` 20-of-20 multisigs, each over its own 20 keys. */
   const multisigs = (count: number): string => {
