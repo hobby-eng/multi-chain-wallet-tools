@@ -326,9 +326,10 @@ export class BlockfrostReader {
    * The newest `limit` transactions of the address that `summary` (addressSummary) read, newest
    * first, each as the address saw it (blockfrost-history.ts); when they are all of them, they must
    * add up to its totals and balance. The list is read in pages of the newest first; a repeated
-   * transaction, a page that ends before the address's transaction count, or entries out of
-   * descending order of height or block time fail the read, as does a transaction whose content
-   * names another height or block time than its entry.
+   * transaction or entries out of descending order of height or block time fail the read, as does a
+   * transaction whose content names another height or block time than its entry. A list that ends
+   * at another number than the address's transaction count, whatever the limit, gives that number
+   * alone (CardanoAddressHistory.listed).
    */
   async addressHistory(
     summary: CardanoAddressSummary,
@@ -353,6 +354,7 @@ export class BlockfrostReader {
       key,
       signal,
     );
+    if (!Array.isArray(entries)) return { transactions: [], total, firstTime: null, ...entries };
     const transactions = [];
     for (const { hash, height, time } of entries) {
       const content = transactionOf(await this.#get(`/txs/${hash}`, key, signal), hash);
@@ -391,14 +393,17 @@ export class BlockfrostReader {
     return first.time;
   }
 
-  /** The newest `wanted` of the `total` transactions of `address`, checked as addressHistory says. */
+  /**
+   * The newest `wanted` of the `total` transactions of `address`, checked as addressHistory says;
+   * or, where the list ends at another number than `total`, that number.
+   */
   async #newestTransactions(
     address: string,
     wanted: number,
     total: number,
     key: ProviderKey,
     signal: AbortSignal | undefined,
-  ): Promise<TransactionEntry[]> {
+  ): Promise<TransactionEntry[] | { readonly listed: number }> {
     const entries: TransactionEntry[] = [];
     const hashes = new Set<string>();
     for (let page = 1; entries.length < wanted; page += 1) {
@@ -428,9 +433,11 @@ export class BlockfrostReader {
         hashes.add(entry.hash);
         entries.push(entry);
       }
-      if (found.length < CARDANO_FACTS.pageSize && entries.length < Math.min(total, wanted))
-        throw CARDANO_ERRORS.response("a transaction list shorter than the address's count");
-      if (found.length < CARDANO_FACTS.pageSize) break;
+      // A short page ends the list, whatever was asked of it: it then holds the address's count.
+      if (found.length < CARDANO_FACTS.pageSize) {
+        if (entries.length !== total) return { listed: entries.length };
+        break;
+      }
     }
     return entries.slice(0, wanted);
   }

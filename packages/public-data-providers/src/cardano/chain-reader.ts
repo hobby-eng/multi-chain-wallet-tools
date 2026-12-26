@@ -138,6 +138,15 @@ export interface CardanoTransaction {
 export interface CardanoAddressHistory {
   readonly transactions: readonly CardanoTransaction[];
   readonly total: number;
-  /** The block time of the address's first transaction, in seconds; null when it has none. */
+  /**
+   * The block time of the address's first transaction, in seconds; null when it has none, or when
+   * `listed` says that the list is not whole.
+   */
   readonly firstTime: number | null;
+  /**
+   * Present where the provider's list ended with another number of transactions than the address's
+   * count: how many it held. Which one is missing is unknown, the newest perhaps, so no transaction
+   * and no date is given.
+   */
+  readonly listed?: number;
 }

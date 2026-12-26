@@ -303,9 +303,20 @@ describe("the pages of an address's transaction list", () => {
     return { result: reader().addressHistory(counted, limit, key), sent };
   }
 
-  it("refuses a page that ends before the address's count", async () => {
+  // AUD-048-FUN014: a list that ends short of the count, or past it, may lack the newest entry.
+  it("gives no transaction and no date where the list ends at another number than the count", async () => {
+    const three = [entry(3, 30), entry(2, 20), entry(1, 10)];
+    for (const limit of [1, 2, 3])
+      for (const missing of [0, 2]) {
+        const short = three.filter((_, index) => index !== missing);
+        const { result, sent } = await readList(3, limit, [short]);
+        expect(await result).toEqual({ transactions: [], total: 3, firstTime: null, listed: 2 });
+        expect(paths(sent)).toEqual([`${LIST}?count=100&page=1&order=desc`]);
+      }
+    const longer = await readList(2, 1, [three]);
+    expect(await longer.result).toMatchObject({ transactions: [], total: 2, listed: 3 });
     const { result, sent } = await readList(150, 120, [fullPage(500), [entry(1, 1)]]);
-    await expect(result).rejects.toThrow(/shorter than the address's count/u);
+    expect(await result).toEqual({ transactions: [], total: 150, firstTime: null, listed: 101 });
     expect(paths(sent)).toEqual([
       `${LIST}?count=100&page=1&order=desc`,
       `${LIST}?count=100&page=2&order=desc&to=500`,

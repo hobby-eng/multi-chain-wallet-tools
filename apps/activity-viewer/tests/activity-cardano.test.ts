@@ -310,6 +310,37 @@ describe("Cardano activity adapter", () => {
     expect(result.includedIn).toBeUndefined();
   });
 
+  // AUD-048-FUN014: the list lacks a transaction that the count holds, perhaps the newest.
+  it("keeps the totals and withholds the dates where the provider's list and count disagree", async () => {
+    const provider = reader();
+    provider.addressHistory.mockResolvedValue({
+      transactions: [],
+      total: 3,
+      firstTime: null,
+      listed: 2,
+    });
+    const result = await createCardanoActivityAdapter(provider)
+      .providerKey!.open(KEY)
+      .query(ADDRESS, "mainnet", signal, { historyLimit: 1 });
+    expect(result.balanceAtomic).toBe(1_500_000n);
+    expect(result.transactions).toEqual([]);
+    expect(result.history).toMatchObject({
+      status: "partial",
+      totalReceivedAtomic: "4500000",
+      totalSentAtomic: "3000000",
+      transactionCount: 3,
+      firstSeen: null,
+      lastSeen: null,
+    });
+    expect(result.history.note).toContain(
+      "lists 2 of the address's transactions where it counts 3",
+    );
+    expect(result.details).toContainEqual([
+      "Transactions shown",
+      "None: the provider lists 2 where it counts 3",
+    ]);
+  });
+
   it("names in every export the stake address that counts an address, so rows add up as on screen", async () => {
     // 0.1.5 Viewer review L-2: a batch of an address and its stake address.
     const lookup = createCardanoActivityAdapter(reader()).providerKey!.open(KEY);

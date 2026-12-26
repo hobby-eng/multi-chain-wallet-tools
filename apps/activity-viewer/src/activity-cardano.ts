@@ -152,11 +152,30 @@ function transactionRecords(history: CardanoAddressHistory): PublicTransactionRe
 }
 
 /** Which of an address's transactions its card shows. */
-function historyShown({ transactions, total }: CardanoAddressHistory): string {
+function historyShown({ transactions, total, listed }: CardanoAddressHistory): string {
+  if (listed !== undefined)
+    return `None: the provider lists ${groupedCount(listed)} where it counts ${groupedCount(total)}`;
   if (total === 0) return "None: the address has no transaction";
   return transactions.length === total
     ? `All ${groupedCount(total)}, newest first; they add up to the totals and the balance`
     : `The newest ${groupedCount(transactions.length)} of ${groupedCount(total)}`;
+}
+
+/**
+ * `history` as partial where the provider's list of transactions and its count disagree: the
+ * lifetime totals stay, reported apart from the list, and neither a transaction nor a date is given.
+ */
+function withListChecked(
+  history: RecoveryHistory,
+  { listed, total }: CardanoAddressHistory,
+): RecoveryHistory {
+  return listed === undefined
+    ? history
+    : {
+        ...history,
+        status: "partial",
+        note: `${history.note} The provider lists ${groupedCount(listed)} of the address's transactions where it counts ${groupedCount(total)}, so no transaction and no date is shown.`,
+      };
 }
 
 /** The times of an address's first and newest transactions, when it has any. */
@@ -179,7 +198,10 @@ function addressResult(
     balanceAtomic: BigInt(summary.balance.lovelace),
     nonce: null,
     blockHeight: BigInt(height),
-    history: { ...totalsHistory(summary.totals, TOTALS_NOTE), ...seenTimes(history) },
+    history: withListChecked(
+      { ...totalsHistory(summary.totals, TOTALS_NOTE), ...seenTimes(history) },
+      history,
+    ),
     transactions: transactionRecords(history),
     assetCount: summary.balance.assets.length,
     assets: heldAssets(summary.balance.assets, true),
