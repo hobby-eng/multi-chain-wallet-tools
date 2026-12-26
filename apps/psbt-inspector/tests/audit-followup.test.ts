@@ -125,8 +125,8 @@ describe("follow-up: descriptor recognition and legacy contexts", () => {
   });
   // BIP392 (Draft): the scan key of sp() is always private; spscan and spspend hold private keys.
   it.each([
-    [`sp(${a},musig(${a},${b}))`, /scan key must be private/u],
-    [`sp(${a},${b})`, /scan key must be private/u],
+    [`sp(${a},musig(${a},${b}))`, /its scan key is private/u],
+    [`sp(${a},${b})`, /its scan key is private/u],
     ["sp(spscan1qexample)", /always carry a private scan key/u],
     ["sp([deadbeef/352h/0h/0h]tspspend1qexample)", /always carry a private scan key/u],
     [

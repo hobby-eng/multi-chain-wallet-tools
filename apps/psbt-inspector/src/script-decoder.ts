@@ -17,18 +17,22 @@ const REFUSALS = {
 } as const;
 
 /**
- * The descriptor refusals that say why a form does not exist on the selected coin, kept as they
- * are: they name the coin and the forms, never the input.
+ * The descriptor refusals that say why a form is not decoded, kept as they are: a form the selected
+ * coin does not have, and Silent Payments' sp(). They name the coin and the forms, never the input.
  */
-const COIN_SCOPE_REFUSALS: ReadonlySet<string> = new Set([
+const FORM_REFUSALS: ReadonlySet<string> = new Set([
   "descriptor.none",
   "descriptor.legacy",
   "descriptor.segwit",
+  "descriptor.silentArity",
+  "descriptor.silentKey",
+  "descriptor.silentPublicScan",
+  "descriptor.silentPrivate",
 ]);
 
-/** Whether `cause` says why a descriptor form does not exist on the selected coin. */
-function isCoinScopeRefusal(cause: unknown): cause is DescriptorError {
-  return cause instanceof DescriptorError && COIN_SCOPE_REFUSALS.has(cause.code);
+/** Whether `cause` says why a descriptor form is not decoded. */
+function isFormRefusal(cause: unknown): cause is DescriptorError {
+  return cause instanceof DescriptorError && FORM_REFUSALS.has(cause.code);
 }
 
 /** A bounded input or unavailable operation, with no original text in the error. */
@@ -44,7 +48,7 @@ export class ScriptDecoderError extends Error {
 /**
  * Whether `cause` is a refusal whose message is shown as it is: the decoder's own, a selection the
  * shared integer or network rules refuse, Script hex that holds no complete Script (its message
- * names offsets, not the input), and a descriptor form the selected coin does not have. The
+ * names offsets, not the input), and a descriptor form that is not decoded. The
  * decoder passes these on and the page shows them; anything else is unexpected. One list for both:
  * the page's own copy lacked the Script error and showed a display failure instead
  * (AUD-041-UI008).
@@ -55,7 +59,7 @@ export function isDecoderRefusal(cause: unknown): cause is Error {
     cause instanceof IntegerInputError ||
     cause instanceof InspectorNetworkChoiceError ||
     cause instanceof MalformedScriptError ||
-    isCoinScopeRefusal(cause)
+    isFormRefusal(cause)
   );
 }
 

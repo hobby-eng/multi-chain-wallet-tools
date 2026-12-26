@@ -99,6 +99,23 @@ describe("the Script decoder admits exact external settings before its library c
     expect(() => decoder.decode(text, { ...selection, chain, network: "mainnet" })).toThrow(reason);
   });
 
+  it("says why it decodes no Silent Payments descriptor (AUD-046-UI010)", () => {
+    const decoder = new ScriptDecoder({ script: true, descriptor: true });
+    const key = DESCRIPTOR.slice(4, -1);
+    const refusal = (text: string): string => {
+      try {
+        decoder.decode(text, { ...selection, network: "mainnet" });
+      } catch (cause) {
+        return cause instanceof Error ? cause.message : "";
+      }
+      return "decoded";
+    };
+    expect(refusal(`sp(${key},${key})`)).toMatch(/defines none with two public keys/u);
+    expect(refusal(`sp(${key},${key})`)).toMatch(/do not enter a private key\.$/u);
+    expect(refusal(`sp(${key})`)).toBe("Invalid BIP392 sp() key expression.");
+    expect(refusal(`wsh(${key})`)).toBe(new ScriptDecoderError("DECODE_FAILED").message);
+  });
+
   it("keeps arbitrary parser input out of its failure", () => {
     const decoder = new ScriptDecoder({ script: true, descriptor: true });
     // Text without a descriptor's brackets is read as Script hex, which it is not.

@@ -356,6 +356,6 @@ describe("descriptor inspection", () => {
     expect(analysis?.outputScript).toBeNull();
     expect(() =>
       decodeDescriptor(`sp(${BIP390_XPUBS[0]},musig(${BIP390_XPUBS.join(",")}))`),
-    ).toThrow(/BIP392 sp\(\) descriptor: its scan key must be private/u);
+    ).toThrow(/BIP392 sp\(\) descriptor: .*as its scan key is private/u);
   });
 });

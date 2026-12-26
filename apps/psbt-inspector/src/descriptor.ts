@@ -84,7 +84,7 @@ const REFUSALS = {
   silentArity: "BIP392 sp() takes one spscan or spspend key, or a scan key and a spend key.",
   silentKey: "Invalid BIP392 sp() key expression.",
   silentPublicScan:
-    "Invalid BIP392 sp() descriptor: its scan key must be private, so two public keys are not accepted.",
+    "Invalid BIP392 sp() descriptor: BIP392 defines none with two public keys, as its scan key is private. This inspector accepts public keys only and decodes no sp() descriptor: do not enter a private key.",
   silentPrivate:
     "BIP392 sp() descriptors always carry a private scan key (spscan, spspend, WIF or xprv). This inspector accepts public keys only.",
   relative: "Invalid timelock: older() requires a positive value below the BIP68 disable flag.",
