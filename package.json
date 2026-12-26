@@ -87,7 +87,7 @@
     "@bitcoinerlab/miniscript": "2.0.1",
     "@dashevo/evo-sdk": "5.1.2",
     "@noble/ciphers": "2.5.0",
-    "@noble/curves": "2.5.0",
+    "@noble/curves": "2.5.1",
     "@noble/hashes": "2.5.0",
     "@scure/base": "2.5.1",
     "@scure/bip32": "2.5.0",
