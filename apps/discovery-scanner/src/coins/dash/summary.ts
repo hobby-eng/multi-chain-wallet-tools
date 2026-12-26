@@ -72,6 +72,9 @@ export function summarizeDashSections(sections: readonly RecoverySection[]): Rec
           sum + section.findings.filter(({ balanceAtomic }) => (balanceAtomic ?? 0n) > 0n).length,
         0,
       );
+  // A component that was not asked for says nothing, least of all zero (AUD-047-UI001).
+  const checked = (ids: readonly string[], metric: RecoveryMetric): RecoveryMetric[] =>
+    sections.some(({ id, state }) => ids.includes(id) && state !== "skipped") ? [metric] : [];
   return [
     {
       label: "Total located value",
@@ -82,7 +85,7 @@ export function summarizeDashSections(sections: readonly RecoverySection[]): Rec
       fundedResources,
       unavailable() ? "Confirmed funded resources" : "Funded resources",
     ),
-    {
+    ...checked(coreIds, {
       label: "Core L1",
       value: unavailable(RECOVERY_SECTION_GROUPS.members("core"))
         ? "Unavailable"
@@ -91,34 +94,34 @@ export function summarizeDashSections(sections: readonly RecoverySection[]): Rec
         !unavailable(RECOVERY_SECTION_GROUPS.members("core")) && coreChain > 0n
           ? "positive"
           : "neutral",
-    },
-    {
+    }),
+    ...checked(["coinjoin"], {
       label: "Dash Mobile CoinJoin · DIP9",
       value: unavailable(["coinjoin"]) ? "Unavailable" : formatDashFromDuffs(coinjoin),
       tone: !unavailable(["coinjoin"]) && coinjoin > 0n ? "positive" : "neutral",
-    },
-    {
+    }),
+    ...checked(["providerCollateral"], {
       label: "Provider holdings",
       value: unavailable(["providerCollateral"])
         ? "Unavailable"
         : formatDashFromDuffs(providerCollateral),
       tone:
         !unavailable(["providerCollateral"]) && providerCollateral > 0n ? "positive" : "neutral",
-    },
-    {
+    }),
+    ...checked(["platform"], {
       label: "Platform addresses",
       value: unavailable(["platform"]) ? "Unavailable" : formatDashFromCredits(platform),
       tone: !unavailable(["platform"]) && platform > 0n ? "positive" : "neutral",
-    },
-    {
+    }),
+    ...checked(["identity"], {
       label: "Identity credits",
       value: unavailable(["identity"]) ? "Unavailable" : formatDashFromCredits(identity),
       tone: !unavailable(["identity"]) && identity > 0n ? "positive" : "neutral",
-    },
-    {
+    }),
+    ...checked(["shielded"], {
       label: "Shielded spendable",
       value: unavailable(["shielded"]) ? "Unavailable" : formatDashFromCredits(shielded),
       tone: !unavailable(["shielded"]) && shielded > 0n ? "positive" : "neutral",
-    },
+    }),
   ];
 }

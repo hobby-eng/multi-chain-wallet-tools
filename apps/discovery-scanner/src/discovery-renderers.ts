@@ -59,7 +59,14 @@ export function groupSummary(sections: readonly RecoverySection[]): {
     ),
   ).size;
   const listed = sections.reduce((sum, section) => sum + section.findings.length, 0);
-  const count = funded === listed ? `${funded} funded` : `${funded} funded · ${listed} listed`;
+  // A one-sided Orchard key sees notes and never what is still spendable (AUD-047-UI002).
+  const unknown =
+    funded === 0 && sections.some(({ balanceAvailable }) => balanceAvailable === false);
+  const count = unknown
+    ? `${listed} listed · balance unknown`
+    : funded === listed
+      ? `${funded} funded`
+      : `${funded} funded · ${listed} listed`;
   if (sections.some(({ state }) => state === "failed"))
     return { label: `${count} · warning`, tone: "failed" };
   if (sections.some(({ state }) => state === "partial"))
@@ -195,7 +202,9 @@ export function createDiscoveryRenderers(
           "No funded Dash Platform payment address was found in this section and scanned range.",
         identity: "No funded Dash Platform identity was found in this section and scanned range.",
         shielded:
-          "No spendable Dash Orchard note was found in this section of the complete pool scan.",
+          section.balanceAvailable === false
+            ? "No Orchard note that this viewing key can see was found in the complete pool scan. The key cannot show a spendable balance."
+            : "No spendable Dash Orchard note was found in this section of the complete pool scan.",
       };
       empty.textContent =
         section.state === "complete"
