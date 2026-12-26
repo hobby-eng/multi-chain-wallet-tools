@@ -49,8 +49,9 @@ interface PaymentKeyPlace {
 }
 
 /**
- * The highest payment key index searched in one account. Past it, an address is shown as another
- * key's and the scan is partial, so that an account with many addresses cannot hold the page for long.
+ * How many payment key indices are searched in one account, from 0. An address past them is shown at
+ * another key and the scan is partial, so that an account with many addresses cannot hold the page
+ * for long.
  */
 export const CARDANO_PAYMENT_KEY_CEILING = 2_000;
 

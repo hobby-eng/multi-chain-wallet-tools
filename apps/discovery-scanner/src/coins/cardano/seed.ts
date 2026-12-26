@@ -59,7 +59,7 @@ const SECTION_WARNING =
   "Only ADA at this phrase's own payment keys (roles 0 and 1) and withdrawable rewards count in the total. ADA at script addresses under a stake key (a DEX order or a marketplace listing, say) comes back through the application that holds it; ADA at other keys' addresses under a stake key may not be this phrase's. A registered stake key also holds a refundable deposit, which no amount includes. Native assets are counted, not valued. Enterprise addresses (addr1v…, no stake part), Byron addresses (Ae2…, DdzFF…) and pointer addresses that Demeter does not list under a stake key are not scanned.";
 
 /** What the section says when an account's payment keys were searched only up to the ceiling. */
-const CEILING_WARNING = `Payment keys were searched up to index ${CARDANO_PAYMENT_KEY_CEILING.toLocaleString("en-US")} in each account; an address of this phrase's past it is shown as another key's.`;
+const CEILING_WARNING = `Payment keys were searched through index ${(CARDANO_PAYMENT_KEY_CEILING - 1).toLocaleString("en-US")} in each account; an address listed at another key may belong to this phrase past that index, so its owner is not established.`;
 
 /** The seen stake keys of one account, each with the addresses and outputs read under it. */
 interface AccountRead {

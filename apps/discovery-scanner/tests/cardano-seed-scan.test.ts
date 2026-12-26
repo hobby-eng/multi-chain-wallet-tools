@@ -371,6 +371,29 @@ describe("Cardano's seed scan", () => {
     });
   });
 
+  it("names the last index searched below the ceiling (AUD-047-UI007)", async () => {
+    // 100 listed addresses want 2,000 indices, 101 more than the ceiling allows.
+    const many = {
+      [STAKE]: {
+        ...DETAILS[STAKE]!,
+        addresses: Array.from({ length: 101 }, (_, index) =>
+          baseAddress(false, index.toString(16).padStart(56, "0"), STAKE),
+        ),
+        utxos: [],
+      },
+      [SECOND_STAKE]: { ...DETAILS[SECOND_STAKE]!, utxosComplete: true },
+    };
+    const result = await CARDANO_SEED_RECOVERY_ADAPTER.scan(
+      input(PHRASE),
+      config(new Map([["cardano", new ProviderKey(TEST_KEY)]])),
+      context(served(many).api),
+    );
+    expect(result.sections[0]?.state).toBe("partial");
+    expect(result.sections[0]?.warning).toContain(
+      "Payment keys were searched through index 1,999 in each account; an address listed at another key may belong to this phrase past that index, so its owner is not established.",
+    );
+  });
+
   it("shows an own key past the bound as another key's, and stops when cancelled", async () => {
     const opened = CardanoSeedKeys.open("icarus", cardanoIcarusRoot(PHRASE, "", "icarus"));
     try {
