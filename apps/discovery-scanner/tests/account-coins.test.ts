@@ -232,6 +232,36 @@ describe("account coins of the Discovery Scanner", () => {
       label: "Counted with an earlier address",
       value: "5 HBAR of these accounts, which an earlier address found too",
     });
+    // One account by its number, whose two addresses were both asked (AUD-047-UI003).
+    expect(overview(result, "Funded accounts")).toBe("1");
+    expect(overview(result, "Used accounts")).toBe("1");
+  });
+
+  it("counts each account of one Hedera key, funded or not (AUD-047-UI003)", async () => {
+    const accounts = [
+      { id: "0.0.1", balance: "100000000" },
+      { id: "0.0.2", balance: "0" },
+      { id: "0.0.3", balance: "1" },
+    ];
+    const states = vi.fn<AccountStates>(async (coin, _network, addresses) => ({
+      coin,
+      height: null,
+      entries: addresses.map((address) => {
+        const reached = address === COINS.hedera[0];
+        return {
+          address,
+          exists: reached,
+          used: reached,
+          balance: reached ? "100000001" : "0",
+          sequence: null,
+          accounts: reached ? accounts : [],
+        };
+      }),
+    }));
+    const result = await adapter("hedera").scan(seed("seed-1"), config, context(states));
+    expect(overview(result, "Funded accounts")).toBe("2");
+    expect(overview(result, "Used accounts")).toBe("3");
+    expect(result.sections[0]?.metrics).toContainEqual({ label: "Funded addresses", value: "1" });
   });
 
   it("says in the scan note what TON's and Hedera's layouts cannot reach", () => {

@@ -20,6 +20,7 @@ import { createAccountSeedRecoveryAdapter } from "../src/coins/account/seed.js";
 import { createEvmRecoveryAdapter } from "../src/coins/evm/index.js";
 import { tokenScan } from "../src/coins/token-holdings.js";
 import { NO_TOKENS } from "../src/coins/token-scan.js";
+import { createRecoveryExport } from "../src/export.js";
 import { validateRecoveryNetworkRequest } from "../src/network-executor.js";
 import type {
   RecoveryScanConfig,
@@ -338,5 +339,16 @@ describe("tokens in a Hedera seed scan", () => {
     );
     expect(finders.size).toBe(2);
     expect(metric(result, "USDC located")).toBe("3 USDC");
+    // The account holds the token alone, and is one account (AUD-047-UI003).
+    const counts = result.overview.filter(({ label }) => label.endsWith("accounts"));
+    expect(counts.map(({ label, value }) => `${label}: ${value}`)).toEqual([
+      "Funded accounts: 1",
+      "Used accounts: 1",
+    ]);
+    // Two rows show it; the CSV names the total beside each, as the section does (AUD-047-API003).
+    const rows = createRecoveryExport([result], "csv").text.split("\r\n");
+    const held = rows.filter((row) => row.includes("USDC balance: 3 USDC"));
+    expect(held).toHaveLength(2);
+    for (const row of held) expect(row).toContain("USDC located in this section: 3 USDC");
   });
 });

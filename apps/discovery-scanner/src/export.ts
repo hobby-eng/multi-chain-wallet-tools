@@ -140,6 +140,9 @@ function appliesToIncludedSection(
   return sectionIds.some((sectionId) => included.has(sectionId));
 }
 
+/** The section metric of a token's total, such as "USDC located". */
+const TOKEN_TOTAL = /^\S+ located$/u;
+
 type FindingFields = RecoveryWalletResult["sections"][number]["findings"][number]["fields"];
 
 /**
@@ -155,11 +158,22 @@ function columnField(fields: FindingFields, label: string): FindingFields[number
   return fields.find((field) => field.label === label);
 }
 
-/** The fields of a finding that no CSV column holds, as the metadata column writes them. */
-function metadataText(fields: FindingFields): string {
+/**
+ * What no CSV column holds, as the metadata column writes it: a finding's further fields, and the
+ * total of each token of its section, in which an account that two rows show counts once
+ * (AUD-047-API003).
+ */
+function metadataText(
+  fields: FindingFields,
+  metrics: RecoveryWalletResult["sections"][number]["metrics"],
+): string {
   const columns = new Set(CSV_FIELD_COLUMNS.map(([label]) => columnField(fields, label)));
-  return fields
-    .filter((field) => !columns.has(field))
+  return [
+    ...fields.filter((field) => !columns.has(field)),
+    ...metrics
+      .filter(({ label }) => TOKEN_TOTAL.test(label))
+      .map(({ label, value }) => ({ label: `${label} in this section`, value })),
+  ]
     .map(({ label, value }) => `${label}: ${value}`)
     .join(" | ");
 }
@@ -281,14 +295,14 @@ function toCsv(results: RecoveryWalletResult[]): string {
             ...sectionMetricColumns.map(([label, , numeric]) =>
               sectionMetricValue(section.metrics, label, numeric),
             ),
-            "",
+            metadataText([], section.metrics),
             ...notes,
           ]),
         );
         continue;
       }
       for (const finding of section.findings) {
-        const metadata = metadataText(finding.fields);
+        const metadata = metadataText(finding.fields, section.metrics);
         rows.push(
           csvRow([
             result.label,

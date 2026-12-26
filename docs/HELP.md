@@ -2575,7 +2575,7 @@ In builds with USDT or USDC, mainnet scans also read each checked address's toke
 
 An address with the token, or with its token account, trust line, association or storage registration, counts as used for the [gap limit](#gap-limit-and-large-scans), so a wallet that only received stablecoins is scanned past its first addresses. Where only current balances show (EVM networks, Tron, Injective), an address that sent all its tokens counts as used only through its own transactions (nonce, or Tron account), and one emptied by a gasless transfer someone else paid for may not count.
 
-Holders are listed even without the network's coin, with token balance and identifier, under a **USDT located** or **USDC located** total that JSON fields and the CSV `metadata` column carry. The note names the fee coin ([tokens and coins](#tokens-and-coins)). A Hedera account two keys reach counts in each key's token total, its HBAR once.
+Holders are listed even without the network's coin, with token balance and identifier, under a **USDT located** or **USDC located** total that JSON fields and the CSV `metadata` column carry. The note names the fee coin ([tokens and coins](#tokens-and-coins)). A Hedera account that two keys reach is listed under both, and counts once in the located total: take that total, not the sum of the CSV rows.
 
 <a id="scanner-cardano-key"></a>
 

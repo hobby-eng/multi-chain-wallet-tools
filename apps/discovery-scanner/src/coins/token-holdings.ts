@@ -20,7 +20,7 @@ import {
   tokenOnNetwork,
   type TokenNetworkFacts,
 } from "@ckd/public-data-providers/tokens/token-facts.js";
-import type { AddressSource } from "../address-book.js";
+import type { AddressSource, HeldAccount } from "../address-book.js";
 import type { HeldToken, TokenScan, TokenSource, WithTokens } from "./token-scan.js";
 import type { RecoveryNetworkGateway } from "../network-gateway.js";
 import type { RecoveryField, RecoveryMetric, RecoveryScanContext } from "../types.js";
@@ -135,6 +135,10 @@ class TokenHoldings<State> implements TokenSource<State> {
           balance: BigInt(entry.balance),
           decimals: view.decimals,
           used: entry.used,
+          accounts: (entry.accounts ?? []).map(({ id, balance }) => ({
+            id,
+            funded: BigInt(balance) > 0n,
+          })),
         };
         this.#count(position, { ...held, balance: this.#uncounted(position, entry) });
         return held;
@@ -153,6 +157,14 @@ class TokenHoldings<State> implements TokenSource<State> {
 
   holds(state: WithTokens<State>): boolean {
     return state.tokens.some(({ balance }) => balance > 0n);
+  }
+
+  /** The numbered accounts of an address: its coin's, and those that only a token names. */
+  accounts(state: WithTokens<State>): readonly HeldAccount[] {
+    return [
+      ...(this.#source.accounts?.(state.own) ?? []),
+      ...state.tokens.flatMap(({ accounts }) => accounts),
+    ];
   }
 
   key(address: string): string {

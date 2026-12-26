@@ -13,6 +13,12 @@ import { runUntilStopped, type ScanStop } from "./stopped-section.js";
 import { fundedMetric, locatedValueMetric } from "./wallet-result.js";
 import { defined } from "@ckd/core/defined.js";
 
+/** An account by its number, and whether it holds anything that the scan reports. */
+export interface HeldAccount {
+  readonly id: string;
+  readonly funded: boolean;
+}
+
 /** The coin's side of an address book. */
 export interface AddressSource<State> {
   /** The states of `addresses`, in their order; called once per batch with only new addresses. */
@@ -25,6 +31,11 @@ export interface AddressSource<State> {
    * stablecoin on the network), so that it is shown and counted funded with an empty own balance.
    */
   holds?(state: State): boolean;
+  /**
+   * The used accounts an address reaches, on a network that numbers them (Hedera's): one key may
+   * reach several, and two keys the same one. None where the address itself is the account.
+   */
+  accounts?(state: State): readonly HeldAccount[];
   /** The key that tells two addresses apart; Ethereum's ignores letter case. */
   key?(address: string): string;
 }
@@ -62,6 +73,8 @@ export class AddressBook<State> {
   #balance = 0n;
   #used = 0;
   #funded = 0;
+  readonly #usedAccounts = new Set<string>();
+  readonly #fundedAccounts = new Set<string>();
 
   constructor(source: AddressSource<State>) {
     this.#source = source;
@@ -146,8 +159,9 @@ export class AddressBook<State> {
   /** The overview of a scan of `profiles` path profiles whose addresses are accounts. */
   accountOverview(format: (amount: bigint) => string, profiles: number): RecoveryMetric[] {
     return [
-      ...this.overview(format, "Funded accounts"),
-      { label: "Used accounts", value: String(this.#used) },
+      locatedValueMetric(this.#balance, format),
+      fundedMetric(this.#fundedAccounts.size, "Funded accounts"),
+      { label: "Used accounts", value: String(this.#usedAccounts.size) },
       { label: "Path profiles", value: String(profiles) },
       { label: "Unique addresses queried", value: String(this.queried) },
     ];
@@ -167,6 +181,19 @@ export class AddressBook<State> {
     return this.#source.balance(state) > 0n || this.#source.holds?.(state) === true;
   }
 
+  /** Counts the accounts of an address: those the network numbers, or else the address itself. */
+  #countAccounts(address: string, state: State): void {
+    const numbered = this.#source.accounts?.(state) ?? [];
+    const accounts =
+      numbered.length > 0 || !this.#source.used(state)
+        ? numbered
+        : [{ id: address, funded: this.#holdsValue(state) }];
+    for (const { id, funded } of accounts) {
+      this.#usedAccounts.add(id);
+      if (funded) this.#fundedAccounts.add(id);
+    }
+  }
+
   async #lookUp(addresses: readonly string[]): Promise<void> {
     const missing = [...new Set(addresses)].filter(
       (address) => !this.#states.has(this.#key(address)),
@@ -176,10 +203,12 @@ export class AddressBook<State> {
     if (states.length !== missing.length)
       throw new Error("The provider's batch did not keep the requested result count.");
     states.forEach((state, position) => {
-      this.#states.set(this.#key(defined(missing[position])), state);
+      const key = this.#key(defined(missing[position]));
+      this.#states.set(key, state);
       this.#balance += this.#source.balance(state);
       if (this.#source.used(state)) this.#used += 1;
       if (this.#holdsValue(state)) this.#funded += 1;
+      this.#countAccounts(key, state);
     });
   }
 }

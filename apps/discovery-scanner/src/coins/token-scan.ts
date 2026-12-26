@@ -4,7 +4,7 @@
 // it holds none of the tokens' modules.
 import type { TokenNetworkFacts } from "@ckd/public-data-providers/tokens/token-facts.js";
 import type { NetworkName } from "@ckd/core/types.js";
-import type { AddressSource } from "../address-book.js";
+import type { AddressSource, HeldAccount } from "../address-book.js";
 import type { RecoveryNetworkGateway } from "../network-gateway.js";
 import type { RecoveryField, RecoveryMetric } from "../types.js";
 
@@ -14,6 +14,8 @@ export interface HeldToken {
   readonly balance: bigint;
   readonly decimals: number;
   readonly used: boolean;
+  /** The numbered accounts of the address that have the token, where the network numbers them. */
+  readonly accounts: readonly HeldAccount[];
 }
 
 /** An address's state of its network's own coin, with its token balances. */
@@ -64,6 +66,7 @@ export const NO_TOKENS: TokenScan = Object.freeze({
       (await source.lookUp(addresses)).map((own) => ({ own, tokens: [] })),
     balance: (state) => source.balance(state.own),
     used: (state) => source.used(state.own),
+    accounts: (state) => source.accounts?.(state.own) ?? [],
     key: (address) => source.key?.(address) ?? address,
     fields: () => [],
     metrics: () => [],

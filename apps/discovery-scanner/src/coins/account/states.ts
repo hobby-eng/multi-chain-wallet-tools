@@ -6,7 +6,7 @@ import {
   assertAccountStatesView,
   type AccountCoinFacts,
 } from "@ckd/public-data-providers/account-coin-facts.js";
-import type { AddressSource } from "../../address-book.js";
+import type { AddressSource, HeldAccount } from "../../address-book.js";
 import { HeightRange, type Heights } from "../height-range.js";
 import type { RecoveryNetworkGateway } from "../../network-gateway.js";
 
@@ -70,6 +70,11 @@ export class AccountStates implements AddressSource<AccountStateView> {
   /** An address is used once its account exists or the provider shows a transaction of it. */
   used(state: AccountStateView): boolean {
     return state.used;
+  }
+
+  /** The numbered accounts of an address; none on a coin whose addresses are its accounts. */
+  accounts(state: AccountStateView): HeldAccount[] {
+    return (state.accounts ?? []).map(({ id, balance }) => ({ id, funded: BigInt(balance) > 0n }));
   }
 
   /** The lowest and highest ledger, slot or block of the answers; null where none was reported. */
