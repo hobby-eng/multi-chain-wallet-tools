@@ -239,6 +239,8 @@ export function createActivityRenderers(document: Document) {
           : event.direction === "self"
             ? { className: "direction-self", label: "Self transfer" }
             : { className: "direction-neutral", label: "Identity transition" };
+    // The history limit may have cut off some of the transition's transfer legs.
+    const legsCut = event.direction === "unknown";
     return detailsCard(
       direction.className,
       direction.label,
@@ -253,7 +255,7 @@ export function createActivityRenderers(document: Document) {
         ["Status", event.status ?? "Not separately reported"],
         ["Direction", event.direction],
         [
-          "Transfer legs",
+          legsCut ? "Transfer legs read (list cut by the history limit)" : "Transfer legs",
           event.transfers.length === 0
             ? "None"
             : event.transfers
@@ -266,7 +268,9 @@ export function createActivityRenderers(document: Document) {
         [
           "Net Identity amount",
           event.netAmountCredits === null
-            ? "No transfer amount for this transition"
+            ? legsCut
+              ? "Unavailable: the history limit may leave out transfer legs"
+              : "No transfer amount for this transition"
             : formatSignedPlatformCredits(event.netAmountCredits),
         ],
         ["Block height", event.blockHeight?.toLocaleString() ?? "Unavailable"],
@@ -401,7 +405,9 @@ export function createActivityRenderers(document: Document) {
           (history.registrationFundingSource === "core-asset-lock" &&
           history.fundingCoreTransactionHash === null
             ? "Core asset-lock data unavailable from index"
-            : "Available"));
+            : history.registrationFundingSource === "unknown"
+              ? "Unavailable"
+              : "Available"));
     const overview: HTMLElement[] = [
       detailsCard(
         "viewer-identity-overview direction-neutral",

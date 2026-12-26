@@ -8,7 +8,11 @@ export interface IdentityAliasHistory {
   documentId: string | null;
 }
 
-/** Indexed transition and address-relative credit flow; timestamps are UTC milliseconds. */
+/**
+ * Indexed transition and address-relative credit flow; timestamps are UTC milliseconds. The
+ * direction is "unknown" and the net amount null where the history limit may have left out some of
+ * the transition's transfer legs; `transfers` then holds only the legs that were read.
+ */
 export interface IdentityActivityEvent {
   transactionHash: string;
   type: string;
@@ -19,7 +23,7 @@ export interface IdentityActivityEvent {
   blockHeight: number | null;
   blockHash: string | null;
   gasUsedCredits: bigint | null;
-  direction: "incoming" | "outgoing" | "self" | "related";
+  direction: "incoming" | "outgoing" | "self" | "related" | "unknown";
   netAmountCredits: bigint | null;
   transfers: IdentityTransferMovement[];
 }
@@ -94,6 +98,7 @@ export interface PlatformIdentityHistorySnapshot {
   explorerRevision: bigint;
   explorerBalanceCredits: bigint;
   explorerNonce: bigint | null;
+  /** The registration's time, type and hash come from the creation transition; null without one. */
   registeredAtMs: number | null;
   registrationType: string | null;
   registrationTransactionHash: string | null;

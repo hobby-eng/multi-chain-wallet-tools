@@ -1,3 +1,4 @@
+import { indexDateMs, PLATFORM_EXPLORER_HTTP } from "./platform-explorer.js";
 import { canonicalTransitionHash } from "./platform-transition-hash.js";
 
 /** Integrity checks for offset-paginated, auxiliary Explorer collections. */
@@ -58,8 +59,9 @@ export class IdentityPageIntegrity {
 
   /**
    * What tells two records apart: a resource's identifier, a transaction's hash, or a transfer's
-   * whole movement. Hashes are compared in their canonical form, so that a repeat written in the
-   * other letter case is still a repeat (AUD-042-FUN011).
+   * whole movement. Hashes, amounts and times are compared as values, so that a repeat written in
+   * the other letter case or with its amount as a number instead of text is still a repeat
+   * (AUD-042-FUN011, AUD-048-FUN002).
    */
   #recordKey(item: Record<string, unknown>): string {
     const unnamed = (): Error =>
@@ -78,10 +80,10 @@ export class IdentityPageIntegrity {
           hash,
           item.sender,
           item.recipient,
-          item.amount,
+          PLATFORM_EXPLORER_HTTP.exactInteger(item.amount, "identity transfer amount").toString(),
           item.type,
-          item.timestamp,
-          item.blockHash,
+          indexDateMs(item.timestamp),
+          typeof item.blockHash === "string" ? item.blockHash.toLowerCase() : null,
         ])
       : hash;
   }

@@ -45,6 +45,16 @@ interface ExplorerPage {
   total: number | null;
 }
 
+/** What a bounded read of a collection brought, newest first. */
+interface CollectionRead {
+  /** The records shown, at most as many as the history limit. */
+  readonly items: Record<string, unknown>[];
+  /** The records that the last page held beyond the limit. */
+  readonly surplus: Record<string, unknown>[];
+  /** Whether the read reached the end of the collection. */
+  readonly ended: boolean;
+}
+
 interface PlatformIdentityHistoryProvider {
   readonly displayName: string;
   endpoint(network: ViewerNetwork): string;
@@ -247,9 +257,30 @@ function netTransferAmount(transfers: IdentityTransferMovement[]): bigint {
   }, 0n);
 }
 
+/**
+ * Whether the transfers that were read may leave out a leg of `event`: the read stopped before the
+ * end of the list, at a row as new as the event or newer, or at the event's own row. Its direction
+ * and net amount are then unknown (AUD-048-FUN001).
+ */
+function mayLackLegs(event: IdentityActivityEvent, transfers: CollectionRead): boolean {
+  if (transfers.ended) return false;
+  const last = transfers.surplus.at(-1) ?? transfers.items.at(-1);
+  const lastTime = timestamp(last?.timestamp);
+  return (
+    event.timestampMs === null ||
+    lastTime === null ||
+    event.timestampMs <= lastTime ||
+    canonicalTransitionHash(last?.txHash) === event.transactionHash
+  );
+}
+
+/**
+ * The transitions and transfers as one event per transition, newest first. A leg the limit cut off
+ * a transition that is shown is still counted when the last page held it.
+ */
 function mergeActivity(
   transactions: Record<string, unknown>[],
-  transfers: Record<string, unknown>[],
+  transfers: CollectionRead,
   identifier: string,
 ): IdentityActivityEvent[] {
   const merged = new Map<string, IdentityActivityEvent>();
@@ -257,7 +288,15 @@ function mergeActivity(
     const event = transactionEvent(transaction);
     merged.set(event.transactionHash, event);
   }
-  for (const transfer of transfers) {
+  const shown = new Set([
+    ...merged.keys(),
+    ...transfers.items.map(({ txHash }) => canonicalTransitionHash(txHash)),
+  ]);
+  const legs = [
+    ...transfers.items,
+    ...transfers.surplus.filter(({ txHash }) => shown.has(canonicalTransitionHash(txHash))),
+  ];
+  for (const transfer of legs) {
     const { transactionHash, movement, event } = transferMovement(transfer, identifier);
     const transition = merged.get(transactionHash);
     const combinedTransfers =
@@ -278,11 +317,17 @@ function mergeActivity(
           },
     );
   }
-  return [...merged.values()].sort((left, right) => {
-    const leftTime = left.timestampMs ?? Number.MIN_SAFE_INTEGER;
-    const rightTime = right.timestampMs ?? Number.MIN_SAFE_INTEGER;
-    return rightTime - leftTime || right.transactionHash.localeCompare(left.transactionHash);
-  });
+  return [...merged.values()]
+    .map((event): IdentityActivityEvent =>
+      mayLackLegs(event, transfers)
+        ? { ...event, direction: "unknown", netAmountCredits: null }
+        : event,
+    )
+    .sort((left, right) => {
+      const leftTime = left.timestampMs ?? Number.MIN_SAFE_INTEGER;
+      const rightTime = right.timestampMs ?? Number.MIN_SAFE_INTEGER;
+      return rightTime - leftTime || right.transactionHash.localeCompare(left.transactionHash);
+    });
 }
 
 function documentView(value: Record<string, unknown>): IdentityDocumentHistory {
@@ -378,8 +423,10 @@ async function paginatedItems(
   kind: "transactions" | "transfers" | "resources",
   expected: number | null,
   warnings: string[],
-): Promise<Record<string, unknown>[]> {
+): Promise<CollectionRead> {
   const items: Record<string, unknown>[] = [];
+  const surplus: Record<string, unknown>[] = [];
+  let ended = false;
   const limit = Math.min(EXPLORER_PAGE_SIZE, historyLimit);
   const integrity = new IdentityPageIntegrity(context, kind, expected);
   for (let pageNumber = 1; items.length < historyLimit; pageNumber += 1) {
@@ -395,12 +442,13 @@ async function paginatedItems(
       context,
     );
     integrity.accept(response.items, response.total, limit, historyLimit);
-    items.push(...response.items.slice(0, historyLimit - items.length));
-    if (
+    const room = historyLimit - items.length;
+    items.push(...response.items.slice(0, room));
+    surplus.push(...response.items.slice(room));
+    ended =
       response.items.length < limit ||
-      (integrity.total !== null && items.length >= integrity.total)
-    )
-      break;
+      (integrity.total !== null && integrity.loaded >= integrity.total);
+    if (ended) break;
   }
   if (integrity.total === null)
     warnings.push(
@@ -410,7 +458,34 @@ async function paginatedItems(
     warnings.push(
       `${context}: showing ${items.length} of ${integrity.total} records (display limit).`,
     );
-  return items;
+  return { items, surplus, ended };
+}
+
+/**
+ * The newest `historyLimit` withdrawals of an answer that the explorer gives whole, without pages.
+ * `summaryTotal` is the count in the Identity's summary, used where the answer reports none. The
+ * warning tells how many are left out, or that no count confirms the list (AUD-048-FUN010).
+ */
+function withdrawalItems(
+  value: unknown,
+  summaryTotal: number | null,
+  historyLimit: number,
+  warnings: string[],
+): Record<string, unknown>[] {
+  const context = "identity withdrawals";
+  const { items, total: reported } = page(value, context);
+  const shown = items.slice(0, historyLimit);
+  const total = reported ?? summaryTotal;
+  if (total !== null && items.length > total)
+    throw new Error(`Platform Explorer ${context} exceeded its reported count.`);
+  const available = total ?? items.length;
+  if (shown.length < available)
+    warnings.push(`${context}: showing ${shown.length} of ${available} records.`);
+  else if (total === null && shown.length > 0)
+    warnings.push(
+      `${context}: provider did not report a total count; collection completeness is unverified.`,
+    );
+  return shown;
 }
 
 const HISTORY_ERRORS = {
@@ -641,14 +716,19 @@ export class PlatformIdentityHistory {
           );
         })(),
       ]);
-    const withdrawals = page(withdrawalsValue, "identity withdrawals").items.slice(0, historyLimit);
+    const withdrawals = withdrawalItems(
+      withdrawalsValue,
+      optionalInteger(info.totalWithdrawals),
+      historyLimit,
+      historyWarnings,
+    );
     const aliases = Array.isArray(info.aliases) ? info.aliases.map(aliasView) : [];
     return {
-      transactions,
+      transactions: transactions.items,
       transfers,
-      documents,
-      dataContracts,
-      tokens,
+      documents: documents.items,
+      dataContracts: dataContracts.items,
+      tokens: tokens.items,
       withdrawals,
       aliases,
       totalTransactions,
@@ -681,13 +761,13 @@ export class PlatformIdentityHistory {
       registration = creationTransaction(oldestTransactions);
     }
     const registrationType = registration === null ? null : text(registration.type);
-    const registrationTransactionHash =
-      registration === null ? text(info.txHash) : text(registration.hash);
+    // Without a creation transition the registration is unknown. The hash and time in the
+    // Identity's summary may belong to any later transition (AUD-048-FUN007).
+    const registrationTransactionHash = registration === null ? null : text(registration.hash);
     if (registration !== null && registrationTransactionHash === null) {
       throw new PlatformIdentityHistoryError("identity.history.registration");
     }
-    const registeredAtMs =
-      registration === null ? timestamp(info.timestamp) : timestamp(registration.timestamp);
+    const registeredAtMs = registration === null ? null : timestamp(registration.timestamp);
     let fundingCoreTransactionHash = text(info.fundingCoreTx);
     let fundingCoreTransactionOutputIndex: number | null = null;
     let fundingCoreTransactionError: string | null = null;

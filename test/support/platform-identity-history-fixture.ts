@@ -28,7 +28,9 @@ export class PlatformIdentityHistoryFixture {
       });
     if (url.pathname.endsWith(`/identity/${this.identifier}`)) return Response.json(this.info);
     const collection = url.pathname.split("/").at(-1) ?? "";
-    const rows = this.collections.get(collection) ?? [];
+    // The collections are written newest first, as the Explorer serves them by default.
+    const newestFirst = this.collections.get(collection) ?? [];
+    const rows = url.searchParams.get("order") === "asc" ? [...newestFirst].reverse() : newestFirst;
     const page = Number(url.searchParams.get("page") ?? 1);
     const limit = Number(url.searchParams.get("limit") ?? rows.length);
     return Response.json({
