@@ -114,6 +114,19 @@ describe("MnemoCode card export in the Deriver", () => {
     expect(names.filter((name) => name.startsWith("share-1/")).length).toBeGreaterThan(0);
     expect(names.filter((name) => name.startsWith("share-3/")).length).toBeGreaterThan(0);
     expect(mnemoCodeCardSavedNote(file)).toMatch(/keep the shares apart/u);
+    // A repair that leaves out the second share typed keeps the numbers shown over the others.
+    const part = new MnemoCodeCardExporter().renderShares({
+      records: [records[0]!, records[2]!],
+      numbers: [1, 3],
+      shareFormat: "colors",
+      template: "business-it",
+      pageSize: "a6",
+      qr: cardQrChoice("cards-png"),
+      fileFormat: "pdf",
+    });
+    const folders = Object.keys(unzipSync(part.bytes)).map((name) => name.split("/")[0]);
+    expect(folders).toEqual(["share-1", "share-3"]);
+    expect(part.qrCodes?.map((qr) => qr.reference)).toEqual([1, 3]);
     // A PNG file of each share's QR holds what its sheet prints, also where the sheet prints none.
     const request = {
       records,

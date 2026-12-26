@@ -605,6 +605,8 @@ const featureSourceMarkers = {
     "/recovery-mnemocode-heirs.ts",
     "/recovery-mnemocode-heir-route.ts",
     "/recovery-mnemocode-preview.ts",
+    "/recovery-mnemocode-repaired-cards.ts",
+    "/recovery-mnemocode-card-save.ts",
     "/recovery-backup/src/mnemocode-heirs.ts",
     "/recovery-backup/src/mnemocode-cards.ts",
     "/self-test-mnemocode-cards.ts",

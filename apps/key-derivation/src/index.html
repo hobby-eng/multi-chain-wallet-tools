@@ -4961,6 +4961,9 @@
               </div>
               <label for="mnemocode-forgotten-shares-form">
                 Write the shares as
+                <span id="mnemocode-repair-cards-note" class="answer-note"
+                  >Unicode codes and colors also print as cards</span
+                >
                 <select id="mnemocode-forgotten-shares-form">
                   <option value="" selected>Each in its own form</option>
                   <option value="words">Bytewords</option>
@@ -4994,6 +4997,37 @@
               </div>
               <p id="mnemocode-forgotten-shares-status" class="status" role="status" aria-live="polite"></p>
               <div id="mnemocode-forgotten-shares-result" class="share-results" aria-live="polite"></div>
+              <div id="mnemocode-repair-cards" class="operation-block" data-result-interaction hidden>
+                <div>
+                  <div class="field-heading-row">
+                    <label for="mnemocode-repair-card-file-format">Print these shares as cards</label>
+                    <details class="recovery-help option-help" data-help="deriver-mnemocode-repair-shares">
+                      <summary class="help-mark" aria-label="What cards of repaired shares hold">?</summary>
+                      <div class="recovery-help-popover">
+                        <h3>Cards of these shares</h3>
+                        <p>
+                          The cards hold the shares above, not a new split, so each belongs to the same set as your
+                          other shares.
+                        </p>
+                        <p id="mnemocode-repair-card-output-note"></p>
+                      </div>
+                    </details>
+                  </div>
+                  <select id="mnemocode-repair-card-file-format" data-doc="deriver-mnemocode-card-layout"></select>
+                </div>
+                <div id="mnemocode-repair-card-settings" class="operation-block" hidden>
+                  <label class="checkbox-row" for="mnemocode-repair-card-share-qr">
+                    <input id="mnemocode-repair-card-share-qr" type="checkbox" />
+                    One QR card for each share instead of the design
+                    <span class="answer-note">the QR code holds the share as written</span>
+                  </label>
+                  <!-- MNEMOCODE_CARD_SETTINGS: mnemocode-repair-card -->
+                  <div class="actions">
+                    <button id="mnemocode-repair-card-save" class="secondary" type="button">Save cards</button>
+                  </div>
+                </div>
+                <p id="mnemocode-repair-card-status" class="status" role="status" aria-live="polite"></p>
+              </div>
             </div>
             <div id="mnemocode-forgotten-search-fields" class="operation-block">
               <!-- MNEMOCODE_WALLET_FIELDS: mnemocode-forgotten -->

@@ -24,7 +24,7 @@ import { renderCandidateListSave } from "./recovery-mnemocode-candidates.js";
 import { CandidateListField } from "./recovery-mnemocode-list.js";
 import { showShareRepairTimes } from "./recovery-mnemocode-repair-times.js";
 import { mnemoCodeSelfTest } from "./recovery-mnemocode-self-test.js";
-import { latestShares } from "./recovery-mnemocode-share-store.js";
+import { shownRepair } from "./recovery-mnemocode-share-store.js";
 import type { RecoveryFeature } from "./recovery-feature.js";
 import { WalletEvidenceField } from "./recovery-mnemocode-evidence.js";
 import { MnemoCodeWorkerJob } from "./recovery-mnemocode-worker-job.js";
@@ -516,7 +516,7 @@ class MnemoCodeShareRepair {
           );
         },
       },
-      [() => latestShares.forget("repair"), ...releases],
+      [() => shownRepair.wipe(), ...releases],
     );
   }
 
@@ -589,10 +589,10 @@ class MnemoCodeShareRepair {
 
   /**
    * The shares written again go where MnemoCode's sskr-export saves them: to a text file, one
-   * share per line, and to the card export, which prints them as cards.
+   * share per line, and, written in one form, to their cards (recovery-mnemocode-repaired-cards.ts).
    */
   #offerShares(
-    shares: readonly { readonly text: string; readonly record: string }[],
+    shares: readonly { readonly number: number; readonly text: string; readonly record: string }[],
     form: ShareFormat | undefined,
     masked: boolean,
     current: () => boolean,
@@ -615,24 +615,13 @@ class MnemoCodeShareRepair {
     actions.className = "actions";
     actions.append(save);
     this.#result.append(actions);
-    if (form === undefined) {
-      this.#result.append(
-        paragraph(
-          "The shares keep different forms: choose one in “Write the shares as” to print them as cards.",
-          "field-note",
-        ),
-      );
-      return;
-    }
-    latestShares.shares = {
-      records: shares.map((share) => share.record),
-      form,
-      masked,
-      origin: "repair",
-    };
-    this.#result.append(
-      paragraph("Cards of these shares can be printed in Encode › Printable cards.", "field-note"),
-    );
+    if (form !== undefined)
+      shownRepair.shares = {
+        records: shares.map((share) => share.record),
+        numbers: shares.map((share) => share.number),
+        form,
+        masked,
+      };
   }
 
   #renderShares(

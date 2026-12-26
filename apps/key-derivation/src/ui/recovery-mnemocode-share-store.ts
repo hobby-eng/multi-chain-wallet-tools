@@ -1,5 +1,5 @@
-// The shares the page shows last, made by "Split into Shamir shares" or written again by the repair
-// of "A code of a Shamir share", for the card export, which can print them as cards, as MnemoCode's
+// The shares the page shows, made by "Split into Shamir shares" or written again by the repair of
+// "A code of a Shamir share", for the card exports, which print either as cards, as MnemoCode's
 // sskr-split and sskr-export do: feature modules, built separately, meet here without importing
 // each other. The shares are recovery material: they are kept only while their result is shown.
 import type { ShareFormat } from "@ckd/recovery-backup/mnemocode-facts.js";
@@ -9,16 +9,16 @@ import { SecretValue } from "@ckd/core/secret-value.js";
 export interface HeldShares {
   /** The shares as SSKR UR records, in the order shown. */
   readonly records: readonly string[];
+  /** The number shown over each share: its place among those typed, of which a repair may leave one out. */
+  readonly numbers?: readonly number[] | undefined;
   /** The form they are written in. */
   readonly form: ShareFormat;
   /** A Seedshift split: they hold the masked phrase (decoy), which only the dates turn back. */
   readonly masked: boolean;
-  /** Where they come from, which the card export names. */
-  readonly origin: "split" | "repair";
 }
 
-/** Owns retained share records in bytes, with only format/origin facts outside their owner. */
-export class LatestShares implements Disposable {
+/** Owns retained share records in bytes, with only their form and masking outside their owner. */
+export class ShownShares implements Disposable {
   #records: SecretValue<readonly string[]> | undefined;
   // A stable current view preserves caller identity; its records getter retains only the byte owner.
   #view: HeldShares | undefined;
@@ -29,12 +29,12 @@ export class LatestShares implements Disposable {
     return this.#view;
   }
 
-  /** Keeps the shares of a new split or repair, or forgets them when its result is cleared. */
+  /** Keeps the shares of a new result, or forgets them when that result is cleared. */
   set shares(shares: HeldShares | undefined) {
     const metadata =
       shares === undefined
         ? undefined
-        : { form: shares.form, masked: shares.masked, origin: shares.origin };
+        : { numbers: shares.numbers, form: shares.form, masked: shares.masked };
     const next = shares === undefined ? undefined : SecretValue.utf16Texts(shares.records);
     let view: HeldShares | undefined;
     if (next !== undefined && metadata !== undefined) {
@@ -50,11 +50,6 @@ export class LatestShares implements Disposable {
     this.#records = next;
     this.#view = view;
     for (const listener of this.#listeners) listener();
-  }
-
-  /** Forgets the shares from `origin` only: a cleared repair leaves a newer split's shares. */
-  forget(origin: HeldShares["origin"]): void {
-    if (this.#view?.origin === origin) this.wipe();
   }
 
   /** Observe public availability/format changes; callbacks do not receive retained records. */
@@ -73,5 +68,7 @@ export class LatestShares implements Disposable {
   }
 }
 
-/** Compatibility meeting point for the separately composed split/repair and card-export features. */
-export const latestShares = new LatestShares();
+/** The shares of Encode's split, for its cards and the sheet for heirs. */
+export const shownSplit = new ShownShares();
+/** The shares that Forgotten wrote again, for their own cards. */
+export const shownRepair = new ShownShares();

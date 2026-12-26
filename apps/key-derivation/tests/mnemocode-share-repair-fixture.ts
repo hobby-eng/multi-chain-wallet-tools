@@ -12,7 +12,7 @@ import type {
 import { recoveryFeature } from "../src/ui/recovery-mnemocode-shares.js";
 import { MnemoCodeBackupPlan } from "../src/ui/recovery-mnemocode-backup-plan.js";
 import { BackupFiles, backupSteps } from "../src/ui/recovery-mnemocode-backup-steps.js";
-import { latestShares } from "../src/ui/recovery-mnemocode-share-store.js";
+import { shownRepair, shownSplit } from "../src/ui/recovery-mnemocode-share-store.js";
 import { RecoveryJobGate } from "../src/ui/recovery-job-gate.js";
 import { type RecoveryFeatureContext } from "../src/ui/recovery-workspace-shared.js";
 import { RecoveryTestPage, addFilePick, edit, settlePromises } from "./fake-recovery-page.js";
@@ -211,7 +211,8 @@ beforeEach(() => {
   trace.files.length = 0;
   trace.runs.length = 0;
   trace.splits.length = 0;
-  latestShares.shares = undefined;
+  shownRepair.wipe();
+  shownSplit.wipe();
   page = new RecoveryTestPage();
   vi.stubGlobal("Worker", PassiveSharesWorker);
   vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:public-share-job");
@@ -321,7 +322,8 @@ beforeEach(() => {
 
 afterEach(() => {
   expect(trace.forbidden).not.toHaveBeenCalled();
-  latestShares.shares = undefined;
+  shownRepair.wipe();
+  shownSplit.wipe();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });

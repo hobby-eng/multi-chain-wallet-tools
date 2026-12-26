@@ -21,7 +21,7 @@ import {
   restored,
 } from "./mnemocode-share-repair-fixture.js";
 // After the fixture, whose mocks these modules must see.
-import { latestShares } from "../src/ui/recovery-mnemocode-share-store.js";
+import { shownRepair, shownSplit } from "../src/ui/recovery-mnemocode-share-store.js";
 import { QR_IMAGES_IMPORT, SHARES_FILE_IMPORT } from "../src/ui/recovery-workspace-shared.js";
 import { edit, settlePromises } from "./fake-recovery-page.js";
 
@@ -50,11 +50,10 @@ it.each([false, true])(
   (nativeFault) => {
     page.require(REPAIR).value = FIRST_SHARE;
     page.require(`${REPAIR}-result`).append("public previous repair result");
-    latestShares.shares = {
+    shownRepair.shares = {
       records: ["public old repair"],
       form: "words",
       masked: false,
-      origin: "repair",
     };
     page.require(`toggle-${REPAIR}-result`).click();
     expect(page.require(`toggle-${REPAIR}-result`).getAttribute("aria-pressed")).toBe("true");
@@ -65,7 +64,7 @@ it.each([false, true])(
     deliverQr(`  ${NEXT_SHARE}\n`);
     expect(page.require(REPAIR).value).toBe(`${FIRST_SHARE}\n${NEXT_SHARE}`);
     if (!nativeFault) expect(page.require(`${REPAIR}-result`).children).toHaveLength(0);
-    expect(latestShares.shares).toBeUndefined();
+    expect(shownRepair.shares).toBeUndefined();
     expect(page.require(`toggle-${REPAIR}-result`).getAttribute("aria-pressed")).toBe("false");
     expect(trace.runs).toHaveLength(0);
     expect(download).not.toHaveBeenCalled();
@@ -84,7 +83,7 @@ it("drops an older worker reply after an imported QR changes the Repair input", 
   expect(page.require(`${REPAIR}-status`).textContent).toContain("its result was dropped");
   expect(page.require(`${REPAIR}-result`).children).toHaveLength(0);
   expect(trace.displayShares).not.toHaveBeenCalled();
-  expect(latestShares.shares).toBeUndefined();
+  expect(shownRepair.shares).toBeUndefined();
   expect(download).not.toHaveBeenCalled();
 });
 
@@ -131,13 +130,8 @@ it("shows the wallet check's warning with repaired shares and with variants (AUD
 
 it("P44 displays ambiguous variants without publishing share files or card records", async () => {
   deliverQr(FIRST_SHARE);
-  latestShares.shares = {
-    records: ["public newer split"],
-    form: "words",
-    masked: false,
-    origin: "split",
-  };
-  const split = latestShares.shares;
+  shownSplit.shares = { records: ["public split of Encode"], form: "words", masked: false };
+  const split = shownSplit.shares;
   await startRepair();
   trace.runs[0]!.resolve({
     kind: "variants",
@@ -152,7 +146,8 @@ it("P44 displays ambiguous variants without publishing share files or card recor
   expect(trace.displayShares).toHaveBeenCalledTimes(2);
   expect(page.require(`${REPAIR}-result`).text).toContain("Variant 1 of 2");
   expect(page.require(`${REPAIR}-result`).text).not.toContain("Save as a text file");
-  expect(latestShares.shares).toBe(split);
+  expect(shownSplit.shares).toBe(split);
+  expect(shownRepair.shares).toBeUndefined();
   expect(download).not.toHaveBeenCalled();
 });
 
@@ -171,8 +166,9 @@ it("P45 submits one imported share for independent Repair without requiring Rest
   await settlePromises();
   expect(trace.runs).toHaveLength(1);
   expect(trace.displayShares).toHaveBeenCalledOnce();
-  expect(latestShares.shares).toMatchObject({
-    origin: "repair",
+  expect(shownRepair.shares).toMatchObject({
+    form: "words",
+    numbers: [1],
     records: ["ur:sskr/public-synthetic-unique"],
   });
   expect(download).not.toHaveBeenCalled();
@@ -234,7 +230,7 @@ it.each([
   expect(trace.displayShares).not.toHaveBeenCalled();
   expect(trace.displayMnemonic).not.toHaveBeenCalled();
   expect(page.require(`${prefix}-result`).children).toHaveLength(0);
-  expect(latestShares.shares).toBeUndefined();
+  expect(shownRepair.shares).toBeUndefined();
   if (prefix === RESTORE) expect(bytes).toEqual(Uint8Array.of(0, 0));
 });
 
@@ -296,7 +292,7 @@ it.each([
   await settlePromises();
   expect(trace.displayShares).not.toHaveBeenCalled();
   expect(trace.displayMnemonic).not.toHaveBeenCalled();
-  expect(latestShares.shares).toBeUndefined();
+  expect(shownRepair.shares).toBeUndefined();
   if (operation === "restore") expect(bytes).toEqual(Uint8Array.of(0, 0));
   expect(download).not.toHaveBeenCalled();
 });

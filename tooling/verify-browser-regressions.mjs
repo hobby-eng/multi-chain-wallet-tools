@@ -2,6 +2,7 @@ import { MnemoCodePrintSettingsCase } from "./browser-cases/mnemocode-print-sett
 import { MnemoCodeFileInputsCase } from "./browser-cases/mnemocode-file-inputs.mjs";
 import { MnemoCodeReEncodingCase } from "./browser-cases/mnemocode-reencoding.mjs";
 import { MnemoCodeShareFormsCase } from "./browser-cases/mnemocode-share-forms.mjs";
+import { MnemoCodeRepairedCardsCase } from "./browser-cases/mnemocode-repaired-cards.mjs";
 import { MnemoCodeSelfTestCase } from "./browser-cases/mnemocode-self-test.mjs";
 import { MnemoCodeCrossStitchCase } from "./browser-cases/mnemocode-cross-stitch.mjs";
 import { MnemoCodePipelineCase } from "./browser-cases/mnemocode-pipeline.mjs";
@@ -646,6 +647,11 @@ for (const browserName of (process.env.BROWSER_ENGINES ?? "chromium,firefox").sp
         name: "mnemocode-share-forms",
         execute: (context, run) =>
           MnemoCodeShareFormsCase.run(context, profile, run, openWithLinkedPhrase, waitText),
+      });
+      cases.push({
+        name: "mnemocode-repaired-cards",
+        execute: (context, run) =>
+          MnemoCodeRepairedCardsCase.run(context, profile, run, openWithLinkedPhrase, waitText),
       });
       for (const operation of ["restore", "repair"])
         cases.push({

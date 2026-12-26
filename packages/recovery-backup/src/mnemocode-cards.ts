@@ -211,6 +211,8 @@ export interface MnemoCodeCardRequest extends CardSettings {
 export interface MnemoCodeShareCardRequest extends CardSettings {
   /** The shares as SSKR UR records. */
   readonly records: readonly string[];
+  /** The number the page shows over each share, where one is left out; otherwise from 1. */
+  readonly numbers?: readonly number[] | undefined;
   readonly shareFormat: ShareFormat;
   readonly layout?: "qr";
 }
@@ -452,12 +454,13 @@ export class MnemoCodeCardExporter {
     try {
       for (let share = 0; share < cards.count; share++) {
         using documents = cards.documents(share);
+        const number = request.numbers?.[share] ?? share + 1;
         for (const [name, bytes] of files(documents, request.fileFormat))
-          parts.set(`share-${share + 1}/${name}`, bytes);
+          parts.set(`share-${number}/${name}`, bytes);
         // The PNG file holds what a sheet's QR holds: the share as written, whatever the layout.
         if (request.qr.png)
           qrCodes.push({
-            reference: share + 1,
+            reference: number,
             png: qrPngOf(request.qr, exporter, cards.qrPng(share), () =>
               mnemocode().writeShare(request.records[share] ?? "", request.shareFormat),
             ),

@@ -1,8 +1,9 @@
 // The settings of MnemoCode's cards, written once (apps/key-derivation/src/partials/
-// mnemocode-card-settings.html) for the two places that print cards: Encode's card stage, whose ids
-// begin "mnemocode-card", and the Preview cards tab, whose ids begin "mnemocode-preview". The page's
-// CardOutput (recovery-mnemocode-card-settings.ts) reads either set by its prefix. Encode's cards
-// take no QR choice of their own: they print the QR code that Encode's QR choice makes.
+// mnemocode-card-settings.html) for the places that print cards: Encode's card stage, whose ids
+// begin "mnemocode-card", the repaired shares of Forgotten, "mnemocode-repair-card", and the Preview
+// cards tab, "mnemocode-preview". The page's CardOutput (recovery-mnemocode-card-settings.ts) reads
+// each set by its prefix. Encode's cards take no QR choice of their own: they print the QR code that
+// Encode's QR choice makes; a repaired share's QR code is a card of its own.
 import { readFileSync } from "node:fs";
 import { removeElementById } from "./html-elements.mjs";
 import { expandPrefixedMarkers } from "./prefixed-markers.mjs";
@@ -14,9 +15,13 @@ const SOURCE = new URL(
 const PREFIX_TOKEN = "__MNEMOCODE_PREFIX__";
 const MARKER_NAME = "MNEMOCODE_CARD_SETTINGS";
 /** The places that print cards, by the prefix of their ids. */
-export const CARD_SETTINGS_PREFIXES = Object.freeze(["mnemocode-card", "mnemocode-preview"]);
-/** The places whose cards follow a QR choice made elsewhere: Encode's, stage 5. */
-const QR_CHOSEN_ELSEWHERE = new Set(["mnemocode-card"]);
+export const CARD_SETTINGS_PREFIXES = Object.freeze([
+  "mnemocode-card",
+  "mnemocode-repair-card",
+  "mnemocode-preview",
+]);
+/** The places without a list of QR choices: Encode's follow stage 5, repaired shares have a tick. */
+const NO_QR_LIST = new Set(["mnemocode-card", "mnemocode-repair-card"]);
 
 /** Build-time card settings for `<!-- MNEMOCODE_CARD_SETTINGS: prefix -->`. */
 export class MnemoCodeCardSettingsTemplate {
@@ -29,7 +34,7 @@ export class MnemoCodeCardSettingsTemplate {
       throw new Error(`Invalid MnemoCode card settings prefix: ${String(prefix)}.`);
     const source = (MnemoCodeCardSettingsTemplate.#source ??= readFileSync(SOURCE, "utf8"));
     const settings = source.replaceAll(PREFIX_TOKEN, prefix);
-    return QR_CHOSEN_ELSEWHERE.has(prefix)
+    return NO_QR_LIST.has(prefix)
       ? removeElementById(settings, `${prefix}-qr-field`, "MnemoCode card settings")
       : settings;
   }

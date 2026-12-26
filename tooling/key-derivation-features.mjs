@@ -335,6 +335,8 @@ export function applyKeyDerivationFeatureTemplate(template, features) {
     rendered = removeBalancedElement(rendered, "mnemocode-cards-output");
     rendered = removeBalancedElement(rendered, "mnemocode-heirs-section");
     rendered = removeBalancedElement(rendered, "mnemocode-encode-qr-cards-note");
+    rendered = removeBalancedElement(rendered, "mnemocode-repair-cards");
+    rendered = removeBalancedElement(rendered, "mnemocode-repair-cards-note");
     rendered = removeBalancedElement(rendered, "mnemocode-preview-panel");
     rendered = removeButtons(rendered, "aria-controls", "mnemocode-preview-panel");
   }

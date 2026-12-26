@@ -18,7 +18,7 @@ import {
 import { BackupCheckSection } from "./recovery-mnemocode-backup-check.js";
 import { selectedMode } from "./recovery-mnemocode-fields.js";
 import { appendRememberedWord } from "./recovery-mnemocode-results.js";
-import { latestShares } from "./recovery-mnemocode-share-store.js";
+import { shownSplit } from "./recovery-mnemocode-share-store.js";
 import { chosenShareSet, installShareSets } from "./recovery-mnemocode-share-choice.js";
 import { backupSteps, type BackupFiles } from "./recovery-mnemocode-backup-steps.js";
 import { InputRevision } from "./recovery-input-revision.js";
@@ -99,7 +99,7 @@ export class MnemoCodeSplitSection {
   }
 
   #changed(): void {
-    latestShares.forget("split");
+    shownSplit.wipe();
     RenderedSecrets.replace(this.#result);
     // Only this section's Show button: the records of Encode keep theirs.
     required<HTMLElement>("#mnemocode-split-output").dispatchEvent(
@@ -214,11 +214,10 @@ export class MnemoCodeSplitSection {
       text: share,
       fileName: `share-${at + 1}-qr.png`,
     }));
-    latestShares.shares = {
+    shownSplit.shares = {
       records: outcome.records,
       form,
       masked: Masking.of(mode).masked,
-      origin: "split",
     };
     this.#backupCheck.offer(
       new ShareBackupCheck({

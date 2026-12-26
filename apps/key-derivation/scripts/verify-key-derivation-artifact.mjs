@@ -213,6 +213,8 @@ const requiredIds = [
   "mnemocode-preview-panel",
   "mnemocode-preview-template",
   "mnemocode-preview-save",
+  "mnemocode-repair-cards",
+  "mnemocode-repair-card-save",
   "mhfe-panel",
   "mhfe-source",
   "mhfe-container",

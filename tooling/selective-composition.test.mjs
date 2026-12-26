@@ -94,6 +94,7 @@ describe("selective bundle graph guards", () => {
         "apps/key-derivation/src/ui/recovery-mnemocode-cards.ts",
         "apps/key-derivation/src/ui/recovery-mnemocode-heirs.ts",
         "apps/key-derivation/src/ui/recovery-mnemocode-heir-route.ts",
+        "apps/key-derivation/src/ui/recovery-mnemocode-repaired-cards.ts",
         "packages/recovery-backup/src/mnemocode-cards.ts",
         "packages/recovery-backup/src/mnemocode-heirs.ts",
       ])

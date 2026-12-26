@@ -14,7 +14,7 @@ import {
 } from "@ckd/recovery-backup/mnemocode-cards.js";
 import { mnemoCodeDatesFor, type MnemoCodeMode } from "@ckd/recovery-backup/mnemocode.js";
 import { mnemoCodeSelfTest } from "./recovery-mnemocode-self-test.js";
-import { latestShares } from "./recovery-mnemocode-share-store.js";
+import { shownSplit } from "./recovery-mnemocode-share-store.js";
 import { required, type RecoveryFeatureContext } from "./recovery-workspace-shared.js";
 import type { RecoveryFeature } from "./recovery-feature.js";
 import { InputRevision } from "./recovery-input-revision.js";
@@ -129,7 +129,7 @@ class CardExport {
       this.#inputs.watch(required(selector));
     this.#inputs.bindPageLifetime();
     const forget = (): void => this.#exporter.forgetDetails();
-    latestShares.onChange(() => {
+    shownSplit.onChange(() => {
       forget();
       this.#inputs.revise();
     });
@@ -147,7 +147,7 @@ class CardExport {
   /** Read every setting and the selected source before the first asynchronous turn. */
   #captureRender(): () => MnemoCodeCardFile {
     const settings = this.#output.settings();
-    const shares = this.#source.printsShares ? latestShares.shares : undefined;
+    const shares = this.#source.printsShares ? shownSplit.shares : undefined;
     if (shares !== undefined) {
       const request = {
         ...settings,

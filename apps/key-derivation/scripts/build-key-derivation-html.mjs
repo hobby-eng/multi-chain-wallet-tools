@@ -233,6 +233,7 @@ export const installBip38EncryptionFeature = createBip38EncryptionInstaller(${JS
             ["mnemocode-cards", "recovery-mnemocode-cards.ts"],
             ["mnemocode-cards", "recovery-mnemocode-heirs.ts"],
             ["mnemocode-cards", "recovery-mnemocode-preview.ts"],
+            ["mnemocode-cards", "recovery-mnemocode-repaired-cards.ts"],
             // Shares need MnemoCode and the SSKR library both.
             ...(mnemocodeShares ? [["mnemocode", "recovery-mnemocode-shares.ts"]] : []),
             ["mhfe", "recovery-mhfe.ts"],

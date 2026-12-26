@@ -1,8 +1,9 @@
 // The settings of MnemoCode's cards: on Encode, which cards it prints, the phrase above or the
-// shares of a split; and, there and on the Preview cards tab, how, in MnemoCode's designs, sheets,
-// files and QR choices. Both places show the same settings (partials/mnemocode-card-settings.html),
-// each with ids of its own prefix. Only the choices that the output takes are offered; the exports
-// (recovery-mnemocode-cards.ts, recovery-mnemocode-preview.ts) read them once a press.
+// shares of a split; and, there, on the Preview cards tab and under Forgotten's repaired shares,
+// how, in MnemoCode's designs, sheets, files and QR choices. Each place shows the same settings
+// (partials/mnemocode-card-settings.html), with ids of its own prefix. Only the choices that the
+// output takes are offered; the exports (recovery-mnemocode-cards.ts, recovery-mnemocode-preview.ts,
+// recovery-mnemocode-repaired-cards.ts) read them once a press.
 import {
   CARD_QR_CHOICES,
   cardQrChoice,
@@ -27,7 +28,7 @@ import {
 import { whenMnemoCodeLoaded } from "@ckd/recovery-backup/mnemocode-engine.js";
 import { isShareFormat } from "@ckd/recovery-backup/mnemocode-facts.js";
 import { MnemoCodeEncodeQr, type QrMade } from "./recovery-mnemocode-encode-qr.js";
-import { latestShares } from "./recovery-mnemocode-share-store.js";
+import { shownSplit } from "./recovery-mnemocode-share-store.js";
 import { NO_SPLIT, chosenSetValue } from "./recovery-mnemocode-share-choice.js";
 import { MNEMOCODE_EMBROIDERY } from "./recovery-mnemocode-help.js";
 import { required } from "./recovery-workspace-shared.js";
@@ -36,9 +37,8 @@ import { required } from "./recovery-workspace-shared.js";
 const MAX_CARD_TEXT = 512 * 1024;
 
 /**
- * The cards a set of settings is for: Encode's, of the backup it makes, whose ids begin with
- * "mnemocode-card", or the samples of the Preview cards tab, whose ids begin with
- * "mnemocode-preview".
+ * The cards a set of settings is for, by the start of its ids: Encode's, of the backup it makes,
+ * those of the shares that Forgotten wrote again, or the samples of the Preview cards tab.
  */
 export interface CardKind {
   readonly ids: string;
@@ -47,6 +47,10 @@ export interface CardKind {
 }
 
 export const BACKUP_CARDS: CardKind = Object.freeze({ ids: "mnemocode-card", samples: false });
+export const REPAIRED_CARDS: CardKind = Object.freeze({
+  ids: "mnemocode-repair-card",
+  samples: false,
+});
 export const SAMPLE_CARDS: CardKind = Object.freeze({ ids: "mnemocode-preview", samples: true });
 
 /** What a set of cards prints, which the settings offered follow. */
@@ -181,7 +185,7 @@ export class CardSource implements PrintedCards {
       this.#fileFormat,
     ])
       control?.addEventListener("change", listener);
-    latestShares.onChange(listener);
+    shownSplit.onChange(listener);
   }
 
   /** Whether the shares of the split are printed rather than the phrase's codes. */

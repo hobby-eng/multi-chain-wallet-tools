@@ -16,7 +16,7 @@ import { backupSteps, type BackupFiles } from "./recovery-mnemocode-backup-steps
 import { deriverHeirRoute } from "./recovery-mnemocode-heir-route.js";
 import { readBackupPlan } from "./recovery-mnemocode-pipeline.js";
 import { mnemoCodeSelfTest } from "./recovery-mnemocode-self-test.js";
-import { latestShares } from "./recovery-mnemocode-share-store.js";
+import { shownSplit } from "./recovery-mnemocode-share-store.js";
 import { required, type RecoveryFeatureContext } from "./recovery-workspace-shared.js";
 
 class MnemoCodeHeirsSection {
@@ -77,13 +77,9 @@ class MnemoCodeHeirsSection {
   #shareCardCodes(plan: MnemoCodeBackupPlan): number | undefined {
     const form = plan.shareForm;
     if (plan.embroidery || form === undefined || !shareFormatHasCards(form)) return undefined;
-    const held = latestShares.shares;
+    const held = shownSplit.shares;
     const record = held?.records[0];
-    if (
-      held?.origin !== "split" ||
-      record === undefined ||
-      held.masked !== Masking.of(plan.mode).masked
-    )
+    if (record === undefined || held?.masked !== Masking.of(plan.mode).masked)
       throw new Error("The split of this backup is not there to name its own codes.");
     return mnemocode().ownShareCards(record, form);
   }

@@ -12,7 +12,7 @@ const ids = (html) => [...html.matchAll(/\bid="([^"]+)"/gu)].map((match) => matc
 describe("shared MnemoCode card settings", () => {
   const settings = new MnemoCodeCardSettingsTemplate();
 
-  it("expands Encode's and Preview's settings with ids of their own", () => {
+  it("expands every place's settings with ids of their own", () => {
     const rendered = settings.expand(CARD_SETTINGS_PREFIXES.map(marker).join("\n"));
     const renderedIds = ids(rendered);
     expect(new Set(renderedIds).size).toBe(renderedIds.length);
@@ -25,6 +25,7 @@ describe("shared MnemoCode card settings", () => {
     }
     // Encode's cards print the QR code of Encode's own QR choice; a preview chooses its own.
     expect(renderedIds).not.toContain("mnemocode-card-qr");
+    expect(renderedIds).not.toContain("mnemocode-repair-card-qr");
     expect(renderedIds).toContain("mnemocode-preview-qr");
     // Every label names a field of its own settings.
     for (const [, reference] of rendered.matchAll(/\bfor="([^"]+)"/gu))

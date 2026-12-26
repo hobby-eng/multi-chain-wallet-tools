@@ -1078,7 +1078,7 @@ With a share set chosen in **Shamir shares**, **Encode** makes the shares and ch
 
 ###### Printable cards (PDF, PNG or JPEG)
 
-The `mnemocode-cards` feature has MnemoCode draw cards that look like design samples: the encoded phrase in representation 3, 4 or 5, or the shares last split or repaired. Card files keep the codes in XMP metadata, which Decode, Re-encode and Restore read; a photograph or scan is not read. Builds without the feature lack card and heirs controls; MnemoCode's file keeps its card module.
+The `mnemocode-cards` feature has MnemoCode draw cards that look like design samples: the encoded phrase in representation 3, 4 or 5, the shares of a split, or the shares that [Forgotten](#repairing-shares) wrote again. Card files keep the codes in XMP metadata, which Decode, Re-encode and Restore read; a photograph or scan is not read. Builds without the feature lack card and heirs controls; MnemoCode's file keeps its card module.
 
 **⚠ The cards are not Shamir shares: every real card is needed, and without Seedshift anyone who knows MnemoCode reads the phrase from them.** Print at actual size. See [Cards and QR codes](https://github.com/hobby-eng/mnemocode#cards-and-qr-codes).
 
@@ -1297,7 +1297,7 @@ Paste the record or codes, choose the Seedshift mode and, for raw codes, the rep
 
 ###### Repairing shares
 
-Type the shares with `?` for unreadable codes or digits, as in Restore. They come back whole, in their own form or the one under "Write the shares as", without showing the phrase, ready to print as cards. Below the threshold each share is repaired from its own checks, and one that fits several ways is shown in each; several fitting sets each show their phrase's fingerprint, and none is chosen. A share whose mark nothing settles is left out, not guessed.
+Type the shares with `?` for unreadable codes or digits, as in Restore. They come back whole, in their own form or the one under "Write the shares as", without showing the phrase. Shares written as Unicode codes or colors can be printed under the result: choose a file format in **Print these shares as cards**, then the sheet and design, and press **Save cards**. Several shares are saved as one ZIP with a folder for each, numbered as on the page. The cards hold the repaired shares themselves, not a new split, so each belongs to the same set as your other shares. Below the threshold each share is repaired from its own checks, and one that fits several ways is shown in each; several fitting sets each show their phrase's fingerprint, and none is chosen. A share whose mark nothing settles is left out, not guessed.
 
 For a Seedshift-masked phrase, give the mode and dates: the wallet is checked after unmasking, but the repaired shares still hold the masked phrase. **Repair the shares** tries at most 2^40 combinations, asking first above 12 hours; **Cancel** stops it. See [Checking and rewriting repaired shares](https://github.com/hobby-eng/mnemocode/blob/main/docs/SSKR.md#checking-and-rewriting-repaired-shares).
 
