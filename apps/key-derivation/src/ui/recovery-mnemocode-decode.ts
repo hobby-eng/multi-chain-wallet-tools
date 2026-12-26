@@ -243,7 +243,7 @@ export class MnemoCodeDecodeTab {
     if (kind === "either" && answer === undefined) {
       this.#inputKind.hidden = false;
       this.#result.append(
-        paragraph("Choose what these codes are, then press Decode again.", "field-note"),
+        paragraph("Choose what these codes are, then press Restore phrase.", "field-note"),
       );
       return true;
     }
