@@ -79,6 +79,24 @@ export function installArrowKeys(items: readonly HTMLElement[]): void {
   }
 }
 
+/**
+ * The keys of a radio group that draws its choices again when one is taken, such as the derivation
+ * types: heard on the group, so that they outlive a drawing. The reachable choice that the key moves
+ * to is clicked, and the choice then checked takes the focus.
+ */
+export function installRadioGroupKeys(group: HTMLElement): void {
+  group.addEventListener("keydown", (event) => {
+    const live = [...group.querySelectorAll<HTMLElement>('[role="radio"]')].filter(reachable);
+    const current = live.findIndex((radio) => radio === event.target);
+    if (current < 0) return;
+    const next = tabIndexAfter(RADIO_KEYS[event.key] ?? event.key, current, live.length);
+    if (next === undefined) return;
+    event.preventDefault();
+    defined(live[next]).click();
+    group.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')?.focus();
+  });
+}
+
 function setTab(
   buttons: readonly HTMLButtonElement[],
   panels: readonly HTMLElement[],

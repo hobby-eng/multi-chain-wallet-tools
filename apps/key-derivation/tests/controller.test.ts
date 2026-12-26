@@ -215,7 +215,6 @@ describe("Key Derivation protocol tabs", () => {
     const focused = vi.fn();
     Object.assign(view, {
       protocolAdapterIdFrom: () => "bitcoin-bip44",
-      protocolAdapterIds: () => ["bitcoin-bip44"],
       focusProtocolButton: focused,
     });
     view.mnemonic.value = `${"abandon ".repeat(11)}about`;
@@ -228,9 +227,7 @@ describe("Key Derivation protocol tabs", () => {
     expect(derive).toHaveBeenCalledTimes(3);
     expect(view.clearResults).toHaveBeenCalledTimes(1);
     view.controls.protocolTabs.click();
-    view.controls.protocolTabs.dispatchEvent(
-      Object.assign(new Event("keydown", { cancelable: true }), { key: "Home" }),
-    );
+    view.controls.protocolTabs.click();
     await settle();
     await settle();
     expect(focused.mock.calls).toEqual([["bitcoin-bip44"], ["bitcoin-bip44"]]);

@@ -592,3 +592,105 @@ it("derives the hidden child wallet again after a child passphrase edit (R65 M-1
     feature[Symbol.dispose]();
   }
 });
+
+/** Which derivation type of the child wallet is checked, reached by Tab and focused. */
+function typeStates(f: ReturnType<typeof fixture>) {
+  const tabs = [
+    ...f.controls.protocolTabs.querySelectorAll<HTMLButtonElement>("[data-adapter-id]"),
+  ];
+  const ids = (shown: (tab: HTMLButtonElement) => boolean) =>
+    tabs.filter(shown).map((tab) => tab.dataset.adapterId);
+  return {
+    checked: ids((tab) => tab.getAttribute("aria-checked") === "true"),
+    reached: ids((tab) => tab.tabIndex === 0),
+    focused: ids((tab) => tab.ownerDocument.activeElement === tab),
+  };
+}
+
+it("moves between the child's derivation types with the arrow keys, Home and End (AUD-045-UI004)", () => {
+  const f = fixture();
+  f.controls.coin.value = "dash";
+  f.controls.coin.dispatchEvent(new Event("change"));
+  const types = [
+    ...f.controls.protocolTabs.querySelectorAll<HTMLButtonElement>("[data-adapter-id]"),
+  ];
+  const ids = types.map((tab) => tab.dataset.adapterId);
+  const [first, second] = ids;
+  const last = ids.at(-1);
+  types.find((tab) => tab.getAttribute("aria-checked") === "true")!.focus();
+  for (const [key, expected] of [
+    ["Home", first],
+    ["ArrowRight", second],
+    ["ArrowLeft", first],
+    ["ArrowUp", last],
+    ["ArrowDown", first],
+    ["End", last],
+    ["Home", first],
+  ] as const) {
+    // The tabs were drawn again: the key goes to the one that holds the focus now.
+    const focused = f.page.activeElement!;
+    const event = Object.assign(new Event("keydown", { bubbles: true, cancelable: true }), { key });
+    focused.dispatchEvent(event);
+    f.child.cancelScheduledRefresh();
+    expect(event.defaultPrevented, key).toBe(true);
+    expect(typeStates(f), key).toEqual({
+      checked: [expected],
+      reached: [expected],
+      focused: [expected],
+    });
+    expect(f.child.adapter()?.id, key).toBe(expected);
+  }
+  f.child.clear();
+});
+
+it("keeps the child's results when its shown derivation type is chosen again (AUD-045-UI003)", async () => {
+  const f = fixture();
+  const pending = f.child.derive();
+  reply(f);
+  await pending;
+  f.page.require("bip85-wallet-select-none").click();
+  const selected = () => f.page.require("bip85-wallet-selected-count").textContent;
+  expect(selected()).toBe("0");
+  const shown = f.child.adapter()!.id;
+  vi.useFakeTimers();
+  openType(f, shown);
+  f.controls.protocolTabs.querySelector<HTMLButtonElement>(`[data-adapter-id="${shown}"]`)!.click();
+  await vi.runAllTimersAsync();
+  expect(FakeRecoveryWorker.latest.postMessage).toHaveBeenCalledOnce();
+  expect(f.child.hasResults()).toBe(true);
+  expect(selected()).toBe("0");
+  f.child.clear();
+});
+
+it("opens again on the first coin's default derivation type after a reset (AUD-045-UI002)", () => {
+  const f = fixture();
+  const state = () => [
+    f.controls.coin.value,
+    typeStates(f).checked,
+    f.controls.account.value,
+    f.controls.start.value,
+    f.controls.count.value,
+    f.controls.preview.textContent,
+  ];
+  f.child.resetFeatures();
+  const initial = state();
+  const change = (
+    field: { value: string; dispatchEvent(event: Event): boolean },
+    value: string,
+  ) => {
+    field.value = value;
+    field.dispatchEvent(new Event("change"));
+  };
+  openType(f, "bitcoin-legacy");
+  change(f.controls.account, "7");
+  f.child.resetFeatures();
+  expect(state()).toEqual(initial);
+  change(f.controls.coin, "dash");
+  openType(f, "dash-platform");
+  f.child.resetFeatures();
+  expect(state()).toEqual(initial);
+  // Nothing of the visit is kept for the type either.
+  openType(f, "bitcoin-legacy");
+  expect(f.controls.account.value).toBe("0");
+  f.child.clear();
+});

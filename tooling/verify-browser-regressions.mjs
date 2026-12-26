@@ -44,6 +44,7 @@ import { AccountCoinCandidatesCase } from "./browser-cases/account-coin-candidat
 import { CoinJoinPartialCase } from "./browser-cases/coinjoin-partial.mjs";
 import { ProtocolNavigationCase } from "./browser-cases/protocol-navigation.mjs";
 import { DashAccountKeptCase } from "./browser-cases/dash-account-kept.mjs";
+import { DerivationTypeKeysCase } from "./browser-cases/derivation-type-keys.mjs";
 import { RecoverySourceRoutingCase } from "./browser-cases/recovery-source-routing.mjs";
 import { MnemonicDiagnosticLifetimeCase } from "./browser-cases/mnemonic-diagnostic-lifetime.mjs";
 import assert from "node:assert/strict";
@@ -393,6 +394,13 @@ for (const browserName of (process.env.BROWSER_ENGINES ?? "chromium,firefox").sp
         execute: async (context, run) => {
           const page = await open(context, profile, "key-derivation", run);
           run.checks.push(await ProtocolNavigationCase.run(page));
+        },
+      });
+      cases.push({
+        name: "derivation-type-keys",
+        execute: async (context, run) => {
+          const page = await open(context, profile, "key-derivation", run);
+          run.checks.push(await DerivationTypeKeysCase.run(page));
         },
       });
       cases.push({

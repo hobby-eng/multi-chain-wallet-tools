@@ -1,4 +1,5 @@
 import { ResultMode } from "@ckd/ui/result-mode.js";
+import { installRadioGroupKeys } from "@ckd/ui/tabs.js";
 import { SecretToggle } from "@ckd/ui/secret-toggle.js";
 import { AccountExportController } from "./account-export-controller.js";
 import type { CoinAdapter } from "@ckd/coins/registry.js";
@@ -485,14 +486,22 @@ export class Bip85ChildWallet {
     const notes = this.#workspace?.querySelectorAll<HTMLElement>("[data-coin-family-note]") ?? [];
     for (const note of notes) note.hidden = note.dataset.coinFamilyNote !== familyId;
   };
+  /** The build's first coin with its default derivation type and settings, as the workspace opens. */
+  readonly #configureInitial = (): void => {
+    if (this.#controls === null) return;
+    const initialFamily = this.#options.coinFamilies[0];
+    if (initialFamily === undefined) return;
+    // The settings shown belong to no type any more, so none are kept.
+    this.#adapter = null;
+    this.#configure(this.#options.getDefaultCoinAdapter(initialFamily.id));
+  };
   readonly #initialize = (): void => {
     if (this.#controls !== null) return;
     this.#controls = this.#createControls();
     if (this.#controls === null) return;
     populateCoinSelect(this.#controls.coin, this.#registry);
-    const initialFamily = this.#options.coinFamilies[0];
-    if (initialFamily === undefined) return;
-    this.#configure(this.#options.getDefaultCoinAdapter(initialFamily.id));
+    if (this.#options.coinFamilies.length === 0) return;
+    this.#configureInitial();
     this.#controls.coin.addEventListener("change", () => {
       if (this.#controls === null) return;
       this.#selectSilentPayment(false);
@@ -509,10 +518,15 @@ export class Bip85ChildWallet {
       if (!(event.target instanceof Element)) return;
       const id = event.target.closest<HTMLButtonElement>("[data-adapter-id]")?.dataset.adapterId;
       if (id === undefined) return;
+      const shown = id === this.#adapter?.id;
+      // The type already shown is no new selection, as in the original wallet (controller.ts): its
+      // branch and selected rows stay (AUD-045-UI003).
+      if (shown && !this.#silentPaymentActive) return;
       this.#selectSilentPayment(false);
-      if (id !== this.#adapter?.id) this.#configure(this.#options.getCoinAdapter(id));
-      else this.#scheduleRefresh();
+      if (shown) this.#scheduleRefresh();
+      else this.#configure(this.#options.getCoinAdapter(id));
     });
+    installRadioGroupKeys(this.#controls.protocolTabs);
     for (const control of [
       this.#controls.network,
       this.#controls.account,
@@ -744,13 +758,18 @@ export class Bip85ChildWallet {
     this.#refresh.cancel();
     this.#silentPayment?.cancelScheduledRefresh();
   };
-  /** Return optional child features to their initial unselected state and forget kept settings. */
+  /**
+   * Return the workspace to what it first opens with: no optional feature, no kept settings, and the
+   * build's first coin with its default derivation type (AUD-045-UI002).
+   */
   readonly resetFeatures = () => {
     this.#settings.clear();
     if (this.#includeSilentPayment !== null) this.#includeSilentPayment.checked = false;
     this.#selectSilentPayment(false);
     this.#syncSilentPayment();
     this.#silentPayment?.reset();
+    this.#configureInitial();
+    this.#refresh.cancel();
   };
 }
 /** Compatibility installer; the class owns the original callback surface. */

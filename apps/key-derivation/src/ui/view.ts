@@ -592,11 +592,6 @@ export class KeyDerivationView {
     if (!(target instanceof Element)) return undefined;
     return target.closest<HTMLButtonElement>("[data-adapter-id]")?.dataset.adapterId;
   };
-  readonly protocolAdapterIds = (): string[] => {
-    return [
-      ...this.controls.protocolTabs.querySelectorAll<HTMLButtonElement>("[data-adapter-id]"),
-    ].flatMap((button) => button.dataset.adapterId ?? []);
-  };
   readonly focusProtocolButton = (adapterId: string): void => {
     this.controls.protocolTabs
       .querySelector<HTMLButtonElement>(`[data-adapter-id="${adapterId}"]`)

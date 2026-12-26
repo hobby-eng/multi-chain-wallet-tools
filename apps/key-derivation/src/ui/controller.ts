@@ -1,5 +1,5 @@
 import { BIP39_WORD_COUNTS, type Bip39WordCount } from "@ckd/core/bip39-word-counts.js";
-import { isTabKey, tabIndexAfter } from "@ckd/ui/tabs.js";
+import { installRadioGroupKeys } from "@ckd/ui/tabs.js";
 import type { CoinAdapter } from "@ckd/coins/registry.js";
 import { tokenNetworkVariant, type PhraseSeedReaders } from "@ckd/coins/registry-base.js";
 import {
@@ -645,17 +645,7 @@ export class KeyDerivationController {
       const id = this.#view.protocolAdapterIdFrom(event.target);
       if (id !== undefined) this.#selectProtocol(id);
     });
-    this.#view.controls.protocolTabs.addEventListener("keydown", (event) => {
-      if (!isTabKey(event.key)) return;
-      const adapterIds = this.#view.protocolAdapterIds();
-      const current = adapterIds.indexOf(this.#adapter.id);
-      if (current < 0 || adapterIds.length === 0) return;
-      event.preventDefault();
-      const index = tabIndexAfter(event.key, current, adapterIds.length);
-      const id = index === undefined ? undefined : adapterIds[index];
-      if (id === undefined) return;
-      this.#selectProtocol(id);
-    });
+    installRadioGroupKeys(this.#view.controls.protocolTabs);
   }
 
   #selectProtocol(id: string): void {
