@@ -421,7 +421,14 @@ export function createActivityRenderers(document: Document) {
             "Proof-verified DPNS names",
             identity.dpnsNames.length === 0 ? "None found" : identity.dpnsNames.join(", "),
           ],
-          ["Explorer aliases", aliases.length === 0 ? "None indexed" : aliases.join(", ")],
+          [
+            "Explorer aliases",
+            history === null
+              ? "Unavailable"
+              : aliases.length === 0
+                ? "None indexed"
+                : aliases.join(", "),
+          ],
           ["Revision", identity.revision.toLocaleString()],
           ["Identity nonce", identity.nonce?.toLocaleString() ?? "Unavailable"],
           ["Registered", formatDate(history?.registeredAtMs ?? null)],
@@ -430,7 +437,10 @@ export function createActivityRenderers(document: Document) {
           ["Funding source", fundingSource],
           ["Funding Core outpoint", fundingCoreTransaction],
           ["Funding data status", fundingDataStatus],
-          ["System Identity", history?.systemIdentity === true ? "Yes" : "No"],
+          [
+            "System Identity",
+            history === null ? "Unavailable" : history.systemIdentity ? "Yes" : "No",
+          ],
         ],
         "positive",
       ),
@@ -573,28 +583,28 @@ export function createActivityRenderers(document: Document) {
       {
         key: "activity",
         label: "Activity",
-        count: history?.activity.length ?? 0,
+        count: history?.activity.length ?? null,
         content: activity,
       },
       {
         key: "documents",
         label: "Documents",
-        count: history?.documents.length ?? 0,
+        count: history?.documents.length ?? null,
         content: documents,
       },
       {
         key: "contracts",
         label: "Contracts",
-        count: history?.dataContracts.length ?? 0,
+        count: history?.dataContracts.length ?? null,
         content: contracts,
       },
       {
         key: "withdrawals",
         label: "Withdrawals",
-        count: history?.withdrawals.length ?? 0,
+        count: history?.withdrawals.length ?? null,
         content: withdrawals,
       },
-      { key: "tokens", label: "Tokens", count: history?.tokens.length ?? 0, content: tokens },
+      { key: "tokens", label: "Tokens", count: history?.tokens.length ?? null, content: tokens },
     ];
     const container = document.createElement("section");
     container.className = "viewer-identity-tabs";
