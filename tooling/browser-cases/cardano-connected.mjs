@@ -304,9 +304,9 @@ export class CardanoConnectedCase {
     await field.fill(KEY);
     await page.locator("#viewer-coin").selectOption("bitcoin");
     await block.waitFor({ state: "hidden" });
-    // The history limit gives back the page's own bounds and note.
-    assert.notEqual(await limit.getAttribute("max"), "200");
-    assert.doesNotMatch(await historyNote(page), /Demeter/u);
+    // Bitcoin's lookups take no history limit, so Cardano's goes with its bounds and note.
+    await page.locator("#viewer-history-field").waitFor({ state: "hidden" });
+    assert.equal(await limit.isDisabled(), true);
     assert.equal(await field.evaluate((field) => field.value), KEY);
     await page.locator("#clear-viewer").click();
     assert.equal(await field.evaluate((field) => field.value), "");

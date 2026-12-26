@@ -2863,7 +2863,7 @@ Cardano lookups use Demeter's Blockfrost-compatible API with your own free key; 
 
 #### Newest history entries to load
 
-How many of the newest entries each history section loads. For Dash: 1 to 1,000, default 200, with totals still covering the complete indexed history where the provider has it. A Dash Core address lists its pending transactions first, and they count toward the limit; the ledger says how many transactions it leaves out. For Cardano: 1 to 200, default 20; each transaction shown costs two Demeter requests, so an address lookup costs about 5 + 2 × this limit. Each history section on the page is capped at this limit.
+How many of the newest entries each history section loads. The field appears only for Dash and Cardano, whose lookups take a limit. For Dash: 1 to 1,000, default 200, with totals still covering the complete indexed history where the provider has it. A Dash Core address lists its pending transactions first, and they count toward the limit; the ledger says how many transactions it leaves out. For Cardano: 1 to 200, default 20; each transaction shown costs two Demeter requests, so an address lookup costs about 5 + 2 × this limit. Each history section on the page is capped at this limit.
 
 <a id="viewer-batch-concurrency"></a>
 

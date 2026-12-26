@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 // First, so that the fixture's mock of the page's downloads stands before the page's modules load.
-import { exportedText, fixture, network, renderedSummaries, settle } from "./multichain-fixture.js";
+import {
+  exportedText,
+  fixture,
+  network,
+  renderedSummaries,
+  settle,
+  type Control,
+} from "./multichain-fixture.js";
 import { clearAll } from "@ckd/test-support/clear-all.js";
 import { BITCOIN_LOOKUP_FORM } from "../src/bitcoin-lookup-form.js";
 import { emptyPublicHistory as emptyHistory } from "@ckd/public-data-providers/history.js";
@@ -534,6 +541,33 @@ it("names in the proof line how many lookups' confirmed history was read", async
     await settle();
     expect(element("diagnostic-proof").textContent).toBe(proof);
   }
+});
+
+// AUD-048-UI006: only a coin whose reads take a limit shows the field, and only then it can refuse.
+it("shows the history limit for Dash and hides it for the coins that take none", async () => {
+  const { element } = fixture();
+  await settle();
+  const field = element("viewer-history-field");
+  const limit = element("viewer-history-limit") as Control & { min: string; max: string };
+  const select = async (coin: string) => {
+    element("viewer-coin").value = coin;
+    element("viewer-coin").dispatchEvent(new Event("change"));
+    await settle();
+  };
+  await select("dash");
+  const own = { min: limit.min, max: limit.max, value: "7" };
+  limit.value = "7";
+  for (const coin of ["bitcoin", "ethereum", "gnosis", "tron", "hedera"]) {
+    await select(coin);
+    expect({ coin, hidden: field.hidden, disabled: limit.disabled }).toEqual({
+      coin,
+      hidden: true,
+      disabled: true,
+    });
+  }
+  await select("dash");
+  expect({ min: limit.min, max: limit.max, value: limit.value }).toEqual(own);
+  expect([field.hidden, limit.disabled]).toEqual([false, false]);
 });
 
 it("claims no history for a balance read without a height (Tron)", async () => {
