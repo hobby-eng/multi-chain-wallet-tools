@@ -5,6 +5,9 @@ import { decodeScript, MalformedScriptError } from "../src/script.js";
 
 const SCRIPT = "76a914751e76e8199196d454941c45d1b3a323f1433bd688ac";
 const DESCRIPTOR = "pkh(0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798)";
+// The public master key of BIP32's test vector 1.
+const ACCOUNT =
+  "xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ESFjqJoCu1Rupje8YtGqsefD265TMg7usUDFdp6W1EGMcet8";
 const selection = {
   chain: "bitcoin",
   network: "regtest",
@@ -46,10 +49,19 @@ describe("the Script decoder admits exact external settings before its library c
   });
 
   it.each(["", "2147483648", "0x1", "1.1"])(
-    "refuses descriptor index %s without numeric fallback",
+    "refuses index %s for a `*`, without numeric fallback, and ignores it elsewhere",
     (wildcardIndex) => {
       const decoder = new ScriptDecoder({ script: true, descriptor: true });
-      expect(() => decoder.decode(DESCRIPTOR, { ...selection, wildcardIndex })).toThrow();
+      const typed = { ...selection, network: "mainnet", wildcardIndex };
+      for (const path of ["0/*", "<0;1>/*"])
+        expect(() => decoder.decode(`pkh(${ACCOUNT}/${path})`, typed)).toThrow(
+          "Descriptor wildcard index must be an integer from 0 to 2147483647.",
+        );
+      // AUD-046-UI002: without a `*` the index says nothing, so it decides nothing.
+      for (const fixed of [DESCRIPTOR, `pkh(${ACCOUNT}/<0;1>)`, `pkh(${ACCOUNT}/0/5)`])
+        expect(decoder.decode(fixed, typed)).toEqual(
+          decoder.decode(fixed, { ...typed, wildcardIndex: "0" }),
+        );
     },
   );
 

@@ -122,7 +122,8 @@ export class ScriptDecoder {
             chain,
             network,
             multipathChoice: selection.branch,
-            wildcardIndex: selection.wildcardIndex,
+            // Only a `*` takes the index: a descriptor without one ignores the field, blank or not.
+            wildcardIndex: text.includes("*") ? selection.wildcardIndex : 0,
           }),
         ).decode(),
       };
