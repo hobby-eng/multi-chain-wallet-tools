@@ -4,7 +4,10 @@ import { PassiveQrPage } from "@ckd/test-support/qr-page.js";
 import { renderResults, type ResultsRenderOptions } from "../src/ui/results.js";
 import { vi } from "vitest";
 
-function render(mode: "basic" | "advanced") {
+function render(
+  mode: "basic" | "advanced",
+  account: Pick<DerivationResult, "basicSummary" | "summary"> = { basicSummary: [], summary: [] },
+) {
   const page = new PassiveQrPage();
   Object.assign(page, {
     createDocumentFragment: () => page.createElement("fragment"),
@@ -43,8 +46,7 @@ function render(mode: "basic" | "advanced") {
     title: "Public fixture",
     networkLabel: "mainnet",
     pathTemplate: "m/i",
-    basicSummary: [],
-    summary: [],
+    ...account,
     notices: [],
     rows: [0, 1].map((index) => ({
       index,
@@ -62,7 +64,7 @@ function render(mode: "basic" | "advanced") {
     result,
     options,
   );
-  return { options, calls, selected, windows, list };
+  return { options, calls, selected, windows, list, summary };
 }
 
 afterEach(() => {
@@ -87,4 +89,40 @@ it("keeps selection and paging callback receivers", () => {
   next.click();
   expect(view.selected).toEqual([{ owner: view.options, index: 0, checked: false }]);
   expect(view.windows).toEqual([{ owner: view.options, start: 1 }]);
+});
+
+/** The heading and the note of the account card. */
+function accountCard(...parameters: Parameters<typeof render>) {
+  const { summary } = render(...parameters);
+  const text = (selector: string) => summary.querySelector(selector)?.textContent;
+  return [text(".public-card-kicker") ?? text(".root-card-kicker"), text(".public-card-note")];
+}
+
+const PATH = field("accountPath", "Account path", "m/32'/5'/0'");
+const XPUB = field("masterXpub", "Master xpub", "synthetic xpub");
+const SECRET = field("spendingKey", "Spending key", "synthetic key", true);
+const KEYS =
+  "No private keys. Anyone who has these keys can see this account's addresses and balance";
+
+it("names public keys on the account card only when it holds one (AUD-045-UI007)", () => {
+  const shielded = { basicSummary: [], summary: [PATH, SECRET] };
+  expect(accountCard("basic", shielded)).toEqual([
+    "ACCOUNT",
+    "No keys on this card. Advanced shows the account's other fields.",
+  ]);
+  expect(accountCard("advanced", shielded)).toEqual(["ACCOUNT-SCOPED MATERIAL", undefined]);
+  // Solana and the other SLIP-10 coins: their derivation alone, in Advanced.
+  const derivation = field("derivation", "Derivation", "SLIP-10");
+  expect(accountCard("advanced", { basicSummary: [], summary: [derivation] })).toEqual([
+    "ACCOUNT",
+    "No keys on this card.",
+  ]);
+  const account = { basicSummary: [], summary: [XPUB, PATH, SECRET] };
+  expect(accountCard("basic", account)).toEqual([
+    "ACCOUNT · PUBLIC KEYS",
+    `${KEYS}; Advanced shows the private ones.`,
+  ]);
+  const watched = { basicSummary: [], summary: [XPUB, PATH] };
+  for (const mode of ["basic", "advanced"] as const)
+    expect(accountCard(mode, watched)).toEqual(["ACCOUNT · PUBLIC KEYS", `${KEYS}.`]);
 });

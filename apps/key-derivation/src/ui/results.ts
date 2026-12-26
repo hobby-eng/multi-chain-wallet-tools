@@ -57,6 +57,21 @@ const PUBLIC_ACCOUNT_KEYS: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ * Account fields that hold no key: where the account is, what derived it, and DashPay's identities.
+ * A card with these alone neither names public keys nor speaks of what they show (AUD-045-UI007).
+ */
+const KEYLESS_ACCOUNT_FIELDS: ReadonlySet<string> = new Set([
+  "accountPath",
+  "masterFingerprint",
+  "derivation",
+  "implementation",
+  "ownIdentityId",
+  "ownIdentityIdHex",
+  "contactIdentityId",
+  "contactIdentityIdHex",
+]);
+
+/**
  * Renders result fields, paging and disclosure controls through one composition entry.
  * @help deriver-column-path
  * @help deriver-column-address
@@ -65,6 +80,19 @@ const PUBLIC_ACCOUNT_KEYS: ReadonlySet<string> = new Set([
  * @help deriver-message-signing-open
  */
 export class ResultRendering {
+  /** What the card without private keys says of its fields, and of those only Advanced shows. */
+  static #publicCardNote(keys: boolean, advanced: boolean, result: DerivationResult): string {
+    if (!keys)
+      return advanced || result.summary.every((field) => PUBLIC_ACCOUNT_KEYS.has(field.key))
+        ? "No keys on this card."
+        : "No keys on this card. Advanced shows the account's other fields.";
+    const shown =
+      "No private keys. Anyone who has these keys can see this account's addresses and balance";
+    return advanced || result.summary.every((field) => !field.secret)
+      ? `${shown}.`
+      : `${shown}; Advanced shows the private ones.`;
+  }
+
   static #element<K extends keyof HTMLElementTagNameMap>(
     tag: K,
     className?: string,
@@ -511,6 +539,7 @@ export class ResultRendering {
     if (accountFields.length > 0) {
       // The gold card and its warning mark private keys; a card without any is a plain public one.
       const secret = accountFields.some((field) => field.secret);
+      const keys = accountFields.some((field) => !KEYLESS_ACCOUNT_FIELDS.has(field.key));
       const card = ResultRendering.#element(
         "article",
         secret
@@ -520,7 +549,11 @@ export class ResultRendering {
       card.append(
         secret
           ? ResultRendering.#element("div", "root-card-kicker", "ACCOUNT-SCOPED MATERIAL")
-          : ResultRendering.#element("div", "public-card-kicker", "ACCOUNT · PUBLIC KEYS"),
+          : ResultRendering.#element(
+              "div",
+              "public-card-kicker",
+              keys ? "ACCOUNT · PUBLIC KEYS" : "ACCOUNT",
+            ),
         ResultRendering.#element(
           "h3",
           undefined,
@@ -538,9 +571,7 @@ export class ResultRendering {
           : ResultRendering.#element(
               "p",
               "field-note public-card-note",
-              advanced || result.summary.every((field) => !field.secret)
-                ? "No private keys. Anyone who has these keys can see this account's addresses and balance."
-                : "No private keys. Anyone who has these keys can see this account's addresses and balance; Advanced shows the private ones.",
+              ResultRendering.#publicCardNote(keys, advanced, result),
             ),
       );
       // The field that the watch-only export repeats takes its Save beside its Copy, bound to
