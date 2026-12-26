@@ -3172,7 +3172,7 @@ Per input: whether it is signed, the protocol (ECDSA for legacy and SegWit v0, S
 
 On Bitcoin Cash every input uses BIP143's digest with `SIGHASH_FORKID`, which commits the input amount; a sighash without that flag is marked invalid, and `SIGHASH_UTXOS` also commits every spent output. Bitcoin Cash Node and Dash Core replace no transaction, so their RBF row says so; Dogecoin enforces no relative lock (BIP68), so its inputs have no relative locktime row.
 
-Legacy `SIGHASH_SINGLE`, unlike its SegWit and Taproot forms, commits the output at the input's index and the earlier outputs only as blank placeholders, fixing their number but not their amounts and scripts. Pay to Anchor (P2A, version 1 with a two-byte program), a version 2 program or a version 1 program inside P2SH reads "Witness vN · no signature hash defined": BIP141 gives such versions no spending rules, and BIP341 covers only native version 1 with a 32-byte program.
+Legacy `SIGHASH_SINGLE`, unlike its SegWit and Taproot forms, commits the output at the input's index and the earlier outputs only as blank placeholders, fixing their number but not their amounts and scripts. Pay to Anchor (P2A, version 1 with a two-byte program), a version 2 program or a version 1 program inside P2SH reads "Witness vN · no signature hash defined": BIP141 gives such versions no spending rules, and BIP341 covers only native version 1 with a 32-byte program. A version 0 program must have 20 or 32 bytes; one of another length, native or inside P2SH, reads "Invalid witness v0 program of N bytes · no spend can satisfy it", and no commitment is named for it.
 
 <a id="inspector-psbt-transaction"></a>
 

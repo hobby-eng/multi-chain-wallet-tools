@@ -274,6 +274,37 @@ describe("signature protocol from the supplied UTXO and validated script commitm
     });
   });
 
+  it.each(["bitcoin", "litecoin"] as const)(
+    "claims no signature for a version 0 program of another length on %s (AUD-046-FUN002)",
+    (chain) => {
+      const program = (bytes: number): Buffer =>
+        Buffer.concat([Buffer.from([0x00, bytes]), Buffer.alloc(bytes, 9)]);
+      const nested = (script: Buffer): ParsedPsbt =>
+        v0WithPreviousTransaction(chain, p2sh(script), [
+          redeemScript(script),
+          sighashType(SIGHASH_ALL),
+        ]);
+      const native = (script: Buffer): ParsedPsbt =>
+        v0WithPreviousTransaction(chain, script, [sighashType(SIGHASH_ALL)]);
+      for (const spend of [native, nested]) {
+        const invalid = analyzeInputSigning(spend(program(16)), 0);
+        expect(invalid.protocol).toBe(
+          "Invalid witness v0 program of 16 bytes · no spend can satisfy it",
+        );
+        const nothing = "Nothing · no signature can spend an invalid witness program";
+        expect(invalid.sighash).toMatchObject({
+          label: "None · no signature can spend an invalid witness program",
+          known: false,
+          currentInput: nothing,
+          outputs: nothing,
+          currentInputAmount: nothing,
+        });
+        for (const bytes of [20, 32])
+          expect(analyzeInputSigning(spend(program(bytes)), 0).protocol).toBe("SegWit v0 / BIP143");
+      }
+    },
+  );
+
   it("does not treat a P2SH-wrapped 32-byte version 1 program as Taproot", () => {
     const wrapped = v2([witnessUtxo(p2sh(P2TR)), redeemScript(P2TR), sighashType(SIGHASH_ALL)]);
     expect(scriptCommitmentStatus(wrapped)).toBe("verified");

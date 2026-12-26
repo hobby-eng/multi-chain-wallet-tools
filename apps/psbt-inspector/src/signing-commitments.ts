@@ -10,20 +10,32 @@ import { InspectorNetworkChoice } from "./network-choice.js";
 import type { PsbtChain, SighashCommitments } from "./inspector-coin.js";
 import { defined } from "@ckd/core/defined.js";
 
+type SignedProtocol = "legacy" | "segwit-v0" | "taproot";
 // "unencumbered-witness": a witness version with no signature hash defined (BIP141 leaves versions
-// 1 to 16 unencumbered; BIP341 defines only version 1 with a 32-byte program).
-type SighashProtocol = "legacy" | "segwit-v0" | "taproot" | "unencumbered-witness";
+// 1 to 16 unencumbered; BIP341 defines only version 1 with a 32-byte program). "invalid-witness": a
+// version 0 program of neither 20 nor 32 bytes, which BIP141 lets no spend satisfy.
+type UnsignedProtocol = "unencumbered-witness" | "invalid-witness";
+type SighashProtocol = SignedProtocol | UnsignedProtocol;
 
 const TAPROOT_OUTPUT = /^5120[0-9a-f]{64}$/u;
 const P2SH_OUTPUT = /^a914[0-9a-f]{40}87$/u;
 
-const PROTOCOL_LABELS: Readonly<Record<Exclude<SighashProtocol, "unencumbered-witness">, string>> =
-  {
-    legacy: "Legacy Script",
-    "segwit-v0": "SegWit v0 / BIP143",
-    taproot: "Taproot / BIP341",
-  };
-const NO_SIGHASH_DEFINED = "Not defined · this witness version has no signature hash";
+const PROTOCOL_LABELS: Readonly<Record<SignedProtocol, string>> = {
+  legacy: "Legacy Script",
+  "segwit-v0": "SegWit v0 / BIP143",
+  taproot: "Taproot / BIP341",
+};
+/** What stands in place of a signature hash where the output has none: its label and each row. */
+const NO_SIGHASH: Readonly<Record<UnsignedProtocol, { label: string; row: string }>> = {
+  "unencumbered-witness": {
+    label: "No signature hash defined for this witness version",
+    row: "Not defined · this witness version has no signature hash",
+  },
+  "invalid-witness": {
+    label: "None · no signature can spend an invalid witness program",
+    row: "Nothing · no signature can spend an invalid witness program",
+  },
+};
 // Legacy SIGHASH_SINGLE truncates the outputs after the signed input's index and blanks the
 // earlier ones (amount -1, empty script), so their number is committed but not their content.
 const LEGACY_SINGLE_OUTPUTS =
@@ -77,18 +89,30 @@ function u32(bytes: Uint8Array): number {
   );
 }
 
-function established(protocol: Exclude<SighashProtocol, "unencumbered-witness">): SpendingContext {
+function established(protocol: SignedProtocol): SpendingContext {
   return { candidates: [protocol], label: PROTOCOL_LABELS[protocol] };
 }
 
+function hasNoSighash(protocol: SighashProtocol): protocol is UnsignedProtocol {
+  return protocol === "unencumbered-witness" || protocol === "invalid-witness";
+}
+
 /**
- * A witness program of version 1 to 16 that is not native Taproot, P2A included, has no signature
- * hash. Callers test native Taproot first; inside P2SH even a 32-byte version 1 program is not
- * Taproot (BIP341 defines native outputs only).
+ * How a witness program is spent, native or inside P2SH; null for any other script. Version 0 is
+ * SegWit's only with a 20- or 32-byte program, and no spend can satisfy another length: such an
+ * output was called legacy, with a legacy signature's commitments (AUD-046-FUN002). Version 1 to
+ * 16, P2A included, has no signature hash. Callers test native Taproot first; inside P2SH even a
+ * 32-byte version 1 program is not Taproot (BIP341 defines native outputs only).
  */
-function unencumberedWitness(script: Uint8Array): SpendingContext | null {
+function witnessContext(script: Uint8Array): SpendingContext | null {
   const program = witnessProgram(script);
-  if (program === null || program.version === 0) return null;
+  if (program === null) return null;
+  if (isVersion0Program(program)) return established("segwit-v0");
+  if (program.version === 0)
+    return {
+      candidates: ["invalid-witness"],
+      label: `Invalid witness v0 program of ${program.program.length} bytes · no spend can satisfy it`,
+    };
   return {
     candidates: ["unencumbered-witness"],
     label: `Witness v${program.version} · no signature hash defined`,
@@ -115,9 +139,8 @@ function spendingContext(parsed: ParsedPsbt, index: number): SpendingContext {
     };
   const script = bytesToHex(utxo.script);
   if (TAPROOT_OUTPUT.test(script)) return established("taproot");
-  if (isVersion0Program(witnessProgram(utxo.script))) return established("segwit-v0");
-  const unencumbered = unencumberedWitness(utxo.script);
-  if (unencumbered !== null) return unencumbered;
+  const native = witnessContext(utxo.script);
+  if (native !== null) return native;
   if (!P2SH_OUTPUT.test(script)) return established("legacy");
   const redeem = field(parsed.inputs[index] ?? [], 0x04n)?.value;
   if (redeem === undefined || !redeemScriptMatches(utxo, redeem, parsed.chain))
@@ -125,8 +148,7 @@ function spendingContext(parsed: ParsedPsbt, index: number): SpendingContext {
       candidates: ["legacy", "segwit-v0", "unencumbered-witness"],
       label: UNBOUND_P2SH_PROTOCOL,
     };
-  if (isVersion0Program(witnessProgram(redeem))) return established("segwit-v0");
-  return unencumberedWitness(redeem) ?? established("legacy");
+  return witnessContext(redeem) ?? established("legacy");
 }
 
 /** The sighash label of a signature in a previous transaction's scriptSig, by the coin's rule. */
@@ -142,17 +164,19 @@ export function analyzeSighash(
   protocol: SighashProtocol,
   correspondingOutput = true,
 ): SighashCommitments {
-  if (protocol === "unencumbered-witness")
+  if (hasNoSighash(protocol)) {
+    const { label, row } = NO_SIGHASH[protocol];
     return {
-      label: "No signature hash defined for this witness version",
+      label,
       known: false,
       unusual: false,
-      currentInput: NO_SIGHASH_DEFINED,
-      otherInputs: NO_SIGHASH_DEFINED,
-      otherInputSequences: NO_SIGHASH_DEFINED,
-      outputs: NO_SIGHASH_DEFINED,
-      currentInputAmount: NO_SIGHASH_DEFINED,
+      currentInput: row,
+      otherInputs: row,
+      otherInputSequences: row,
+      outputs: row,
+      currentInputAmount: row,
     };
+  }
   if (value === null)
     return {
       label: "Not specified · signer decides according to wallet policy",
@@ -279,11 +303,12 @@ function finalized(map: readonly PsbtPair[]): boolean {
 /**
  * What a finalized input's signatures commit when no sighash type is known: the type of each sits
  * in the final scripts. Only answers that every type gives stay: a legacy input's uncommitted
- * amount, and a witness version without a signature hash, which has none to choose.
+ * amount, and an output without a signature hash, which has none to choose.
  */
 function finalizedCommitments(candidates: readonly SighashProtocol[]): SighashCommitments {
-  if (candidates.every((protocol) => protocol === "unencumbered-witness"))
-    return analyzeSighash(null, "unencumbered-witness");
+  const [only] = candidates;
+  if (candidates.length === 1 && only !== undefined && hasNoSighash(only))
+    return analyzeSighash(null, only);
   return {
     label: FINALIZED_SIGHASH,
     known: false,
