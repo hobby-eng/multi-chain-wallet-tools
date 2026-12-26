@@ -41,7 +41,7 @@ it("does not resume a fingerprint after a native passphrase getter revokes readi
     "seedqr",
     "#revoked-phrase",
     "#revoked-reveal",
-    "#revoked-passphrase",
+    { fields: ["#revoked-passphrase"], read: () => passphrase.value },
   );
   input.classList.remove("concealed");
   input.dispatchEvent(new Event("input"));
@@ -84,7 +84,7 @@ it("admits readiness and disclosure before reading a passphrase or deriving a re
     "seedqr",
     "#diagnostic-phrase",
     "#diagnostic-reveal",
-    "#diagnostic-passphrase",
+    { fields: ["#diagnostic-passphrase"], read: () => passphrase.value },
   );
   expect(reads).toBe(0);
   expect(seeds).toHaveLength(0);

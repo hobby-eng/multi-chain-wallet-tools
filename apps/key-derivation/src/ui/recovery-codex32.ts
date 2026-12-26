@@ -76,7 +76,14 @@ export class Codex32Feature {
       "codex32",
       "#codex32-source",
       "#toggle-codex32-source",
-      "#codex32-passphrase",
+      {
+        fields: ["#codex32-secret-type", "#codex32-passphrase"],
+        // The entropy leaves every passphrase out; the master seed has it applied.
+        read: (linked) =>
+          this.#codex32SecretType.value === "bip39-entropy"
+            ? ""
+            : (linked ?? this.#codex32Passphrase.value),
+      },
     );
     installSecretToggle("#toggle-codex32-shares", "#codex32-shares", {
       subject: "records",

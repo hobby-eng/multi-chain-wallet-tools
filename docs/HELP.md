@@ -457,7 +457,7 @@ Phrase fields, share fields and created records start concealed, each with its o
 
 ##### Seed Diagnostic of a source phrase
 
-While the source phrase is shown and the self-test has passed, a [Seed Diagnostic](#seed-diagnostic) checks the words and checksum locally and shows the wallet's [fingerprint](#key-fingerprint) to match the backup to its wallet. Fingerprints can be shown openly. They do not reveal the phrase.
+While the source phrase is shown and the self-test has passed, a [Seed Diagnostic](#seed-diagnostic) checks the words and checksum locally and shows the wallet's [fingerprint](#key-fingerprint) to match the backup to its wallet. In Seed Envelope and Codex32 its label says which wallet the backup restores: the one without a BIP39 passphrase, or the one with the passphrase that goes into the backup. Fingerprints can be shown openly. They do not reveal the phrase.
 
 <a id="deriver-recovery-share-cards"></a>
 

@@ -14,6 +14,18 @@ type DiagnosticContext = Pick<
 >;
 
 /**
+ * The passphrase that a tool's backup stores with the phrase or applies to it, where its settings
+ * decide that: the diagnostic then shows the fingerprint of the wallet the backup restores, and
+ * says which one it is (AUD-045-FUN002).
+ */
+export interface BackedUpPassphrase {
+  /** The fields that decide it. */
+  readonly fields: readonly string[];
+  /** The passphrase, empty where the backup leaves it out; `linked` is the linked wallet's. */
+  readonly read: (linked: string | undefined) => string;
+}
+
+/**
  * Owns the diagnostic's native bindings, disclosure and readiness for one recovery source field.
  * @help deriver-recovery-seed-diagnostic
  */
@@ -21,7 +33,7 @@ export class RecoveryMnemonicDiagnostic {
   readonly #context: DiagnosticContext;
   readonly #target: Exclude<RecoverySourceTarget, "matcher">;
   readonly #input: HTMLTextAreaElement;
-  readonly #passphrase: HTMLInputElement | null;
+  readonly #passphrase: BackedUpPassphrase | undefined;
   readonly #root: HTMLElement;
   #revision = 0;
 
@@ -31,20 +43,18 @@ export class RecoveryMnemonicDiagnostic {
     target: Exclude<RecoverySourceTarget, "matcher">,
     inputSelector: string,
     revealButtonSelector: string,
-    passphraseSelector?: string,
+    passphrase?: BackedUpPassphrase,
   ) {
     this.#context = context;
     this.#target = target;
     this.#input = requireQueryElement<HTMLTextAreaElement>(document, inputSelector);
     const reveal = requireQueryElement<HTMLButtonElement>(document, revealButtonSelector);
-    this.#passphrase =
-      passphraseSelector === undefined
-        ? null
-        : requireQueryElement<HTMLInputElement>(document, passphraseSelector);
+    this.#passphrase = passphrase;
     this.#root = RecoveryMnemonicDiagnostic.create();
     this.#input.after(this.#root);
     this.#input.addEventListener("input", this.#update);
-    this.#passphrase?.addEventListener("input", this.#update);
+    for (const field of passphrase?.fields ?? [])
+      requireQueryElement<HTMLElement>(document, field).addEventListener("input", this.#update);
     reveal.addEventListener("click", () => queueMicrotask(this.#update));
     RecoverySecretLifecycle.onConceal(reveal, this.#update);
     for (const type of ["recovery-source-change", "recovery-source-visibility"])
@@ -83,13 +93,24 @@ export class RecoveryMnemonicDiagnostic {
       linked === null
         ? !this.#input.classList.contains("concealed")
         : context.linkedSourceRevealed(this.#target);
+    // A tool without such settings shows the linked wallet, or the phrase typed on its own.
+    const passphrase = !revealed
+      ? ""
+      : this.#passphrase === undefined
+        ? (linked?.passphrase ?? "")
+        : this.#passphrase.read(linked?.passphrase);
     RecoveryMnemonicDiagnostic.render(
       this.#root,
       linked?.mnemonic ?? this.#input.value,
-      revealed ? (linked?.passphrase ?? this.#passphrase?.value ?? "") : "",
+      passphrase,
       revealed,
       context.mnemonicToSeed,
       current,
+      this.#passphrase === undefined
+        ? undefined
+        : passphrase === ""
+          ? "without a BIP39 passphrase"
+          : "with the backup's BIP39 passphrase",
     );
   };
 
@@ -110,7 +131,10 @@ export class RecoveryMnemonicDiagnostic {
     return diagnostic;
   }
 
-  /** Inspect bounded phrase input; seed bytes end before rendering, including failed rendering. */
+  /**
+   * Inspect bounded phrase input; seed bytes end before rendering, including failed rendering.
+   * `wallet` says which wallet of the phrase the fingerprint is of, where that is a choice.
+   */
   static render(
     root: HTMLElement,
     mnemonic: string,
@@ -118,6 +142,7 @@ export class RecoveryMnemonicDiagnostic {
     revealed: boolean,
     mnemonicToSeed: RecoveryFeatureContext["mnemonicToSeed"],
     current: () => boolean = () => true,
+    wallet?: string,
   ): void {
     if (!current()) return;
     try {
@@ -127,7 +152,7 @@ export class RecoveryMnemonicDiagnostic {
         fingerprint = MnemonicFingerprint.fromPhrase(report.normalized, passphrase, mnemonicToSeed);
       }
       if (!current()) return;
-      SeedDiagnosticView.render(root.ownerDocument, root, report, fingerprint, revealed);
+      SeedDiagnosticView.render(root.ownerDocument, root, report, fingerprint, revealed, wallet);
     } catch (cause) {
       if (!current()) return;
       const message = Bip39InputText.of(cause);
@@ -142,14 +167,14 @@ export class RecoveryMnemonicDiagnostic {
     target: Exclude<RecoverySourceTarget, "matcher">,
     inputSelector: string,
     revealButtonSelector: string,
-    passphraseSelector?: string,
+    passphrase?: BackedUpPassphrase,
   ): void {
     new RecoveryMnemonicDiagnostic(
       context,
       target,
       inputSelector,
       revealButtonSelector,
-      passphraseSelector,
+      passphrase,
     );
   }
 }

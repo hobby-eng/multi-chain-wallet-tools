@@ -117,7 +117,10 @@ export class GordianEnvelopeFeature {
       "gordian-envelope",
       "#envelope-source",
       "#toggle-envelope-source",
-      "#envelope-bip39-passphrase",
+      {
+        fields: ["#envelope-include-passphrase", "#envelope-included-passphrase"],
+        read: (linked) => this.#protectedPassphrase(linked) ?? "",
+      },
     );
     installSecretToggle("#toggle-envelope-records", "#envelope-records, #envelope-private-key", {
       subject: "records and private key",
@@ -152,6 +155,15 @@ export class GordianEnvelopeFeature {
     required<HTMLElement>("#envelope-included-passphrase-field").hidden =
       !this.#includePassphrase.checked;
   };
+  /**
+   * The BIP39 passphrase the envelope stores; none while the option is off. A linked phrase brings
+   * its passphrase; the typed field is hidden and empty meanwhile. The recipient's passphrase never
+   * enters the envelope.
+   */
+  readonly #protectedPassphrase = (linked: string | undefined): string | undefined =>
+    this.#includePassphrase.checked
+      ? (linked ?? required<HTMLInputElement>("#envelope-included-passphrase").value)
+      : undefined;
   readonly #create = () => {
     const current = this.#creation.begin();
     let entropy: Uint8Array | null = null;
@@ -167,11 +179,9 @@ export class GordianEnvelopeFeature {
         required<HTMLInputElement>("#envelope-note").value,
         {
           password: required<HTMLInputElement>("#envelope-password").value,
-          // A linked phrase brings its passphrase; the typed field is hidden and empty meanwhile.
-          bip39Passphrase: this.#includePassphrase.checked
-            ? (this.#context.linkedValue("gordian-envelope")?.passphrase ??
-              required<HTMLInputElement>("#envelope-included-passphrase").value)
-            : undefined,
+          bip39Passphrase: this.#protectedPassphrase(
+            this.#context.linkedValue("gordian-envelope")?.passphrase,
+          ),
           recipientPublicKeys: lines(required<HTMLTextAreaElement>("#envelope-public-keys").value),
           sskrGroupThreshold: specs.length
             ? IntegerInput.wholeNumber(

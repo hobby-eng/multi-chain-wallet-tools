@@ -97,6 +97,7 @@ export class SeedDiagnosticView {
     diagnostic: MnemonicDiagnostic,
     fingerprint: string | null,
     revealed: boolean,
+    wallet?: string,
   ): HTMLElement {
     const metrics = document.createElement("dl");
     metrics.className = "seed-diagnostic-metrics";
@@ -105,7 +106,13 @@ export class SeedDiagnosticView {
       this.#metric(document, metrics, "Checksum", `${diagnostic.checksumBits} bits`);
     }
     if (fingerprint !== null && revealed)
-      this.#metric(document, metrics, "BIP32 master fingerprint", fingerprint, true);
+      this.#metric(
+        document,
+        metrics,
+        `BIP32 master fingerprint${wallet === undefined ? "" : ` · ${wallet}`}`,
+        fingerprint,
+        true,
+      );
     return metrics;
   }
 
@@ -214,13 +221,17 @@ export class SeedDiagnosticView {
     return wrap;
   }
 
-  /** Render only admitted disclosure; hidden diagnostics never copy words or entropy into nodes. */
+  /**
+   * Render only admitted disclosure; hidden diagnostics never copy words or entropy into nodes.
+   * `wallet` follows the fingerprint's name where a phrase's passphrase is a choice of the page.
+   */
   static render(
     document: Document,
     root: HTMLElement,
     diagnostic: SeedDiagnosticPresentation,
     fingerprint: string | null,
     revealed: boolean,
+    wallet?: string,
   ): void {
     // Its values are drawn only while the phrase is shown, and then unblurred.
     root.classList.toggle("diagnostic-revealed", revealed);
@@ -259,7 +270,7 @@ export class SeedDiagnosticView {
     }
     root.append(
       this.#checks(document, diagnostic),
-      this.#metrics(document, diagnostic, fingerprint, revealed),
+      this.#metrics(document, diagnostic, fingerprint, revealed, wallet),
       this.#problems(document, diagnostic, revealed),
       details,
     );
