@@ -1507,6 +1507,8 @@ button:disabled,
   font-size: 12px;
   line-height: 1.55;
   margin: 14px 0;
+  /* A long address or hash in the notes wraps instead of widening the page. */
+  overflow-wrap: anywhere;
 }
 .result-help > p {
   margin: 0;
