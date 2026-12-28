@@ -1,8 +1,8 @@
 # Wallet Discovery Scanner
 
-The Scanner finds used addresses when you know the wallet but have lost the account number, branch
-or address index. It can search several networks and include addresses whose balance
-has fallen to zero.
+The Scanner looks for balances and signs of past use across one or more wallet accounts.
+It accepts a single seed phrase, a batch of phrases with individual BIP39 passphrases, or
+public keys and descriptors for a watch-only scan.
 
 This tool runs online. Prefer public account keys or descriptors. A sandbox derives addresses
 locally and a separate worker makes the requests. Providers can link addresses you scan together.
@@ -10,12 +10,14 @@ A failed startup self-test blocks scanning.
 
 [Scanner guide](docs/GUIDE.md) · [Field reference](docs/HELP.md) · [Providers and API versions](../../docs/PROVIDERS.md) · [How it works](#how-it-works) · [Security](SECURITY.md)
 
-1. **Scan a public account.** A supported account public key can cover both receiving and
-   change addresses. A branch key covers only that branch.
+1. **Scan public accounts.** Enter one extended public key per line. An account `xpub` can
+   cover receiving and change addresses. A branch key covers only that branch. The Scanner
+   rejects root (master) `xpub` keys because they cannot derive standard hardened accounts.
 2. **Choose the range.** Select networks, accounts and address types. Check the estimated
    number of requests and include change addresses if the wallet used them.
-3. **Compare recovery candidates.** Each candidate phrase can have its own BIP39 passphrase.
-   The [input guide](docs/GUIDE.md#match-passphrases-to-phrases) explains how to keep them paired.
+3. **Compare wallets.** In **Single** mode the optional passphrase applies to one phrase.
+   In **Batch** mode each passphrase belongs to the phrase on the
+   [same line](docs/GUIDE.md#match-passphrases-to-phrases).
 4. **Find empty accounts that were used.** Enable **Show spent or previously used resources
    with zero balance** where the provider supports history.
 5. **Review coverage.** Compare completed and partial ranges before exporting results. An
@@ -23,9 +25,11 @@ A failed startup self-test blocks scanning.
 
 ## Why scan several phrases?
 
-A damaged backup can leave several plausible readings of the same wallet. MnemoCode or MHFE can
-produce candidates. With an old receiving address, compare them offline in the Deriver's
-**Wallet Matcher**. Without one, a payment you recognise may identify the right candidate.
+When MnemoCode or MHFE suggests several ways to restore a damaged backup, you can check all
+the candidates in one scan. The Scanner can
+[import an encrypted MnemoCode list](docs/HELP.md#import-a-mnemocode-candidate-list) from the
+Deriver. It keeps the original candidate numbers, so you can match a result to the right phrase
+without displaying the words.
 
 Only check wallets you own or have permission to recover. Public services can block large batches.
 Start with a small range on a network you know you used.

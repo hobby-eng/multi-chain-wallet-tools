@@ -17,10 +17,6 @@ and signing requirements before you sign. The **Scanner** and **Viewer** query b
 providers to find used addresses, check balances and show transaction history. Each of the four
 tools runs from a single HTML file.
 
-**Each tool runs cryptographic self-tests at startup. If any startup check fails, the tool stays
-locked.** The page shows which check failed in the **Release passport**. Keep recovery phrases and
-private keys on a trusted offline computer.
-
 ## Documentation map
 
 | Tool or guide                                          | What you'll find                                                |
@@ -28,7 +24,7 @@ private keys on a trusted offline computer.
 | [Getting started](docs/GETTING_STARTED.md)             | Which files to download, how to verify them and how to run them |
 | [Key Derivation Tool](#key-derivation-tool)            | Recovery phrases, wallet addresses, child wallets and backups   |
 | [Activity Viewer](#activity-viewer)                    | Balances, transaction history and token transfers               |
-| [Discovery Scanner](#discovery-scanner)                | Accounts and addresses that show signs of use                   |
+| [Discovery Scanner](#discovery-scanner)                | Single and batch scans with seed phrases or public keys         |
 | [PSBT & Multisig Inspector](#psbt--multisig-inspector) | Payments, fees, spending conditions and shared wallets          |
 | [Security and isolation](#security-and-isolation)      | Startup checks, network access and what providers can see       |
 | [Supported coins](#supported-coins-and-networks)       | Features by network, tool and edition                           |
@@ -100,17 +96,26 @@ addresses. You can look up one address or paste a list without entering a seed p
 
 ## Discovery Scanner
 
-The Scanner finds accounts and addresses when you have a backup but don't know which paths the
-wallet used. It derives addresses locally and checks them against online providers.
+The Scanner checks one account or a batch of accounts for balances and past activity across
+supported networks. It derives addresses locally and sends public queries to blockchain data
+providers.
 
-1. **Scan a watch-only account.** Start with a supported public account key or descriptor so the
-   recovery phrase can stay on an offline computer.
-2. **Compare possible backups.** Check candidates from MnemoCode or MHFE, each with its own
-   BIP39 passphrase. If you know an old address, try the offline Wallet Matcher first.
-3. **Find older activity.** Search receiving and change branches across accounts. Include spent
-   addresses where the provider can report past use.
-4. **Check the search coverage.** Review which ranges finished and which stopped early before
-   ruling out a wallet. Export results for comparison.
+1. **Scan one wallet or several.** Use **Single** for one seed phrase or **Batch** for a list.
+   Each phrase can have its own BIP39 passphrase, and each wallet gets a separate result.
+2. **Scan without entering a seed phrase.** In **Public keys**, paste one or more extended
+   public keys (`xpub`) for accounts or branches, or use a supported public descriptor.
+   Your seed phrase can stay on an offline computer.
+3. **Find accounts and addresses.** Choose the coins, account range and address types to check.
+   Search both receiving and change addresses. Where providers report past use, you can also
+   find addresses whose balance has fallen to zero.
+4. **Review and export results.** See which accounts and address ranges the scan covered and
+   which requests failed. You can retry incomplete searches before comparing the results.
+
+**Why scan several seed phrases?** If some words are missing from a backup, the Deriver may
+find dozens or hundreds of phrases that pass the BIP39 checksum. If you know an old address,
+use the Deriver's **Wallet Matcher** to identify the right phrase offline. Otherwise, the
+Scanner can check the addresses for each candidate in one batch. A balance you recognise or
+evidence of past activity can help you narrow the list down to your wallet.
 
 [Discovery Scanner](apps/discovery-scanner/README.md) · [Account descriptors](docs/reference/ACCOUNT_DESCRIPTORS.md)
 
@@ -135,8 +140,9 @@ stay in your wallet.
 
 ## Security and isolation
 
-The startup checks use public test data. The Deriver checks the browser's random source, BIP39,
-key derivation and address generation for the features in your build.
+**Each tool runs cryptographic self-tests at startup. If any startup check fails, the tool stays
+locked.** The page shows which check failed in the **Release passport**. Keep recovery phrases and
+private keys on a trusted offline computer.
 
 In the **Release passport**, **Run the full self-test** repeats the startup checks and runs any
 [extra checks for your edition](docs/SELF_TESTS.md).
