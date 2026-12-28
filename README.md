@@ -166,27 +166,6 @@ The project has extensive automated checks but has not received an independent c
 
 For source reviewers, the applications depend on shared packages with one-way responsibilities: `crypto-core` and `coin-protocols` own cryptographic primitives and derivation; `secret-boundary`, `secret-vault`, and `network-boundary` own the connected-tool trust boundaries; `public-data-providers` owns Bitcoin, EVM network and account coin public reads, the EVM networks from one EVM network table and the nine account coins from one account coin table; and `wallet-recovery` owns reusable watch-only detection and bounded recovery searches. Build checks reject cross-app imports, package-to-application imports, package dependency cycles, and non-allowlisted modules in Dash Community artifacts. See [Architecture](docs/ARCHITECTURE.md) for the complete dependency and execution model. Selective standalone builds use `--coins`, `--features`, `--exclude-coins`, and `--exclude`; the exact modules and commands are documented in [Selective build modules](docs/BUILD_MODULES.md). A bounded smoke matrix covers every coin and optional feature (`pnpm build:matrix:smoke:plan` prints its current size), while the exhaustive matrix enumerates every valid interaction.
 
-## Signs on the pages
-
-The four tools use the same signs, in both editions, so that each means one thing everywhere.
-
-| Sign                                         | Meaning                                                                                                                                                                         |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Network: blocked** in the top bar          | The page cannot open a network connection (the Deriver and the Inspector).                                                                                                      |
-| **Network: public lookups** in the top bar   | The page sends public lookups, never a key or phrase, to the providers named in its help (the Viewer).                                                                          |
-| **Network: isolated worker** in the top bar  | Network requests leave only from a separate worker; the phrase stays in the Secret Vault, which has no network (the Scanner).                                                   |
-| A chip with a dot beside a heading           | Where that section's input is processed: **Local only** on this page, **Local secret operation** for a secret, or a public lookup that leaves the page.                         |
-| A chip without a dot                         | A plain fact about the section, such as the order of a ledger.                                                                                                                  |
-| **What is this?** beside a heading           | What the tab or step is for, with a link to its section of the help.                                                                                                            |
-| **?** beside a field                         | What the field takes and what it changes, with a link to the help.                                                                                                              |
-| **Show** and **Hide**                        | Reveal or conceal a secret field or a secret result; a secret is concealed until you press Show.                                                                                |
-| **Clear tab** at the right of a heading      | Empties that tab alone and stops its work.                                                                                                                                      |
-| **Clear all** in the top bar                 | Empties the whole page. The Deriver, the Inspector and the Viewer also stop the work that runs; in the Scanner, stop a scan with Cancel first.                                  |
-| A magnifier on a button                      | The button sends network requests; it turns into a spinner while they run. Buttons that work locally have no icon.                                                              |
-| **01**, **02**, **03** before headings       | The steps of a page, in order; a page with one step has no number. **BUILD** marks the release passport, **SIGN** the Deriver's message signing and **SP** its Silent Payments. |
-| **Self-test passed** in the release passport | The startup checks with public test vectors passed; the actions of the tool open only then.                                                                                     |
-| The amber box at the top                     | The page's safety notice. Warnings inside a form are framed bands under the field they concern.                                                                                 |
-
 ## Supported standard derivation defaults
 
 The table lists every derivation type of the Key Derivation Tool with its mainnet path for receiving. A coin first opens with the type marked as its default. A coin's name links to its section of the help, which gives the wallets that use each type, the address formats and the standards. The Dash Community Edition has the Dash rows only.

@@ -15,27 +15,6 @@ Dash Community Edition contains four standalone HTML tools for Dash. Open downlo
 - **Discovery Scanner:** find supported accounts and used addresses from recovery-phrase candidates or watch-only public keys/descriptors. Both input modes support single and batch scans. Results are grouped by recovery type and can be exported as public recovery reports.
 - **PSBT & Multisig Inspector:** inspect Dash PSBTs, scripts, and descriptors, build supported public multisig/watch-only policies, verify Dash messages, and encrypt and decrypt private keys with BIP38 locally. It does not sign or broadcast transactions.
 
-## Signs on the pages
-
-The four tools use the same signs as the Multi-Chain Edition, so that each means one thing everywhere.
-
-| Sign                                         | Meaning                                                                                                                                                 |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Network: blocked** in the top bar          | The page cannot open a network connection (the Deriver and the Inspector).                                                                              |
-| **Network: public lookups** in the top bar   | The page sends public lookups, never a key or phrase, to the providers named in its help (the Viewer).                                                  |
-| **Network: isolated worker** in the top bar  | Network requests leave only from a separate worker; the phrase stays in the Secret Vault, which has no network (the Scanner).                           |
-| A chip with a dot beside a heading           | Where that section's input is processed: **Local only** on this page, **Local secret operation** for a secret, or a public lookup that leaves the page. |
-| A chip without a dot                         | A plain fact about the section, such as the order of a ledger.                                                                                          |
-| **What is this?** beside a heading           | What the tab or step is for, with a link to its section of the help.                                                                                    |
-| **?** beside a field                         | What the field takes and what it changes, with a link to the help.                                                                                      |
-| **Show** and **Hide**                        | Reveal or conceal a secret field or a secret result; a secret is concealed until you press Show.                                                        |
-| **Clear tab** at the right of a heading      | Empties that tab alone and stops its work.                                                                                                              |
-| **Clear all** in the top bar                 | Empties the whole page. The Deriver, the Inspector and the Viewer also stop the work that runs; in the Scanner, stop a scan with Cancel first.          |
-| A magnifier on a button                      | The button sends network requests; it turns into a spinner while they run. Buttons that work locally have no icon.                                      |
-| **01**, **02**, **03** before headings       | The steps of a page, in order; a page with one step has no number. **BUILD** marks the release passport and **SIGN** the Deriver's message signing.     |
-| **Self-test passed** in the release passport | The startup checks with public test vectors passed; the actions of the tool open only then.                                                             |
-| The amber box at the top                     | The page's safety notice. Warnings inside a form are framed bands under the field they concern.                                                         |
-
 ## Protect and restore a backup
 
 The Deriver's **Recover & Back Up** tab lets you prepare backups offline:
