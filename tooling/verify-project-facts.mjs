@@ -1,6 +1,6 @@
 import { WASM_MODULES } from "./wasm-modules.mjs";
 import { verifyToolchainProjections } from "./toolchain-pins.mjs";
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { BUILD_PROFILES, getToolBuild, profileToolIds } from "./build-profiles.mjs";
@@ -54,11 +54,12 @@ if (!Number.isSafeInteger(identityConcurrency))
   throw new Error("Missing canonical Identity concurrency.");
 
 const rootReadme = read("README.md");
-const audit = read("SECURITY_AUDIT.md");
+const audit = read("docs/SECURITY_AUDIT.md");
 const architecture = read("docs/ARCHITECTURE.md");
-const dashReport = read("docs/reference/DASH_IMPLEMENTATION.md");
+const scannerGuide = read("apps/discovery-scanner/docs/GUIDE.md").replaceAll(/\s+/gu, " ");
+const verification = read("docs/VERIFICATION.md");
 const scannerSecurity = read("apps/discovery-scanner/SECURITY.md");
-const notices = read("THIRD_PARTY_NOTICES.md");
+const notices = read("docs/THIRD_PARTY_NOTICES.md");
 const scannerEstimate = read("apps/discovery-scanner/src/scan-estimate.ts");
 // The Scanner's coin registry as the canonical Multi-Chain build composes it, the one it ships.
 const scannerRegistry = discoveryRegistrySource(
@@ -82,7 +83,11 @@ requireText(
   "README Multi-Chain coin list",
 );
 for (const capability of PRODUCT_FACTS.dashCommunityCapabilities) {
-  requireText(audit, capability, "Dash Community capability list");
+  requireText(
+    read("docs/distributions/dash-community/README.md").replaceAll(/\s+/gu, " "),
+    capability,
+    "Dash Community capability list",
+  );
 }
 for (const [index, coinId] of PRODUCT_FACTS.multiChainCoinIds.entries()) {
   if (!composesCoin(coinId))
@@ -101,26 +106,31 @@ for (const [index, coinId] of PRODUCT_FACTS.multiChainCoinIds.entries()) {
 }
 // Every EVM network of the EVM network table and every account coin of the account coin table, by
 // name and endpoint, where a reader looks for it.
-for (const [path, text] of [
-  ["docs/PROVIDERS.md", read("docs/PROVIDERS.md")],
-  ["THIRD_PARTY_NOTICES.md", notices],
-]) {
-  for (const { label, networks } of EVM_NETWORKS) {
-    requireText(text, label, `${path} EVM network`);
-    for (const { rpc } of Object.values(networks))
-      requireText(text, new URL(rpc).host, `${path} EVM network endpoint`);
-  }
-  // Every account coin of the account coin table, by name and endpoint, likewise.
-  for (const row of ACCOUNT_COINS) {
-    requireText(text, row.label, `${path} account coin`);
-    requireText(text, accountProviderHost(row), `${path} account coin endpoint`);
-  }
+const providers = read("docs/PROVIDERS.md");
+requireText(notices, "/docs/PROVIDERS.md)", "provider directory in service notices");
+for (const { label, networks } of EVM_NETWORKS) {
+  requireText(providers, label, `docs/PROVIDERS.md EVM network`);
+  for (const { rpc } of Object.values(networks))
+    requireText(providers, new URL(rpc).host, `docs/PROVIDERS.md EVM network endpoint`);
+}
+// Every account coin of the account coin table, by name and endpoint, likewise.
+for (const row of ACCOUNT_COINS) {
+  requireText(providers, row.label, `docs/PROVIDERS.md account coin`);
+  requireText(providers, accountProviderHost(row), `docs/PROVIDERS.md account coin endpoint`);
 }
 // Cardano's provider notice, which the pages show from CARDANO_TEXTS, quoted word for word where a
 // reader learns what a Cardano lookup needs, with the provider's host.
-for (const path of ["docs/PROVIDERS.md", `docs/releases/${release.tag}.md`, "SECURITY_AUDIT.md"]) {
+for (const path of [
+  "docs/PROVIDERS.md",
+  `docs/releases/${release.notesTag}.md`,
+  "docs/SECURITY_AUDIT.md",
+]) {
   const text = read(path);
-  requireText(text, CARDANO_TEXTS.keyNotice, `${path} Cardano provider notice`);
+  requireText(
+    text.replaceAll(/\s+/gu, " "),
+    path === "docs/PROVIDERS.md" ? CARDANO_TEXTS.keyNotice : "PROVIDERS.md#cardano-access",
+    `${path} Cardano provider notice`,
+  );
   requireText(text, CARDANO_PROVIDER.host, `${path} Cardano provider host`);
 }
 for (const tool of PRODUCT_FACTS.tools) requireText(audit, tool, "Security audit tool list");
@@ -129,15 +139,15 @@ requireText(
   `only ${networkOperationCount} fixed read operations`,
   "Discovery network-operation count",
 );
-requireText(dashReport, `batches of ${coreBatch}`, "Dash Core batch size");
-requireText(dashReport, `batches of ${platformBatch}`, "Dash Platform batch size");
+requireText(scannerGuide, `batches of ${coreBatch}`, "Dash Core batch size");
+requireText(scannerGuide, `batches of ${platformBatch}`, "Dash Platform batch size");
 requireText(
-  dashReport,
+  scannerGuide,
   `At most ${identityConcurrency} Identity proof requests`,
   "Identity concurrency",
 );
 // The records that cite the reviewed Platform release and the pinned Dash SDK tarballs.
-assertDashPlatformRecords({ reference: dashReport, notices });
+assertDashPlatformRecords({ reference: verification, notices });
 requireText(
   scannerEstimate,
   "${identities} identity proof calls per seed phrase",
@@ -169,23 +179,17 @@ const forbiddenCurrentText = [
 ];
 for (const [path, text] of [
   ["README.md", rootReadme],
-  ["SECURITY_AUDIT.md", audit],
+  ["docs/SECURITY_AUDIT.md", audit],
   ["docs/GETTING_STARTED.md", gettingStarted],
   ["docs/PROVIDERS.md", read("docs/PROVIDERS.md")],
-  ["docs/SUPPORTED_COINS.md", read("docs/SUPPORTED_COINS.md")],
-  ["docs/reference/DASH_IMPLEMENTATION.md", dashReport],
+  ["docs/VERIFICATION.md", verification],
   ["docs/ARCHITECTURE.md", architecture],
-  ["docs/BACKUP_METHODS.md", read("docs/BACKUP_METHODS.md")],
-  ...readdirSync(resolve(root, "docs/guides"))
-    .filter((name) => name.endsWith(".md"))
-    .map((name) => {
-      const path = "docs/guides/" + name;
+  ...profileToolIds(BUILD_PROFILES["multi-chain"]).flatMap((id) =>
+    ["README.md", "docs/GUIDE.md", "docs/HELP.md"].map((name) => {
+      const path = "apps/" + id + "/" + name;
       return [path, read(path)];
     }),
-  ...profileToolIds(BUILD_PROFILES["multi-chain"]).map((id) => {
-    const path = "apps/" + id + "/README.md";
-    return [path, read(path)];
-  }),
+  ),
 ]) {
   for (const forbidden of forbiddenCurrentText) {
     if (text.includes(forbidden))
@@ -332,13 +336,13 @@ assertDashWasmSdkLicenses({ root });
 
 // ATTRIBUTION.md names one version, that of the MHFE browser package that the Deriver embeds; the
 // notices hold every other one (R67 L-5).
-const attribution = read("ATTRIBUTION.md");
+const attribution = read("docs/ATTRIBUTION.md");
 requireText(
   attribution,
   `The embedded ${mhfeRelease} browser package`,
   "ATTRIBUTION.md MHFE version",
 );
-for (const line of attribution.split("\n"))
+for (const line of attribution.replaceAll(/\n {2,}(?=\S)/gu, " ").split("\n"))
   for (const [version] of line.matchAll(VERSION))
     if (!line.startsWith("- **MHFE**") || version !== mhfeRelease)
       throw new Error(
@@ -424,8 +428,8 @@ for (const path of [
 }
 
 requireText(
-  read(`docs/releases/${release.tag}.md`),
-  `# Multi-Chain Wallet Tools ${release.tag}`,
+  read(`docs/releases/${release.notesTag}.md`),
+  `# Multi-Chain Wallet Tools ${release.notesTag}`,
   "Current release notes",
 );
 console.log(

@@ -87,7 +87,7 @@ const sorted = (record) =>
 
 describe("the RustSec advisories the audit job ignores", () => {
   it("are exactly those SECURITY_AUDIT.md accepts, lockfile by lockfile", () => {
-    const markdown = readFileSync(new URL("../SECURITY_AUDIT.md", import.meta.url), "utf8");
+    const markdown = readFileSync(new URL("../docs/SECURITY_AUDIT.md", import.meta.url), "utf8");
     expect(sorted(recordedAdvisories(markdown))).toEqual(sorted(ACCEPTED_RUSTSEC));
   });
 

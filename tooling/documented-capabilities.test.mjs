@@ -3,7 +3,7 @@
 // support matrix, the table of derivation paths, and the Deriver's path guide and watch-only exports.
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { helpSections } from "./help-document.mjs";
+import { HELP_PATHS, helpSections } from "./help-document.mjs";
 import { githubSlug } from "./markdown-anchors.mjs";
 import { PSBT_INSPECTOR_COIN_IDS } from "./psbt-inspector-coins.mjs";
 import { PublicActivityReport } from "../apps/activity-viewer/src/export-public.ts";
@@ -16,9 +16,11 @@ import EVM_NETWORKS from "../packages/public-data-providers/src/evm-networks.jso
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
-/** The sections of docs/HELP.md by their anchor. */
+const allHelp = HELP_PATHS.map(read).join("\n\n");
+
+/** The sections of all help files by their anchor. */
 const helpByAnchor = () =>
-  new Map(helpSections(read("docs/HELP.md")).map((section) => [section.anchor, section]));
+  new Map(helpSections(allHelp).map((section) => [section.anchor, section]));
 
 /** The coin section of each Deriver tab whose path leaves BIP44's layout, in the registry's order. */
 const PATH_SECTIONS = {
@@ -52,7 +54,7 @@ describe("the documented capabilities", () => {
       await PublicActivityReport.create({ ...state, results: [] }, "csv")
     ).blob.text();
     expect(csv.split(/\r?\n/u)[0]).toBe(header.map((name) => `"${name}"`).join(","));
-    const guide = read("docs/guides/ACTIVITY_VIEWER.md");
+    const guide = read("apps/activity-viewer/docs/EXPORT_SCHEMA.md");
     for (const column of [
       "nonce",
       "account_ids",
@@ -80,8 +82,8 @@ describe("the documented capabilities", () => {
     expect(Object.keys(EVM_NETWORKS)).not.toContain("hyperevm");
     for (const path of [
       "apps/key-derivation/README.md",
-      "docs/guides/DERIVER.md",
-      "docs/SUPPORTED_COINS.md",
+      "apps/key-derivation/docs/GUIDE.md",
+      "README.md",
     ])
       expect(read(path)).not.toMatch(/HyperEVM/u);
   });
@@ -94,7 +96,7 @@ describe("the documented capabilities", () => {
     const operations = new Set(
       [...protocol.matchAll(/operation: "([a-z][a-z0-9.-]*)"/gu)].map(([, name]) => name),
     );
-    const notes = read("docs/releases/v0.2.0.md");
+    const notes = read("docs/releases/v0.2.0.md").replaceAll(/\s+/gu, " ");
     expect(notes).toContain(`(${operations.size} operations in all)`);
   });
 
@@ -108,10 +110,17 @@ describe("the documented capabilities", () => {
 
   // The README's overview named three coins, and its derivation table Bitcoin, Dash and Ethereum alone.
   it("name every coin in the support matrix and every path of the Deriver in the table of paths", () => {
-    const rows = read("docs/DERIVATION_PATHS.md")
-      .split("\n")
-      .filter((line) => line.startsWith("| ["))
-      .map((line) => line.replaceAll(/account|branch|role|index/gu, "0"));
+    // Each coin has one header spanning all its wallet variants.
+    const paths = read("docs/DERIVATION_PATHS.md");
+    const groups = new Map();
+    for (const [, body] of paths.matchAll(/<tbody>(.*?)<\/tbody>/gsu)) {
+      const header = /rowspan="(\d+)"><a href="HELP\.md#[^"]+">([^<]+)<\/a>/u.exec(body);
+      expect(header, body).toBeTruthy();
+      const [, span, coin] = header;
+      expect(body.match(/<tr>/gu)).toHaveLength(Number(span));
+      expect(groups.has(coin)).toBe(false);
+      groups.set(coin, body.replaceAll(/account|branch|role|index/gu, "0"));
+    }
     const coins = COIN_ADAPTERS.filter(({ token }) => token === undefined);
     const missing = coins.filter(({ group, pathPreview }) => {
       const [path] = pathPreview({
@@ -122,12 +131,13 @@ describe("the documented capabilities", () => {
         count: 1,
       }).split(" · ");
       // A type of several keys a row, or of none, has its path in words; its coin must be there.
-      const shown = /^m(?:\/\d+'?)+$/u.test(path) ? `\`${path}\`` : "";
-      return !rows.some((row) => row.startsWith(`| [${group}]`) && row.includes(shown));
+      const table = groups.get(group);
+      if (!table) return true;
+      return /^m(?:\/\d+'?)+$/u.test(path) && !table.includes("<code>" + path + "</code>");
     });
     expect(missing.map(({ id }) => id)).toEqual([]);
-    const heading = "## Coins and networks of each tool\n";
-    const overview = read("docs/SUPPORTED_COINS.md").split(heading)[1]?.split(/\n#+ /u)[0] ?? "";
+    const heading = "## Supported coins and networks\n";
+    const overview = read("README.md").split(heading)[1]?.split(/\n#+ /u)[0] ?? "";
     const names = [
       ...COIN_FAMILIES.map(({ label }) => label),
       ...Object.values(ACCOUNT_COINS).map(({ label }) => label),
@@ -141,7 +151,7 @@ describe("the documented capabilities", () => {
   // level, and it compared start plus number with an inclusive maximum.
   it("link every tab whose path leaves BIP44's layout from the Deriver's path guide", () => {
     const help = helpByAnchor();
-    const text = (anchor) => help.get(anchor)?.text ?? "";
+    const text = (anchor) => help.get(anchor)?.text.replaceAll(/\s+/gu, " ") ?? "";
     const guide = ["deriver-account", "deriver-branch", "deriver-start-index"].map(text).join("\n");
     const coins = COIN_ADAPTERS.filter(({ token }) => token === undefined);
     // BIP44's layout: account 3 at the third level, then a branch and index 7, both normal.
@@ -161,7 +171,9 @@ describe("the documented capabilities", () => {
     );
     expect(leaving.map(({ id }) => id)).toEqual(Object.keys(PATH_SECTIONS));
     for (const [id, anchor] of Object.entries(PATH_SECTIONS))
-      expect(guide, id).toContain(`(#${githubSlug(help.get(anchor)?.heading ?? anchor)})`);
+      expect(guide, id).toContain(
+        `(../../../docs/HELP.md#${githubSlug(help.get(anchor)?.heading ?? anchor)})`,
+      );
     // Change against an Address branch or a Role: the guide names the coins of every branch level.
     for (const { id, group } of coins.filter(
       ({ addressBranches, branchControl }) =>
@@ -190,11 +202,10 @@ describe("the documented capabilities", () => {
     expect(pattern).toContain(`**${button?.[1]}** makes`);
     expect(pattern).toContain("chosen in **Shamir shares** makes one pattern per share");
     const documents = [
-      "docs/HELP.md",
+      ...HELP_PATHS,
       "apps/key-derivation/README.md",
       "README.md",
-      "docs/guides/DERIVER.md",
-      "docs/BACKUP_METHODS.md",
+      "apps/key-derivation/docs/GUIDE.md",
     ].map(read);
     // Codex32's section has a "Create records" button of its own.
     for (const text of [page, ...documents])
@@ -203,7 +214,7 @@ describe("the documented capabilities", () => {
 
   // AUD-044-DOC003: only an export that holds a private value waits for Show private keys.
   it("say which selected-row exports need the private keys shown", () => {
-    const guide = read("docs/guides/DERIVER.md");
+    const guide = read("apps/key-derivation/docs/GUIDE.md");
     const paragraph = guide.split("\n\n").find((text) => text.includes("Copy addresses"));
     expect(paragraph).toContain(
       "**Copy addresses** and **Copy public keys** work while they stay hidden",
@@ -219,7 +230,7 @@ describe("the documented capabilities", () => {
 
   it("name the Deriver's watch-only exports as the page shows them", () => {
     const help = helpByAnchor();
-    const guide = read("docs/guides/DERIVER.md");
+    const guide = read("apps/key-derivation/docs/GUIDE.md");
     // The Account export button and its dialog's formats and commands, as the template writes them.
     const page = read("apps/key-derivation/src/index.html");
     const start = page.indexOf('<div id="account-descriptor-export"');
@@ -255,7 +266,7 @@ describe("the documented capabilities", () => {
       "Copy public scan key",
       "Copy multisig cosigner xpub",
     ])
-      for (const text of [read("docs/HELP.md"), guide, read("apps/key-derivation/README.md")])
+      for (const text of [allHelp, guide, read("apps/key-derivation/README.md")])
         expect(text).not.toContain(label);
   });
 });

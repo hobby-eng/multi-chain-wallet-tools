@@ -1,66 +1,140 @@
 # Verification map
 
-[Documentation](README.md) · [Browser acceptance](BROWSER_ACCEPTANCE.md) · [Test coverage](COVERAGE.md) · [Release procedure](../RELEASING.md)
+[Documentation](README.md) · [Browser acceptance](BROWSER_ACCEPTANCE.md) · [Test coverage](COVERAGE.md) · [Release procedure](RELEASING.md)
 
-Choose a check for the code you changed. Record the revision, local changes, environment, command and outcome. For an audit, use the [version record and procedure](audits/README.md).
+Choose a check for the code you changed. Record the revision, local changes, environment, command
+and outcome. For an audit, use the [version record and procedure](audits/README.md).
 
 ## What runs where
 
-| Command / implementation                                                                                                                                  | Checks                                                                                                                                                      | Invocation                                                                                 |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `pnpm metadata:check`                                                                                                                                     | Workspace versions, release facts, selected documentation assertions and relative file links                                                                | `check`, `verify`, `verify:ci`                                                             |
-| `pnpm check`                                                                                                                                              | Metadata, TypeScript, lint, copies, linked licences, workflow grants, container check (Dockerfile pin, its rules, the workflows' build step), audit records | Explicit; all but the lint, the copy check and the audit record check also in verification |
-| `node docs/audits/report-versions/collect.mjs check`                                                                                                      | Every former audit report and harness file comes back byte for byte from the version records and harness folders, and the index names each former file      | `check`                                                                                    |
-| `pnpm format:check`                                                                                                                                       | Prettier over source, Markdown and the JSON documents in `docs/` (audit records excluded)                                                                   | `verify:ci`                                                                                |
-| `pnpm verify:provenance`                                                                                                                                  | SHA-512 pins for every pnpm archive, SHA-256 for every registry crate, full git commits, exact GitHub commit availability and local codec source hashes     | Every supported build, release bundle, `verify`, and `verify:ci`                           |
-| `pnpm test`                                                                                                                                               | `apps/**/*.test.ts`, `packages/**/*.test.ts`, `tooling/**/*.test.mjs`                                                                                       | `verify`, `verify:ci`; includes existing independent conformance suites                    |
-| `pnpm test:coverage`                                                                                                                                      | Line, statement, branch and function coverage of the unit tests but `bip39-chosen-words-randomness.test.ts`; scope and [results](COVERAGE.md)               | Explicit; not part of `verify` or `verify:ci`                                              |
-| `node tooling/verify-dip13-vectors.mjs`                                                                                                                   | Independent dashhd DIP13 mainnet/testnet derivation                                                                                                         | `verify`, `verify:ci`                                                                      |
-| `pnpm test:discovery:stream`                                                                                                                              | Shared Orchard stream integration                                                                                                                           | `verify`, `verify:ci`                                                                      |
-| `pnpm test:self-test` and `pnpm test:self-test:dash-community`                                                                                            | Edition-specific startup vectors                                                                                                                            | `verify`, `verify:ci`                                                                      |
-| `pnpm test:rust`                                                                                                                                          | Native first-party Rust bridge/scanner tests and official fixtures                                                                                          | `verify`; **not** `verify:ci`                                                              |
-| `pnpm build:wasm`                                                                                                                                         | Canonical Docker rebuild of Dash Orchard, Codex32, Gordian Envelope, and Zcash Orchard WASM plus its source/output integrity manifest                       | Explicit regeneration only; `build` and `verify` consume and verify the recorded bytes     |
-| `pnpm test:wasm`                                                                                                                                          | Actual checked-in/generated WASM boundary, note recovery, key disposal and vectors                                                                          | `verify`, `verify:ci`                                                                      |
-| `node tooling/verify-artifact-profiles.mjs`                                                                                                               | Four tools × two editions, CSP, graph/content boundaries and artifact invariants                                                                            | `verify`, `verify:ci`                                                                      |
-| `node tooling/verify-reproducible-build.mjs`                                                                                                              | Two HTML builds, source/build identity and deterministic outputs                                                                                            | `verify` and `verify:ci`, both with `--reuse-generated-wasm`                               |
-| Release bundle/manifest verifiers                                                                                                                         | Exact named files, one flat `SHA256SUMS` per bundle and no per-file checksum file, pages against their build sidecars, edition separation                   | `verify`, `verify:ci`                                                                      |
-| `pnpm test:browser:files`                                                                                                                                 | Real standalone `file://` UI in Chromium/Firefox, both editions                                                                                             | Separate from `verify`; explicit invocation or the manual CI policy below                  |
-| `pnpm test:browser:selective`                                                                                                                             | Browser startup and feature-pruning smoke for representative selective Viewer, Discovery, and Deriver builds in Chromium/Firefox                            | Separate from `verify`; explicit invocation or the manual CI policy below                  |
-| `pnpm test:browser:regressions`                                                                                                                           | CSP/storage probes, worker readiness, verifier revisions, CoinJoin, BIP38, BIP85, MHFE Worker cancellation, and recovery-format browser round trips         | Separate from `verify`; explicit invocation or the manual CI policy below                  |
-| `test:activity-viewer:*`, `test:tokens:live`, `test:cardano:demeter-mainnet`, `test:discovery:mainnet`, `test:discovery:testnet`, `test:discovery:batch*` | Mutable public-provider observations                                                                                                                        | **Separate**, intentionally outside deterministic CI                                       |
-| `pnpm audit`                                                                                                                                              | Package vulnerability advisories, not first-party correctness                                                                                               | Separate online command                                                                    |
-| `node tooling/check-upstream-versions.mjs`                                                                                                                | Toolchain, Dash, recovery-codec, QR, browser package, and reviewed-source upstream comparison                                                               | Separate scheduled workflow; does not update dependencies                                  |
+| Check                 | Command                                                        | Scope                                                                                          |
+| --------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Fast checks           | `pnpm check`                                                   | Types, lint, metadata, links, workflow permissions, licenses, audit records and container pins |
+| Formatting            | `pnpm format:check`                                            | Source and documentation                                                                       |
+| Release metadata      | `pnpm metadata:check`                                          | Version, file names, provider records and release facts                                        |
+| Dependencies          | `pnpm verify:provenance`                                       | Package integrity, source pins and available upstream revisions                                |
+| Unit tests            | `pnpm test`                                                    | Apps, packages and tooling                                                                     |
+| Public vectors        | `pnpm test:vectors`                                            | Known results and independent comparisons                                                      |
+| Dash identities       | `node tooling/verify-dip13-vectors.mjs`                        | DIP13 on mainnet and testnet                                                                   |
+| Startup tests         | `pnpm test:self-test` and `pnpm test:self-test:dash-community` | Deriver checks for each edition                                                                |
+| Orchard               | `pnpm test:discovery:stream`                                   | Stream integration                                                                             |
+| Rust                  | `pnpm test:rust`                                               | Native tests in `verify`, omitted by `verify:ci`                                               |
+| WASM                  | `pnpm test:wasm`                                               | Generated bindings, note recovery, key disposal and vectors                                    |
+| Edition boundaries    | `node tooling/verify-artifact-profiles.mjs`                    | Allowed modules and content policies for eight pages                                           |
+| Repeatability         | `node tooling/verify-reproducible-build.mjs`                   | Two builds and their fingerprints                                                              |
+| Release coverage      | `pnpm test:coverage`                                           | [Measured scope and exclusions](COVERAGE.md)                                                   |
+| Dependency advisories | `pnpm audit`                                                   | Package registry advisories                                                                    |
+| Upstream versions     | `node tooling/check-upstream-versions.mjs`                     | Pinned tools and dependencies                                                                  |
 
-The current GitHub `ci.yml` runs bounded metadata, type, format and tooling checks on pushes and pull requests. Its `canonical` and `browser` jobs run only on manual dispatch before a release. `canonical` runs `./tooling/build-reproducible.sh`: the whole container check on the runner, then the build of `Dockerfile.reproducible`, which rebuilds the four local WASM modules (`tooling/wasm-modules.mjs`; the SSKR module comes built with MnemoCode, pinned by commit and SHA-256), runs **`pnpm verify`** and compares rebuilt bytes and the integrity manifest with the committed record. The local record detects changes but cannot authenticate container origin by itself. `browser` runs direct-file acceptance and Chromium/Firefox regressions on the eight HTML artifacts and selected builds. Full vector replays and the complete Rust/WASM workflow also require manual dispatch; they do not run for routine updates. Neither deterministic job queries mutable wallet-data providers.
+### Canonical build
 
-In WASM regeneration mode, the host records source identities and destination bytes before Docker starts. It validates the complete exported manifest, file membership, hashes, producer metadata and offline declarations before changing retained files, and refuses concurrent source or destination changes. Directory enumeration stops at the first extra entry; empty files cannot bypass the file-count bound. The writer, importer and verifier share one closed record format and canonical serialization, so JSON member order does not change the integrity result. Generated directories stay in place and the manifest is written last. A filesystem failure during writing can leave a partial update, which the unchanged manifest gates refuse. These checks do not authenticate container origin or replace the canonical build comparison.
+The manual CI job runs `./tooling/build-reproducible.sh`. The container rebuilds the four local
+WASM modules and runs `pnpm verify`. SSKR arrives with MnemoCode. The browser job checks the
+resulting pages separately. Routine CI runs a smaller set of source and tooling checks.
 
-`pnpm check:layout` (`tooling/check-layout.mjs`) checks the layout of the built tools in Chromium at 1280, 768 and 390 pixels wide (desktop, tablet, phone). It walks through every tab and mode two levels deep and, in the Key Derivation Tool, generates a phrase, switches coins and opens a BIP85 child wallet for every coin. In every state it reports empty grid cells, a page that scrolls sideways, elements past the right edge, content wider than its box, buttons in another font size, touching buttons, overlapping controls and buttons of one kind with different heights in one row. Across all pages it compares buttons of the same kind (the same classes) and reports the less common font size, weight, corner radius, padding or height, so that one style holds in every tool. Deliberate exceptions are listed with their reasons in `tooling/layout-allowlist.json`. `--self-test` runs the checks on a small page with known defects; `--profile`, `--tool`, `--widths` and HTML paths narrow a run. It is a development check, run by hand after layout changes.
+**Canonical Docker rebuild of Dash Orchard, Codex32, Gordian Envelope, and Zcash Orchard WASM**
+uses `pnpm build:wasm` to replace generated files when their inputs change. The importer checks
+the file list, hashes, producer and source identity before writing. It refuses concurrent changes
+and writes the manifest last. A filesystem failure can leave a partial update. Compare the bytes
+against a fresh canonical build before release.
 
-The separate `launchers.yml` workflow checks the executable Deriver only by manual dispatch before a release. Routine pushes and pull requests retain the bounded source and tooling checks in `ci.yml`. It builds the Deriver pages, the Linux and Windows executables in `Dockerfile.launchers` and the macOS executable on a macOS runner, then runs the x86-64 Linux, Windows and Apple-silicon macOS ones on their own systems (the release workflow starts all five) with `tooling/verify-key-derivation-launcher.mjs`: served page and headers, refused hosts, paths and methods, cross-origin isolation, fast mode and an MHFE worker in Chromium, and no requests or storage. The full-cost MHFE vector (`--full`) is run locally only.
+### Desktop
 
-Some verifiers are imported modules rather than standalone executable tests: `verify-dash-sdk-build.mjs` checks installed SDK versions/integrities when Viewer/Scanner build; `verify-evo-read-only.mjs` and Dash graph gates are used by artifact/build checks. Their presence in `tooling/` does not mean they need another identical CLI invocation.
+The manually triggered [launcher workflow](../.github/workflows/launchers.yml) exercises the
+Linux x86-64, Windows and Apple silicon executables on their native systems. The release workflow
+adds Linux ARM64 and Intel Mac startup checks.
 
-## Efficient local sequence
+## Live provider checks
 
-1. Change one functional area and run its targeted test file(s), plus TypeScript if interfaces changed.
-2. After functional fixes, run the full module suite once and build the eight HTML files. `pnpm build:html` reuses the existing generated Dash Orchard, Codex32, Gordian Envelope, and Zcash Orchard WASM and MnemoCode's vendored WASM, SSKR's included; it is not a fresh WASM build.
-3. Run all three browser runners against those final files. Repeat only affected browser/edition/case combinations after diagnosing failures. See [browser acceptance](BROWSER_ACCEPTANCE.md).
-4. Run live network observations separately, with public fixtures only.
-5. Before release, run `pnpm build:wasm` after any Rust/WASM build-input change, then use the canonical Docker verification and review both editions' manifests. `pnpm build:wasm:local` exists only for development experiments; its output intentionally fails the canonical integrity gate until replaced by the Docker build.
+Use a connected test machine and public fixtures only. Record the provider, network, time and
+outcome. Live data can change between runs. Keep these observations separate from build hashes.
 
-Browser filters: `BROWSER_ENGINES` and `BROWSER_PROFILE` work for both runners. The file runner also accepts `BROWSER_TOOLS` (tool ids) and records its filters in `report.json`; the extended runner also accepts `BROWSER_CASES`. A filter that selects no run fails the run. The repository pins Playwright as a development dependency; `PLAYWRIGHT_MODULE` can override module resolution for a separately installed matching copy. Playwright is not bundled into or used at runtime by the HTML applications.
+| Scope           | Commands                                                                                      |
+| --------------- | --------------------------------------------------------------------------------------------- |
+| Viewer          | `pnpm test:activity-viewer:network`                                                           |
+| Dash Core       | `pnpm test:activity-viewer:core-mainnet` and `pnpm test:activity-viewer:core-testnet`         |
+| Dash Platform   | `pnpm test:activity-viewer:platform-mainnet` and `pnpm test:activity-viewer:platform-testnet` |
+| Scanner         | `pnpm test:discovery:mainnet` and `pnpm test:discovery:testnet`                               |
+| Scanner batches | `pnpm test:discovery:batch-mainnet` and `pnpm test:discovery:batch5-mainnet`                  |
+| USDC and USDT   | `pnpm test:tokens:live`                                                                       |
+| Cardano         | `pnpm test:cardano:demeter-mainnet`                                                           |
+| Fixed hosts     | `node tooling/live-check-provider-redirects.mjs`                                              |
 
-`tooling/verify-browser-regressions.mjs` coordinates the extended runner. Its cases live in `tooling/browser-regressions/`, grouped by boundary checks, MHFE, MnemoCode, cards, backups, signing, Inspector and Deriver operations. The host owns artifact selection and shared browser helpers; public synthetic fixtures are defined once. `BROWSER_ARTIFACT_DIR` selects a preview artifact tree with the standard edition/tool paths, and `BROWSER_OUTPUT_DIR` selects the local report directory. A filtered run establishes only the selected cases against the recorded artifact bytes.
+- Compare Platform Explorer balances and nonces with the DAPI results. Complete one cold Orchard
+  scan.
+- Check the Base and Polygon transfer histories in a browser when the token script skips them.
+- Enter the [Demeter key](PROVIDERS.md#cardano-access) only at the prompt. A skipped run can exit
+  successfully. Record it as skipped.
+- A redirect or a non-2xx response to the tool's actual request needs investigation. An unrelated
+  GET redirect on a POST endpoint has a separate diagnostic. The host probe misses some route
+  changes.
+- Block an optional provider. The primary result should remain visible with a warning. Confirm
+  that an unavailable balance never appears as zero.
 
 ## Existing evidence and coverage limits
 
-Use the [audit index](audits/README.md) to find results for a specific revision. For a new build, check its own verification record.
+Use the [audit index](audits/README.md) to find results for a specific revision. For a new build,
+check its own verification record.
 
-`pnpm verify` and `pnpm verify:ci` emit `dist/verification-record.json` after their checks succeed. It records the exact source commit and dirty state, source fingerprint, pinned toolchain, check groups, SHA-256 hashes of all eight HTML artifacts, all generated Dash Orchard, Codex32, Gordian Envelope, and Zcash Orchard integration files and the vendored MHFE browser package, plus stable hashes of the local SeedQR, MnemoCode, MHFE, SLIP-39, Codex32, SSKR, Gordian Seed Envelope, Zcash Orchard key, and QR codec sources. Package-manager archive hashes are mandatory. GitHub availability is checked separately: an available mismatched commit fails, while an unavailable upstream emits an explicit warning without weakening the local lock checks. Both edition bundles contain the same record, and their `SHA256SUMS` files cover it. The record is machine-readable evidence, not a signature. Tagged GitHub releases additionally use GitHub's OIDC build-provenance attestation; verify a downloaded release asset with `gh attestation verify <file> --repo hobby-eng/multi-chain-wallet-tools`.
+After a successful run, `pnpm verify` and `pnpm verify:ci` write `dist/verification-record.json`.
+Both bundles include that file in `SHA256SUMS`. It identifies the commit, local changes, toolchain
+and checks. It records hashes for the eight HTML files, the vendored MHFE package,
+all generated Dash Orchard, Codex32, Gordian Envelope, and Zcash Orchard integration files
+and the local recovery and QR sources.
 
-- Ethers, dashhd, Go/btcd WASM and literal upstream vectors provide useful comparisons, but shared primitive ancestry must be considered. Two package names do not automatically mean two independent cryptographic implementations.
-- The BitcoinerLab compiler is production code here; comparing its result to another call into itself is not an independent script oracle.
-- `pnpm test:coverage` measures the coverage of every TypeScript source of the apps and packages and of the tooling's scripts, and [the coverage record](COVERAGE.md) holds the latest result with its scope. The browser suites, the scripts under `apps/*/scripts` and the Rust crates, the launcher's included, are outside it. There is no minimum threshold, and the normal suite does not generate coverage reports.
-- Vector acquisition in `apps/psbt-inspector/tests/independent-audit/update-vectors.mjs` is pinned and explicit. Tests use stored fixtures without network access. Changes to its parsers must assert expected suite counts so that silently extracting fewer vectors cannot look like success.
-- Real Core wallet import/sign/spend compatibility, every hardware wallet, every Miniscript satisfaction and a MuSig signing coordinator are not covered by the current checks. The Inspector does not implement a MuSig signing lifecycle.
+If an upstream commit resolves to a different revision, the provenance check fails. An unreachable
+upstream produces a warning. The local integrity checks still apply.
+
+- Ethers, dashhd, Go/btcd WASM and literal upstream vectors provide useful comparisons, but shared
+  primitive ancestry must be considered. Two package names do not automatically mean two
+  independent cryptographic implementations.
+- The BitcoinerLab compiler is production code here; comparing its result to another call into
+  itself is not an independent script oracle.
+- `pnpm test:coverage` measures the coverage of every TypeScript source of the apps and packages
+  and of the tooling's scripts, and [the coverage record](COVERAGE.md) holds the latest result with
+  its scope. The browser suites, the scripts under `apps/*/scripts` and the Rust crates, the
+  launcher's included, are outside it. There is no minimum threshold, and the normal suite does not
+  generate coverage reports.
+- Vector acquisition in `apps/psbt-inspector/tests/independent-audit/update-vectors.mjs` is pinned
+  and explicit. Tests use stored fixtures without network access. Changes to its parsers must
+  assert expected suite counts so that silently extracting fewer vectors cannot look like success.
+- Real Core wallet import/sign/spend compatibility, every hardware wallet, every Miniscript
+  satisfaction and a MuSig signing coordinator are not covered by the current checks. The Inspector
+  does not implement a MuSig signing lifecycle.
+
+## Upstream versions and test vectors
+
+The Inspector's [upstream vectors](../apps/psbt-inspector/tests/upstream/) include Bitcoin Core,
+Litecoin Core, Dash Core and Bitcoin Cash Node records. Compare the decoded transaction, script
+and address with the corresponding node output. The [startup test list](SELF_TESTS.md) identifies
+the checks that also run in the browser.
+
+<details>
+<summary>Platform, Orchard and note encryption revisions</summary>
+
+- Dash Platform stable release: **v5.1.1**, published 2026-11-27.
+- Platform release commit: `e7af551dec01c30683dfd231822d5c350628a95f`.
+- Platform repository/license: `dashpay/platform`, MIT.
+- Platform payments: current official DIP17 and DIP18 documents, both presently marked
+  **Proposed**.
+- Shielded implementation: `dashpay/orchard`, tag `dashified-0.14.1`, commit
+  `38ac9c19a2df7bf3eeadc22ab23053e8fd538828`, MIT OR Apache-2.0.
+- Orchard transitive Dash note-encryption fork: `dashpay/zcash_note_encryption`, revision
+  `9f7e93d42cef839d02b9d75918117941d453f8cb`, locked by Cargo.
+
+`Cargo.lock` is authoritative for the complete Rust closure. The WASM build refuses an Orchard lock
+entry other than the audited tag and commit.
+
+Weekly monitoring flags changes to source files, manifests, lockfiles and build scripts in the
+note-encryption fork. A comparison that reaches GitHub's 300-file limit also needs review.
+The checker leaves the pin unchanged.
+
+The native and browser tests compare the incoming viewing key and address from the same public
+seed. A separate [Platform wallet fixture](../packages/dash-shielded-wasm/rust/fixtures/README.md)
+tests incoming and outgoing recovery, including the 216-byte encrypted note and memo.
+See [AUD-001](audits/0.1.4.md#aud-001) for the original review.
+
+When updating a dependency, compare the path rules, address prefixes, byte lengths and test vectors
+before accepting the new native and WASM results.
+
+</details>

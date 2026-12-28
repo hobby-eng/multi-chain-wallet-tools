@@ -36,13 +36,13 @@ jobs:
       # run before the tag, on its draft branch, has no tag to check.
       - name: Require the tag to match package.json
         run: |
-          EXPECTED_TAG="v$(jq --raw-output '.version' package.json)"
+          EXPECTED_TAG="$(jq -er '.version as $v | "v\($v)" + (if has("releaseCandidate") then "-rc.\(.releaseCandidate)" else "" end)' package.json)"
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
             echo "Run before the tag of $EXPECTED_TAG on $GITHUB_REF_NAME: nothing is published."
             exit 0
           fi
-          # A release candidate of the version, such as v0.2.0-rc.1, is published as a pre-release.
-          if [ "$GITHUB_REF_NAME" != "$EXPECTED_TAG" ] && [[ ! "$GITHUB_REF_NAME" =~ ^${EXPECTED_TAG//./\\.}-rc\.[0-9]+$ ]]; then
+          # Every More link in the reproducible HTML uses this exact tag.
+          if [ "$GITHUB_REF_NAME" != "$EXPECTED_TAG" ]; then
             echo "Tag $GITHUB_REF_NAME does not match package version $EXPECTED_TAG" >&2
             exit 1
           fi

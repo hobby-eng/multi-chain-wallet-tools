@@ -14,7 +14,7 @@ from capture import AuditCapture
 
 # The shared helpers of docs/audits: procedure files across later edits, and the retained
 # evidence that the historical mode compares with instead of the live tree.
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3]))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[5] / "test/audits"))
 from procedure_changes import matches_audited
 from retained_evidence import (former_file, manifest_hash, report_paths, retained_artifact,
                                retained_evidence_intact, retained_source)

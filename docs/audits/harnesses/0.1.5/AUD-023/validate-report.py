@@ -16,9 +16,9 @@ from urllib.parse import unquote
 
 import jsonschema
 
-# Procedure files edited after this audit are checked through docs/audits/procedure_changes.py.
+# Procedure files edited after this audit are checked through test/audits/procedure_changes.py.
 sys.dont_write_bytecode = True
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[5] / "test/audits"))
 from procedure_changes import matches_audited  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[5]

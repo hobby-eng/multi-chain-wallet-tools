@@ -44,7 +44,7 @@ pnpm exec prettier --write docs/audits/AUD-028-2026-10-12.md docs/audits/AUD-028
 python3 docs/audits/harnesses/0.1.5/AUD-028/validate.py
 ```
 
-After the working tree has moved on from the reviewed snapshot, run it with `--historical`: it then compares the records with what they and the local evidence retained (`docs/audits/retained_evidence.py`): the source manifest against its own fingerprint, bound file hashes against that manifest, artifacts against a retained artifact snapshot, and the files listed in the retained `SHA256SUMS`. It does not compare the live tree and writes no evidence file. Procedure files are checked through `docs/audits/procedure_changes.py` in both modes, and each report is found by its audit number, whatever its date.
+After the working tree has moved on from the reviewed snapshot, run it with `--historical`: it then compares the records with what they and the local evidence retained (`test/audits/retained_evidence.py`): the source manifest against its own fingerprint, bound file hashes against that manifest, artifacts against a retained artifact snapshot, and the files listed in the retained `SHA256SUMS`. It does not compare the live tree and writes no evidence file. Procedure files are checked through `test/audits/procedure_changes.py` in both modes, and each report is found by its audit number, whatever its date.
 
 ```sh
 python3 docs/audits/harnesses/0.1.5/AUD-028/validate.py --historical
@@ -56,4 +56,4 @@ Public readers can rerun the bounded probes without the private evidence folder.
 
 Command logs, source and artifact snapshots, reviewer notes, observation records and checksums live only in ignored `../AUD-028-evidence/`. Reports and harnesses are reviewable files; this audit does not authorize committing them. Hashes and exact sanitized commands are carried by the report so that a public reader does not need access to the machine-local evidence folder.
 
-This folder was `docs/audits/AUD-028-harnesses/` until the reports were collected by version ([report-versions](../../../report-versions/README.md)); the commands above use its new path. A script that reads the report by its former file name, `AUD-028-2026-10-12.md` or `.json`, needs that pair back in `docs/audits/`: `node docs/audits/report-versions/collect.mjs recover AUD-028 docs/audits` writes it byte for byte, with the former `AUD-028-harnesses/` folder; remove both after the run.
+[Restore the original report and scripts](../../../../../test/audits/README.md) if a check uses the former paths.

@@ -1,15 +1,48 @@
 # Wallet Activity Viewer
 
-Look up balances and available history for one address or a batch. The Viewer contacts public services. Use public or supported watch-only input and keep recovery phrases and private keys offline.
+The Viewer looks up a known address, a list of addresses or a Dash record. It shows balances and,
+where available, payments and token transfers. Each result identifies its network and data source.
 
-[User guide](../../docs/guides/ACTIVITY_VIEWER.md) · [Getting started](../../docs/GETTING_STARTED.md) · [Supported coins](../../docs/SUPPORTED_COINS.md) · [Security](SECURITY.md)
+> [!WARNING]
+> This tool connects to public providers. Never enter a recovery phrase or spending key.
+> If a startup self-test fails, lookups stay disabled.
 
-## Documentation map
+[Viewer guide](docs/GUIDE.md) · [Field reference](docs/HELP.md) · [Providers and API versions](../../docs/PROVIDERS.md) · [How it works](#how-it-works) · [Security](SECURITY.md)
 
-- [Read the results](../../docs/guides/ACTIVITY_VIEWER.md#read-the-result)
-- [Look up Dash records](../../docs/guides/ACTIVITY_VIEWER.md#look-up-dash-records)
-- [Understand the export](../../docs/guides/ACTIVITY_VIEWER.md#export-a-report)
-- [Check the data sources](../../docs/PROVIDERS.md)
-- [Dash export schema](docs/EXPORT_SCHEMA.md)
+1. **Check one address or a batch.** Each row includes the network and lookup status. A confirmed
+   zero balance can coexist with past payments. A failed request leaves the balance unknown.
+2. **Review transactions.** Where history is available, compare payments with the address's
+   inputs and outputs. A balance-only response leaves earlier activity unknown.
+3. **Identify tokens.** Check the network and token identifier before adding USDC or USDT amounts.
+   Two assets with the same ticker can have different contracts.
+4. **Read network-specific records.** A Cardano stake address can cover several payment addresses.
+   For Dash, the Viewer also accepts transaction IDs, identities, names, masternodes and Orchard
+   viewing keys. [Input formats](docs/GUIDE.md#record-types-and-prefixes) distinguish these
+   records.
+5. **Export the results.** Use CSV or Excel for a spreadsheet and JSON for nested records.
+   Check which rows overlap and which histories are partial before calculating totals.
 
-[All documentation](../../docs/README.md) · [Build options](../../docs/BUILD_MODULES.md)
+[Report fields and units](docs/EXPORT_SCHEMA.md) · [Supported networks](../../README.md#supported-coins-and-networks)
+
+## How it works
+
+**Known address → provider lookup → balance and available history.**
+
+The page sends a public address or identifier to a [provider](../../docs/PROVIDERS.md). The
+provider can see the address and the connection's IP address. The Viewer checks the reply before
+displaying it. A service that reports only a balance can't tell you whether an
+empty address once held funds.
+
+Dash Orchard works differently. The Viewer asks for ranges of encrypted records. An isolated part
+of the page checks those records with the viewing key. The key stays on the computer.
+
+<details>
+<summary>Activity Viewer source code</summary>
+
+The [public address interface](src/external-activity.ts) uses the
+[provider clients](../../packages/public-data-providers/src). The
+[Dash controller](src/controller.ts)
+coordinates [Dash requests](../../packages/dash-network/src) and the
+[isolated Orchard frame](src/orchard-boundary-frame.ts).
+
+</details>

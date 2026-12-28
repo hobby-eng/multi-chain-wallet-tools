@@ -1,18 +1,23 @@
 # Signing and verifying messages
 
-[Deriver guide](../guides/DERIVER.md) · [Inspector guide](../guides/PSBT_INSPECTOR.md) · [Signing controls](../HELP.md#message-signing-and-verification)
+[Deriver guide](../../apps/key-derivation/docs/GUIDE.md) · [Inspector guide](../../apps/psbt-inspector/docs/GUIDE.md) · [Signing controls](../../apps/key-derivation/docs/HELP.md#message-signing-and-verification)
 
 ## Sign with a derived address
 
 1. Derive the address and choose the sign icon on its row.
-2. Confirm the address and format. Read the exact message, including spaces and line breaks. Sign only text you understand.
-3. The Deriver verifies the signature locally before showing it. Send the address, message and signature together with any required context, such as a domain or nonce.
+2. Confirm the address and format. Read the exact message, including spaces and line breaks. Sign
+   only text you understand.
+3. The Deriver verifies the signature locally before showing it. Send the address, message and
+   signature together with any required context, such as a domain or nonce.
 
 ## Verify a message
 
-Use the same dialog to verify against a derived address. For a supported public proof you can also use **Verify message** in the Inspector without entering a recovery phrase.
+Use the same dialog to verify against a derived address. For a supported public proof you can also
+use **Verify message** in the Inspector without entering a recovery phrase.
 
-A valid signature shows that the message matches the signing key under the selected scheme. Check the message's purpose and date. It doesn't prove the signer's identity or authorise a different payment.
+A valid signature shows that the message matches the signing key under the selected scheme. Check
+the message's purpose and date. It doesn't prove the signer's identity or
+authorise a different payment.
 
 ## Formats in the Deriver
 
@@ -41,8 +46,16 @@ XRP has no signing option in this tool. The Zcash option covers transparent addr
 
 ## When verification fails
 
-- **Bitcoin and Bitcoin Cash** can share a compact signature for the same key and message. Include the chain name in the message if it matters. Litecoin Core checks legacy addresses. SegWit needs a compatible verifier.
-- **EVM** signatures use no chain ID here. The dialog reads UTF-8 text. A wallet that reads a leading `0x` as bytes can sign a different message.
-- **NEAR and TON** require the original context. NEAR checks an implicit account locally. TON needs the wallet address, domain and timestamp. The dialog does not support TON cell payloads or `ton_proof`.
-- **Hedera** accepts ASCII text for signing. Wallets disagree about how to count non-ASCII characters.
-- **Cardano** uses the payment key for base and enterprise addresses and the stake key for stake addresses. The dialog checks the protected address and the derived public key. It requires deterministic CBOR and verifies hashed or detached payloads only on input.
+- **Bitcoin and Bitcoin Cash** can share a compact signature for the same key and message. Include
+  the chain name in the message if it matters. Litecoin Core checks legacy addresses. SegWit needs
+  a compatible verifier.
+- **EVM** signatures use no chain ID here. The dialog reads UTF-8 text. A wallet that reads a
+  leading `0x` as bytes can sign a different message.
+- **NEAR and TON** require the original context. NEAR checks an implicit account locally. TON needs
+  the wallet address, domain and timestamp. The dialog does not support TON cell payloads or
+  `ton_proof`.
+- **Hedera** accepts ASCII text for signing. Wallets disagree about how to count non-ASCII
+  characters.
+- **Cardano** uses the payment key for base and enterprise addresses and the stake key for stake
+  addresses. The dialog checks the protected address and the derived public key. It requires
+  deterministic CBOR and verifies hashed or detached payloads only on input.

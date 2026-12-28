@@ -12,7 +12,7 @@ This repository is part of the `bip_tools` workspace. If a workspace `AGENTS.md`
 
 ## Documents
 
-`README.md`, `RELEASING.md`, `SECURITY_AUDIT.md`, `docs/VERIFICATION.md`, `docs/BROWSER_ACCEPTANCE.md`, `docs/ARCHITECTURE.md`, `docs/BUILD_MODULES.md`, `docs/audits/`. Coin and feature vocabulary: `tooling/tool-manifests.mjs`.
+`README.md`, `docs/RELEASING.md`, `docs/SECURITY_AUDIT.md`, `docs/VERIFICATION.md`, `docs/BROWSER_ACCEPTANCE.md`, `docs/ARCHITECTURE.md`, `docs/BUILD_MODULES.md`, `docs/audits/`. Coin and feature vocabulary: `tooling/tool-manifests.mjs`.
 
 ## Audits
 

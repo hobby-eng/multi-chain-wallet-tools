@@ -1,46 +1,45 @@
 # Multi-Chain Wallet Tools documentation
 
-[Project overview](../README.md) · [Getting started](GETTING_STARTED.md) · [Field help](HELP.md)
+[Project overview](../README.md) · [Getting started](GETTING_STARTED.md)
 
 ## Choose a tool
 
-| I want to…                                                   | Start here                                            |
-| ------------------------------------------------------------ | ----------------------------------------------------- |
-| Reproduce an address, derive a child wallet or make a backup | [Key Derivation Tool](guides/DERIVER.md)              |
-| See the balance or transactions for an address I know        | [Activity Viewer](guides/ACTIVITY_VIEWER.md)          |
-| Find which addresses a wallet used                           | [Discovery Scanner](guides/DISCOVERY_SCANNER.md)      |
-| Check a transaction or recreate a multisig address           | [PSBT & Multisig Inspector](guides/PSBT_INSPECTOR.md) |
+| Tool overview                                            | User guide                                                     | Fields and errors                                         | Implementation                                                        |
+| -------------------------------------------------------- | -------------------------------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------- |
+| [Deriver](../apps/key-derivation/README.md)              | [Recover a wallet](../apps/key-derivation/docs/GUIDE.md)       | [Field reference](../apps/key-derivation/docs/HELP.md)    | [Key derivation](../apps/key-derivation/README.md#how-it-works)       |
+| [Activity Viewer](../apps/activity-viewer/README.md)     | [Check activity](../apps/activity-viewer/docs/GUIDE.md)        | [Field reference](../apps/activity-viewer/docs/HELP.md)   | [Lookup and history](../apps/activity-viewer/README.md#how-it-works)  |
+| [Discovery Scanner](../apps/discovery-scanner/README.md) | [Find used addresses](../apps/discovery-scanner/docs/GUIDE.md) | [Field reference](../apps/discovery-scanner/docs/HELP.md) | [Request isolation](../apps/discovery-scanner/README.md#how-it-works) |
+| [PSBT Inspector](../apps/psbt-inspector/README.md)       | [Inspect a transaction](../apps/psbt-inspector/docs/GUIDE.md)  | [Field reference](../apps/psbt-inspector/docs/HELP.md)    | [Transaction parsing](../apps/psbt-inspector/README.md#how-it-works)  |
 
-## Wallet reference
+[Compare backup methods](../apps/key-derivation/README.md#backup-methods) · [Data flow and trust boundaries](ARCHITECTURE.md#data-flow-and-trust-boundaries)
 
-| Topic                                                   | What it covers                                            |
-| ------------------------------------------------------- | --------------------------------------------------------- |
-| [Supported coins](SUPPORTED_COINS.md)                   | Features by network, tool and edition                     |
-| [Derivation paths](DERIVATION_PATHS.md)                 | Accounts, branches, indexes and wallet variants           |
-| [Backup methods](BACKUP_METHODS.md)                     | Choosing a format and testing recovery                    |
-| [Message signing](reference/MESSAGE_SIGNING.md)         | Address types, signature formats and verification         |
-| [Multisig](reference/MULTISIG.md)                       | Thresholds, cosigners, key order and script types         |
-| [Account descriptors](reference/ACCOUNT_DESCRIPTORS.md) | Exporting and importing Bitcoin and Dash Core accounts    |
-| [Providers](PROVIDERS.md)                               | Public endpoints, privacy and missing data                |
-| [Dash guide](DASH.md)                                   | Core, Platform, identities and shielded funds             |
-| [Field help](HELP.md)                                   | The controls, terms and formats behind the **More** links |
+## Shared reference
+
+| Topic                                                        | What it covers                                                  |
+| ------------------------------------------------------------ | --------------------------------------------------------------- |
+| [Supported coins](../README.md#supported-coins-and-networks) | Features by network, tool and edition                           |
+| [Derivation paths](DERIVATION_PATHS.md)                      | Accounts, branches, indexes and wallet variants                 |
+| [Message signing](reference/MESSAGE_SIGNING.md)              | Address types, signature formats and verification               |
+| [Multisig](reference/MULTISIG.md)                            | Thresholds, cosigners, key order and script types               |
+| [Account descriptors](reference/ACCOUNT_DESCRIPTORS.md)      | Exporting and importing Bitcoin and Dash Core accounts          |
+| [Providers](PROVIDERS.md)                                    | Public endpoints, privacy and missing data                      |
+| [Common reference](HELP.md)                                  | Standards, key formats, curves and networks shared by the tools |
 
 ## Build and test
 
-| Topic                                                   | What it covers                                  |
-| ------------------------------------------------------- | ----------------------------------------------- |
-| [Build modules](BUILD_MODULES.md)                       | Include only selected tools, coins and features |
-| [Architecture](ARCHITECTURE.md)                         | Applications, shared packages and workers       |
-| [Dash implementation](reference/DASH_IMPLEMENTATION.md) | Data sources, proof checks and units            |
-| [MnemoCode source](MNEMOCODE_SOURCE.md)                 | How the embedded implementation is built        |
-| [Verification](VERIFICATION.md)                         | Test commands and build checks                  |
-| [Browser acceptance](BROWSER_ACCEPTANCE.md)             | Checks on standalone HTML files                 |
-| [Self-tests](SELF_TESTS.md)                             | What the tools check at startup                 |
-| [Test coverage](COVERAGE.md)                            | Measured coverage and exclusions                |
-| [Release procedure](../RELEASING.md)                    | Build, sign and publish both editions           |
-| [Changelog](../CHANGELOG.md)                            | Changes by version                              |
-| [Roadmap](ROADMAP.md)                                   | Proposed work                                   |
+| Topic                                                     | What it covers                                  |
+| --------------------------------------------------------- | ----------------------------------------------- |
+| [Build profiles](ARCHITECTURE.md#how-the-files-are-built) | How the two editions share code                 |
+| [Build modules](BUILD_MODULES.md)                         | Include only selected tools, coins and features |
+| [Adding coins and result types](EXTENDING.md)             | How to extend each tool                         |
+| [Verification](VERIFICATION.md)                           | Test commands and build checks                  |
+| [Browser acceptance](BROWSER_ACCEPTANCE.md)               | Checks on standalone HTML files                 |
+| [Self-tests](SELF_TESTS.md)                               | What the tools check at startup                 |
+| [Test coverage](COVERAGE.md)                              | Measured coverage and exclusions                |
+| [Release procedure](RELEASING.md)                         | Build, sign and publish both editions           |
+| [Changelog](CHANGELOG.md)                                 | Changes by version                              |
+| [Roadmap](ROADMAP.md)                                     | Proposed work                                   |
 
 ## Security
 
-[Report a vulnerability](../SECURITY.md) · [Security model and limits](../SECURITY_AUDIT.md) · [Audit reports](audits/README.md) · [Third-party notices](../THIRD_PARTY_NOTICES.md)
+[Report a vulnerability](../SECURITY.md) · [Security model and limits](SECURITY_AUDIT.md) · [Audit reports](audits/README.md) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Credits](ATTRIBUTION.md)

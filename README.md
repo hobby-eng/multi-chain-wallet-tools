@@ -7,83 +7,181 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Build provenance: GitHub attestations](https://img.shields.io/badge/build%20provenance-GitHub%20attestations-2ea44f)](https://github.com/hobby-eng/multi-chain-wallet-tools/attestations)
 
-Use these four browser tools to derive wallet keys, check balances, find accounts and review transactions before signing. The **Multi-Chain Edition** supports Bitcoin, Dash, and Ethereum [among other networks](docs/SUPPORTED_COINS.md). The **Dash Community Edition** offers the same tools for Dash.
+Multi-Chain Wallet Tools brings together four browser tools for people who want to recover a
+wallet, find its addresses, check its activity or review a transaction before signing. Each tool
+runs from a single HTML file. The **Deriver** and **Inspector** work offline. The **Viewer** and
+**Scanner** contact blockchain data providers.
 
 > [!WARNING]
-> Keep recovery phrases and private keys on a trusted offline computer. For online checks, export only the public addresses or watch-only data you need.
-
-[Documentation](docs/README.md) · [Getting started](docs/GETTING_STARTED.md) · [Changelog](CHANGELOG.md)
+> **Each tool runs cryptographic self-tests at startup. If any startup check fails, the tool
+> stays locked.** The page shows which check failed in the **Release passport**.
+> Keep recovery phrases and private keys on a trusted offline computer.
 
 ## Documentation map
 
-| Guide                                        | What you'll find                                                |
-| -------------------------------------------- | --------------------------------------------------------------- |
-| [Getting started](docs/GETTING_STARTED.md)   | Which files to download, how to verify them and how to run them |
-| [Supported coins](docs/SUPPORTED_COINS.md)   | What each tool can do on each network                           |
-| [Derivation paths](docs/DERIVATION_PATHS.md) | Which settings reproduce your wallet's addresses                |
-| [Backup methods](docs/BACKUP_METHODS.md)     | What each format preserves and what you need to restore it      |
-| [Providers](docs/PROVIDERS.md)               | Where balances and transactions come from                       |
-| [Security](SECURITY.md)                      | How to handle secrets and report a problem                      |
-| [All documentation](docs/README.md)          | User guides, technical references, builds and tests             |
+| Tool or guide                                          | What you'll find                                                |
+| ------------------------------------------------------ | --------------------------------------------------------------- |
+| [Key Derivation Tool](#key-derivation-tool)            | Recovery phrases, wallet addresses, child wallets and backups   |
+| [Activity Viewer](#activity-viewer)                    | Balances, transaction history and token transfers               |
+| [Discovery Scanner](#discovery-scanner)                | Accounts and addresses that show signs of use                   |
+| [PSBT & Multisig Inspector](#psbt--multisig-inspector) | Payments, fees, spending conditions and shared wallets          |
+| [Security and isolation](#security-and-isolation)      | Startup checks, network access and what providers can see       |
+| [Getting started](docs/GETTING_STARTED.md)             | Which files to download, how to verify them and how to run them |
+| [Supported coins](#supported-coins-and-networks)       | Features by network, tool and edition                           |
+| [All documentation](docs/README.md)                    | User guides, technical references, builds and tests             |
 
-## Tools
+## Key Derivation Tool
 
-| Tool                                                        | Connection | Use it to                                          |
-| ----------------------------------------------------------- | ---------- | -------------------------------------------------- |
-| [1. Key Derivation Tool](#1-key-derivation-tool)            | Offline    | Recover keys or match an address you already know  |
-| [2. Activity Viewer](#2-activity-viewer)                    | Online     | Look up a public address or watch an account       |
-| [3. Discovery Scanner](#3-discovery-scanner)                | Online     | Find used addresses across accounts and paths      |
-| [4. PSBT & Multisig Inspector](#4-psbt--multisig-inspector) | Offline    | Review a proposed payment or check a shared wallet |
+The Deriver is our attempt to build an easy-to-use Swiss Army knife for BIP39 recovery phrases,
+keys and addresses. You can go from a paper backup to a list of addresses, check that you found the
+right wallet and prepare a new backup without moving your phrase between applications.
 
-## 1. Key Derivation Tool
+1. **Generate a recovery phrase.** Choose 12, 15, 18, 21 or 24 English BIP39 words, or enter an
+   existing phrase. You can also generate a phrase with the experimental MHFE wallet check.
+2. **Inspect the phrase and derive keys.** See the word indexes, entropy and checksum bits.
+   Select a network, wallet format and account to view receiving and change addresses where
+   supported. Private keys stay hidden until you choose to reveal them.
+3. **Create child wallets with BIP85.** Derive a separate recovery phrase for each wallet and
+   inspect its addresses alongside the parent wallet. The same parent and child settings reproduce
+   the same phrase.
+4. **Recover a wallet.** Find a known address across a range of indexes or compare several
+   candidate phrases with their own BIP39 passphrases. You can also rebuild a multisig wallet
+   from its cosigners' keys and spending policy.
+5. **Sign and verify messages.** Choose a supported address to sign with its private key.
+   The Deriver checks the signature locally before displaying it.
+6. **Protect a physical backup.** MHFE can turn a phrase into password-protected words that fit
+   on a steel plate. For a backup kept in several places, split the secret into shares and choose
+   how many you need to restore it.
+7. **Print or scan a backup.** [**MnemoCode 0.3.0**](https://github.com/hobby-eng/mnemocode)
+   makes printable cards from numbers, colours or symbols. The Deriver also reads and writes
+   SeedQR and CompactSeedQR.
 
-Generate a recovery phrase or use an existing one to derive addresses and keys. You can also create BIP85 child wallets, sign messages and make backups with **MnemoCode 0.3.0** or MHFE.
+[Deriver](apps/key-derivation/README.md) · [Backup methods](apps/key-derivation/README.md#backup-methods) · [Derivation paths](docs/DERIVATION_PATHS.md)
 
-[Deriver guide](docs/guides/DERIVER.md) · [Backup methods](docs/BACKUP_METHODS.md) · [Message signing](docs/reference/MESSAGE_SIGNING.md)
+## Activity Viewer
 
-## 2. Activity Viewer
+The Viewer checks a known address or a list of addresses online. You don't need a recovery phrase.
 
-Check a balance from a public address or watch several addresses at once. Transaction history and token transfers depend on the network and provider.
+1. **Check balances.** Look up native coins or find which network holds a USDC or USDT balance.
+   Results identify the network, asset and data source.
+2. **Trace payments.** Review available transaction history, token transfers and amounts received
+   or sent. A balance-only provider can't tell you whether an empty address once held funds.
+3. **Check specialised records.** Look up Cardano stake accounts, Platform identities or
+   masternodes. An Orchard viewing key lets the browser check shielded Dash activity locally.
+4. **Save a report.** CSV and XLSX suit spreadsheets. JSON keeps nested records and exact amounts.
+   Failed lookups remain distinguishable from zero balances.
 
-[Viewer guide](docs/guides/ACTIVITY_VIEWER.md) · [Supported coins](docs/SUPPORTED_COINS.md) · [Providers](docs/PROVIDERS.md)
+[Activity Viewer](apps/activity-viewer/README.md) · [Providers and APIs](docs/PROVIDERS.md)
 
-## 3. Discovery Scanner
+## Discovery Scanner
 
-Search a range of addresses for activity when you don't know which account or address your wallet used. Start with a public account key or descriptor when available.
+The Scanner finds accounts and addresses when you have a backup but don't know which paths the
+wallet used. It derives addresses locally and checks them against online providers.
 
-[Scanner guide](docs/guides/DISCOVERY_SCANNER.md) · [Account descriptors](docs/reference/ACCOUNT_DESCRIPTORS.md) · [Derivation paths](docs/DERIVATION_PATHS.md)
+1. **Scan a watch-only account.** Start with a supported public account key or descriptor so the
+   recovery phrase can stay on an offline computer.
+2. **Compare possible backups.** Check candidates from MnemoCode or MHFE, each with its own
+   BIP39 passphrase. If you know an old address, try the offline Wallet Matcher first.
+3. **Find older activity.** Search receiving and change branches across accounts. Include spent
+   addresses where the provider can report past use.
+4. **Check the search coverage.** Review which ranges finished and which stopped early before
+   ruling out a wallet. Export results for comparison.
 
-## 4. PSBT & Multisig Inspector
+[Discovery Scanner](apps/discovery-scanner/README.md) · [Account descriptors](docs/reference/ACCOUNT_DESCRIPTORS.md)
 
-Read a partially signed Bitcoin transaction (PSBT) before signing it in your wallet. Check the outputs, fees and signing policy, or reconstruct a multisig address from the cosigners' public keys.
+## PSBT & Multisig Inspector
 
-[Inspector guide](docs/guides/PSBT_INSPECTOR.md) · [Multisig](docs/reference/MULTISIG.md)
+The Inspector reviews transactions and spending rules offline. It reads Bitcoin PSBT v0 and v2
+and PSBT v0 for Bitcoin Cash, Dash Core, Dogecoin and Litecoin.
 
-## Download and verify
+1. **Review payments.** Compare destination addresses and amounts, identify change against your
+   wallet and check the fee when the file supplies the input values.
+2. **Read the spending rules.** Decode scripts, inspect signature requirements and check timelocks.
+   Script and descriptor support varies by coin.
+3. **Recreate a multisig address.** Check the cosigners, threshold and key order. Derive receiving
+   and change addresses for a supported policy before using it in a wallet.
+4. **Verify a message.** Check a supported signature against a public address without entering
+   the signing key.
 
-Download the files and `SHA256SUMS` from the same release. [Verify the files](docs/GETTING_STARTED.md#verify-the-download) before opening them. This README describes the current source tree. Older downloads may have fewer features.
+The Inspector cannot confirm that an input remains unspent. Signing and broadcasting a transaction
+stay in your wallet.
 
-[Multi-Chain releases](https://github.com/hobby-eng/multi-chain-wallet-tools/releases) · [Dash Community releases](https://github.com/hobby-eng/dash-wallet-tools/releases)
+[Inspector](apps/psbt-inspector/README.md) · [Multisig policies](docs/reference/MULTISIG.md)
 
-## Build from source
+## Security and isolation
 
-Use the [pinned toolchain](docs/GETTING_STARTED.md#build-from-source) to build both editions.
+The startup checks use public test data. The Deriver checks the browser's random source, BIP39,
+key derivation and address generation for the features in your build.
 
-```bash
-pnpm install --frozen-lockfile
-pnpm build:html
-```
+In the **Release passport**, **Run the full self-test** repeats the startup checks and runs any
+[extra checks for your edition](docs/SELF_TESTS.md).
 
-[Choose tools, coins and features](docs/BUILD_MODULES.md) · [Verify a build](docs/VERIFICATION.md)
+| Tool                  | Where the data goes                                                                                                                                                |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Deriver and Inspector | The standalone files block network requests. Calculations run on your computer.                                                                                    |
+| Viewer                | Providers receive public lookup details. In Dash builds, a separate sandbox reads Orchard viewing keys and checks the data locally.                                |
+| Scanner               | A sandbox with network access disabled derives addresses. A separate worker sends specific read requests without receiving the phrase, passphrase or private keys. |
 
-## Security and audits
+Providers can link addresses by IP address and timing. The Scanner still runs on a connected
+computer. Prefer a public export. A modified file, a browser extension or a compromised host can
+defeat these protections. See [how wallet data moves](docs/ARCHITECTURE.md).
 
-[Security model](SECURITY_AUDIT.md) · [Reports by version](docs/audits/README.md) · [Report a vulnerability](SECURITY.md)
+## Supported coins and networks
 
-The project has had automated checks and follow-up reviews. It has not had an independent audit by a cryptography specialist.
+The table covers the full **Multi-Chain Edition**. **Dash Community** includes the Dash row.
+A dash means the tool doesn't support that combination. In the Scanner, **public** means you can
+start with supported public keys or descriptors and keep the phrase offline.
 
-Vitest covered **81.66%** of lines in `apps/` and `packages/` on Linux x86-64 at `a5e64ff` (2026-12-12). [Coverage by module and exclusions](docs/COVERAGE.md)
+| Coin or network                                                  | Deriver                                                      | Viewer                                 | Scanner             | PSBT    |
+| ---------------------------------------------------------------- | ------------------------------------------------------------ | -------------------------------------- | ------------------- | ------- |
+| Bitcoin                                                          | Keys and addresses                                           | Balance and history                    | Phrase or public    | v0, v2  |
+| Dash                                                             | Core, Platform, identities, DashPay, masternodes and Orchard | Core, Platform, identities and Orchard | Phrase or public    | Core v0 |
+| Bitcoin Cash, Dogecoin, Litecoin                                 | Keys and addresses                                           | Balance and history                    | Phrase              | v0      |
+| Zcash                                                            | Transparent and shielded                                     | Transparent balance and history        | Transparent, phrase | –       |
+| Ethereum, Ethereum Classic                                       | Keys and addresses                                           | Balance and history                    | Phrase or public    | –       |
+| Arbitrum One, Base, Gnosis, OP Mainnet                           | Ethereum addresses                                           | Balance                                | Phrase or public    | –       |
+| Avalanche C-Chain, BNB Smart Chain, Polygon                      | Keys and addresses                                           | Balance                                | Phrase or public    | –       |
+| Avalanche X-Chain, Avalanche P-Chain                             | Keys and addresses                                           | AVAX balance                           | Phrase              | –       |
+| Cardano                                                          | Keys and addresses                                           | Balance and recent transactions        | Phrase              | –       |
+| Cosmos, Hedera, Injective, NEAR, Solana, Stellar, TON, Tron, XRP | Keys and addresses                                           | Balance                                | Phrase              | –       |
+| USDC, USDT (Tether)                                              | Host network addresses                                       | Balance and selected transfers         | Token balances      | –       |
+
+Cardano lookups require your own Demeter key. The online tools cover mainnet only for Bitcoin Cash,
+Dogecoin, Litecoin, transparent Zcash and Avalanche X-Chain and P-Chain.
+The P-Chain total includes staked and locked AVAX. Bitcoin Cash balances exclude CashTokens.
+
+### Stablecoins on mainnet
+
+| Token | Networks                                                                                                                                    |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| USDT  | Ethereum, Avalanche C-Chain, Tron, Solana, NEAR, TON, BNB Smart Chain                                                                       |
+| USDC  | Ethereum, Arbitrum One, OP Mainnet, Base, Polygon, Avalanche C-Chain, Solana, Stellar, NEAR, Hedera, XRP Ledger, Injective, BNB Smart Chain |
+
+The Scanner checks token balances during a network scan. The Viewer can also show
+[transfers on selected networks](docs/PROVIDERS.md#what-the-results-cover).
+
+## Editions and downloads
+
+- [Multi-Chain Edition](https://github.com/hobby-eng/multi-chain-wallet-tools/releases) includes
+  Bitcoin, Dash, and Ethereum alongside other networks.
+- [Dash Community Edition](https://github.com/hobby-eng/dash-wallet-tools/releases) includes the
+  same four tools for Dash.
+
+The Deriver also comes as a desktop executable for MHFE fast mode. It serves the page to a browser
+on the same computer. This README describes the current source tree. Older releases may differ.
+
+[Changelog](docs/CHANGELOG.md) · [Custom builds](docs/BUILD_MODULES.md) · [Build verification](docs/VERIFICATION.md)
+
+## Security reviews and tests
+
+The [review reports](docs/audits/README.md) record automated checks and follow-up reviews by
+version. The project has not had an independent human audit by a cryptography specialist.
+
+Vitest covered **81.66%** of lines in `apps/` and `packages/` on Linux x86-64 at `a5e64ff`
+(2026-12-12). [Coverage by module and exclusions](docs/COVERAGE.md)
+
+[Security model](docs/SECURITY_AUDIT.md) · [Report a vulnerability](SECURITY.md)
 
 ## License
 
-[MIT](LICENSE) © 2026 hobby-eng. [Third-party licenses and credits](THIRD_PARTY_NOTICES.md)
+[MIT](LICENSE) © 2026 hobby-eng. [Third-party licenses](docs/THIRD_PARTY_NOTICES.md) · [Credits](docs/ATTRIBUTION.md)

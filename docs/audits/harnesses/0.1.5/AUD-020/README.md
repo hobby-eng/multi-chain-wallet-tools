@@ -81,4 +81,4 @@ without suppressing it. The audit reviewed commit is the commit above. Running
 the harness against another snapshot does not update or replace AUD-020's
 reviewed snapshot.
 
-This folder was `docs/audits/AUD-020-harnesses/` until the reports were collected by version ([report-versions](../../../report-versions/README.md)); the commands above use its new path. A script that reads the report by its former file name, `AUD-020-2026-10-01.md` or `.json`, needs that pair back in `docs/audits/`: `node docs/audits/report-versions/collect.mjs recover AUD-020 docs/audits` writes it byte for byte, with the former `AUD-020-harnesses/` folder; remove both after the run.
+[Restore the original report and scripts](../../../../../test/audits/README.md) if a check uses the former paths.

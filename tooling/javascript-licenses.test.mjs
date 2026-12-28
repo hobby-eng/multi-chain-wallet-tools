@@ -143,12 +143,13 @@ describe("the check of the JavaScript license texts", () => {
     mkdirSync(join(root, "apps"));
     mkdirSync(join(root, "packages"));
     mkdirSync(join(root, "notices"));
+    mkdirSync(join(root, "docs"));
     if (installed) symlinkSync(resolve(repository, "node_modules"), join(root, "node_modules"));
     else mkdirSync(join(root, "node_modules"));
     writeFileSync(join(root, "package.json"), JSON.stringify({ name: "synthetic", dependencies }));
     const rows = listed.map(([name, version]) => `| \`${name}\` | ${version} | MIT |`);
     writeFileSync(
-      join(root, "THIRD_PARTY_NOTICES.md"),
+      join(root, "docs/THIRD_PARTY_NOTICES.md"),
       [
         "# Notices",
         "",

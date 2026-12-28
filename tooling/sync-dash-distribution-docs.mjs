@@ -54,10 +54,22 @@ export function renderDashDistributionDocs(sourceRoot, sourceSha) {
     files.set(name, content);
   }
   for (const name of ["ATTRIBUTION.md", "THIRD_PARTY_NOTICES.md", "LICENSE"]) {
-    const source = readFileSync(resolve(sourceRoot, name), "utf8");
+    const sourcePath = name === "LICENSE" ? name : "docs/" + name;
+    const source = readFileSync(resolve(sourceRoot, sourcePath), "utf8");
     const content = source.replace(/\]\(([^\s)]+)\)/gu, (match, target) => {
+      const canonical = SOURCE_REPOSITORY_URL + "/blob/main/";
+      if (target.startsWith(canonical))
+        return (
+          "](" +
+          SOURCE_REPOSITORY_URL +
+          "/blob/" +
+          sourceSha +
+          "/" +
+          target.slice(canonical.length) +
+          ")"
+        );
       if (target.startsWith("#") || /^[a-z][a-z0-9+.-]*:/iu.test(target)) return match;
-      const path = posix.normalize(target);
+      const path = posix.join(posix.dirname(sourcePath), target);
       return `](${SOURCE_REPOSITORY_URL}/blob/${sourceSha}/${path})`;
     });
     files.set(name, content);

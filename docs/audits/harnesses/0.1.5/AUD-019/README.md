@@ -58,4 +58,4 @@ and `inspect-artifact-csp.mjs` prints eight PASS lines.
 The statistical probes use fixed streams, so they give the same numbers on every run:
 chi-square 9.25 over 12 positions (limit 31.26) and 2.12 over four classes (limit 16.27).
 
-This folder was `docs/audits/AUD-019-harnesses/` until the reports were collected by version ([report-versions](../../../report-versions/README.md)); the commands above use its new path.
+[Restore the original report and scripts](../../../../../test/audits/README.md) if a check uses the former paths.

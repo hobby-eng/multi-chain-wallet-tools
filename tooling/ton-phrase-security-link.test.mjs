@@ -1,5 +1,5 @@
 // The "?" of "Generate a phrase the Telegram wallet accepts" leads, by its one "More" link, to the
-// option's section of docs/HELP.md, which links the security note on such a phrase protected with
+// option's section of apps/key-derivation/docs/HELP.md, which links the security note on such a phrase protected with
 // MHFE: that link must land on a heading that exists, and the option and its "?" are in every
 // build with TON and in no build without it.
 import { readFileSync } from "node:fs";
@@ -49,10 +49,12 @@ describe("the Telegram option's way to its security note", () => {
     expect(notes).toContain("\n## A phrase the Telegram wallet accepts, protected with MHFE\n");
   });
 
-  it("is linked from the option's section of docs/HELP.md", () => {
-    const help = helpSections(readFileSync(resolve(ROOT, "docs/HELP.md"), "utf8"));
+  it("is linked from the option's section of apps/key-derivation/docs/HELP.md", () => {
+    const help = helpSections(
+      readFileSync(resolve(ROOT, "apps/key-derivation/docs/HELP.md"), "utf8"),
+    );
     const section = help.find(({ anchor }) => anchor === "deriver-ton-phrase");
-    expect(section?.text).toContain(`](../${NOTE.path}#${NOTE.anchor})`);
+    expect(section?.text).toContain(`](../SECURITY.md#${NOTE.anchor})`);
   });
 
   it("is reached from the option's help in the Multi-Chain Deriver, whose one link is More", () => {
@@ -60,7 +62,9 @@ describe("the Telegram option's way to its security note", () => {
     const help = /<details id="ton-generation-help"[\s\S]*?<\/details>/u.exec(html)?.[0];
     expect(help).toBeDefined();
     expect([...(help ?? "").matchAll(/<a\b/gu)]).toHaveLength(1);
-    expect(help).toContain(`<a href="${helpDocumentOf().url}#deriver-ton-phrase"`);
+    expect(help).toContain(
+      `<a href="${helpDocumentOf().urlFor("deriver-ton-phrase")}#deriver-ton-phrase"`,
+    );
   });
 
   it("is absent with the Telegram option from the Dash Community Deriver", () => {

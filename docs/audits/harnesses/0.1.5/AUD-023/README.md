@@ -26,4 +26,4 @@ Several scripts were adapted after the remediation, because their expectations d
 
 Exit codes: Vitest exits non-zero when an assertion fails; the other scripts exit 0 when every check holds, 1 when a product check fails and 2 for a setup or source-binding error (the node:vm probes stop with 2 when a file they load differs from the baseline manifest, by design). Evidence stays local; the report carries the commands, results and hashes a reader needs.
 
-This folder was `docs/audits/AUD-023-harnesses/` until the reports were collected by version ([report-versions](../../../report-versions/README.md)); the commands above use its new path.
+[Restore the original report and scripts](../../../../../test/audits/README.md) if a check uses the former paths.

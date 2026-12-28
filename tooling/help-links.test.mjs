@@ -25,7 +25,7 @@ import {
   helpDocumentUrl,
   scanHelpLinks,
 } from "./help-links.mjs";
-import { readReleaseMetadata } from "./project-metadata.mjs";
+import { readReleaseMetadata, releaseTags } from "./project-metadata.mjs";
 import { HELP_CLASSES } from "../packages/shared-ui/src/help-popovers.ts";
 import { byCodeUnits } from "./code-unit-order.mjs";
 
@@ -44,11 +44,26 @@ function page(profileId, tool, source = `apps/${tool}/src/index.html`) {
 
 describe("the links of the help marks to docs/HELP.md", () => {
   it("pins the document to the tag that releases the version in package.json", () => {
-    const { version, tag } = readReleaseMetadata(ROOT);
-    expect(HELP.url).toBe(helpDocumentUrl(version));
+    const { tag } = readReleaseMetadata(ROOT);
+    expect(HELP.url).toBe(helpDocumentUrl(tag.slice(1)));
     expect(HELP.url).toBe(
       `https://github.com/hobby-eng/multi-chain-wallet-tools/blob/${tag}/docs/HELP.md`,
     );
+  });
+
+  it("keeps More links on the candidate's published tag", () => {
+    const { tag } = releaseTags("0.2.0", 2);
+    expect(helpDocumentUrl(tag.slice(1))).toMatch(/\/blob\/v0\.2\.0-rc\.2\/docs\/HELP\.md$/u);
+  });
+
+  it("rejects an existing section linked to the wrong file", () => {
+    const section = "deriver-bip85-derive";
+    expect(HELP.urlFor(section)).toBe(
+      HELP.url.replace("/docs/HELP.md", "/apps/key-derivation/docs/HELP.md"),
+    );
+    expect(() =>
+      HELP.scan(`<a href="${HELP.url}#${section}" ${OPENED_APART}>More</a>`, "#", "test"),
+    ).toThrow("wrong help file");
   });
 
   for (const profile of Object.values(BUILD_PROFILES))
@@ -63,7 +78,8 @@ describe("the links of the help marks to docs/HELP.md", () => {
             .map(([, url]) => url)
             .filter(
               (url) =>
-                ![HELP, MHFE_README, MHFE_HOW_IT_WORKS].some(({ url: document }) =>
+                !url.includes("/docs/HELP.md#") &&
+                ![MHFE_README, MHFE_HOW_IT_WORKS].some(({ url: document }) =>
                   url.startsWith(`${document}#`),
                 ),
             ),

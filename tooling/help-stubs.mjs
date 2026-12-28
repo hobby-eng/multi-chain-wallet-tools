@@ -11,6 +11,6 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const missing = appendHelpStubs(root);
 console.log(
   missing.length === 0
-    ? `Every tag has a section in ${HELP_DOCUMENT_PATH}.`
+    ? "Every tag has a section in the help files."
     : `Appended ${missing.length} stub section(s) to ${HELP_DOCUMENT_PATH}: ${missing.join(", ")}`,
 );

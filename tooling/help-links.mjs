@@ -1,22 +1,10 @@
-// The links from a page's help to listed sections of a document. Four documents are linked:
-// - MHFE's README, as MHFE's browser package lists its sections for a page (docs/BROWSER-PACKAGE.md
-//   of hobby-eng/mhfe, "Help links"): the template writes href="__MHFE_README__#<section>";
-// - MHFE's docs/HOW-IT-WORKS.md, for the sections listed in MHFE_HOW_IT_WORKS;
-// - MnemoCode's README, for the sections listed in MNEMOCODE_README;
-// - this repository's docs/HELP.md, pinned to the release tag of the build.
-// Every help mark (a "?" popover) carries data-help="<anchor>", its section of docs/HELP.md, and the
-// build ends its popover with its one link, "More": to that section, or to the section of another
-// document that data-help-more names ("mhfe:<section>" of MHFE's README, "mhfe-how:<section>" of
-// its How it works, "mnemocode:<section>" of MnemoCode's README), where the mark explains part of
-// MHFE or MnemoCode. A popover holds no other link. The build fills in each document's address and
-// refuses a section that the document does not list; the artifact checks admit exactly these
-// links, each opened apart, and no other address.
+// Each help popover has one More link. Resolve its tag to the release's shared or per-tool
+// reference. The data-help-more attribute can instead name one of the listed upstream
+// sections (mhfe, mhfe-how or mnemocode). Artifact checks verify the file and section together.
 
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { HELP_DOCUMENT_PATH, helpSections } from "./help-document.mjs";
+import { HELP_DOCUMENT_PATH, helpSections, readHelpDocuments } from "./help-document.mjs";
 import { escapeHtml } from "./help-markup.mjs";
 import { readReleaseMetadata, releaseSourceUrl } from "./project-metadata.mjs";
 import { HELP_CLASSES } from "../packages/shared-ui/src/help-popovers.ts";
@@ -37,6 +25,7 @@ const HELP_MARK = new RegExp(
 /** A document whose sections a page's help links to. */
 export class LinkedDocument {
   #url;
+  #urls;
   #marker;
   #headings;
   #name;
@@ -46,8 +35,9 @@ export class LinkedDocument {
    * `sections` maps each section a link may name to its heading; `name` names the document in
    * errors, and `where`, if any, ends the accessible name of a "More" link to it, as " in …".
    */
-  constructor({ url, marker, sections, name, where = "" }) {
+  constructor({ url, urls = {}, marker, sections, name, where = "" }) {
     this.#url = url;
+    this.#urls = new Map(Object.entries(urls));
     this.#marker = marker;
     this.#headings = new Map(Object.entries(sections));
     this.#name = name;
@@ -56,6 +46,11 @@ export class LinkedDocument {
 
   get url() {
     return this.#url;
+  }
+
+  /** The release URL of the file that declares this section. */
+  urlFor(section) {
+    return this.#urls.get(section) ?? this.#url;
   }
 
   get sections() {
@@ -79,7 +74,7 @@ export class LinkedDocument {
     const pattern = new RegExp(`<a\\s+href="${escape(this.#marker)}#([^"]*)"([^>]*)>`, "gu");
     const rendered = template.replaceAll(pattern, (link, section, rest) => {
       this.#refuseLink(section, rest, context);
-      return link.replace(this.#marker, this.#url);
+      return link.replace(this.#marker, this.urlFor(section));
     });
     if (rendered.includes(this.#marker))
       throw new Error(`${context}: ${this.#marker} stands outside a link to a section.`);
@@ -92,12 +87,15 @@ export class LinkedDocument {
    * Refuses a link to an unlisted section or one that is not opened apart.
    */
   scan(html, replacement, context) {
-    const pattern = new RegExp(`<a\\s+href="${escape(this.#url)}#([^"]*)"([^>]*)>`, "gu");
+    const urls = [...new Set([this.#url, ...this.#urls.values()])].map(escape).join("|");
+    const pattern = new RegExp(`<a\\s+href="(${urls})#([^"]*)"([^>]*)>`, "gu");
     const sections = [];
-    const scanned = html.replaceAll(pattern, (link, section, rest) => {
+    const scanned = html.replaceAll(pattern, (link, url, section, rest) => {
       this.#refuseLink(section, rest, context);
+      if (url !== this.urlFor(section))
+        throw new Error(`${context}: wrong help file for #${section}.`);
       sections.push(section);
-      return link.replace(`${this.#url}#${section}`, replacement);
+      return link.replace(`${url}#${section}`, replacement);
     });
     return { sections, scanned };
   }
@@ -200,22 +198,26 @@ export function helpDocumentUrl(version) {
 
 let helpDocument;
 
-/** The sections of docs/HELP.md of `root`. */
-function helpSectionsOf(root) {
-  return helpSections(readFileSync(resolve(root, HELP_DOCUMENT_PATH), "utf8"));
-}
-
-/** docs/HELP.md of this checkout, linked at the tag of the version in package.json. */
+/** Index all help anchors at the release tag. A section must have exactly one owner. */
 export function helpDocumentOf(root = ROOT) {
   if (root === ROOT && helpDocument !== undefined) return helpDocument;
-  const { version } = readReleaseMetadata(root);
+  const version = readReleaseMetadata(root).tag.slice(1);
+  const sections = Object.create(null);
+  const urls = Object.create(null);
+  for (const { path, markdown } of readHelpDocuments(root)) {
+    const url = releaseSourceUrl(version, path);
+    for (const { anchor, heading } of helpSections(markdown)) {
+      if (Object.hasOwn(sections, anchor)) throw new Error("Duplicate help anchor #" + anchor);
+      sections[anchor] = heading ?? "";
+      urls[anchor] = url;
+    }
+  }
   const document = new LinkedDocument({
     url: helpDocumentUrl(version),
+    urls,
     marker: "__HELP__",
     name: HELP_DOCUMENT_PATH,
-    sections: Object.fromEntries(
-      helpSectionsOf(root).map(({ anchor, heading }) => [anchor, heading ?? ""]),
-    ),
+    sections,
   });
   if (root === ROOT) helpDocument = document;
   return document;
@@ -287,7 +289,10 @@ export function scanHelpLinks(html, { replacement, context, admitted = [], root 
   )) {
     const { anchor, document, section } = helpMark(opening, context);
     const links = [...body.matchAll(/<a\b[^>]*>/gu)].map(([link]) => link);
-    if (links.length !== 1 || !links[0].includes(`href="${(document ?? help).url}#${section}"`))
+    if (
+      links.length !== 1 ||
+      !links[0].includes(`href="${(document ?? help).urlFor(section)}#${section}"`)
+    )
       throw new Error(
         `${context}: the help mark #${anchor} must have one link, "More", to its section #${section}.`,
       );

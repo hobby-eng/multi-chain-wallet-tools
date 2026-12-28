@@ -2,25 +2,46 @@
 
 [Command examples](#command-line-composition) · [Deriver](#key-derivation) · [Viewer](#activity-viewer) · [Scanner](#discovery-scanner) · [Inspector](#psbt-inspector)
 
-Run `pnpm build:html` for both full editions. To build a smaller page, choose a profile and a tool, then select coins and features. Custom builds go under `dist/custom-builds/` by default. See [Getting started](GETTING_STARTED.md#build-from-source) for prerequisites.
+Run `pnpm build:html` for both full editions. To build a smaller page, choose a profile and a tool,
+then select coins and features. Custom builds go under `dist/custom-builds/` by default. See
+[Getting started](GETTING_STARTED.md#build-from-source) for prerequisites.
 
 ## Security composition rules
 
-- The Deriver and Inspector block network connections. Selecting fewer features keeps that restriction.
-- The Scanner keeps an opaque, network-disabled iframe in both modes. Watch-only builds omit the seed worker and `secret-vault`.
+- The Deriver and Inspector block network connections. Selecting fewer features keeps that
+  restriction.
+- The Scanner keeps an opaque, network-disabled iframe in both modes. Watch-only builds omit the
+  seed worker and `secret-vault`.
 - Mnemonics, seeds, xprvs and private keys never cross a network boundary.
-- Xpubs and descriptors are privacy-sensitive public material. Networked tools derive addresses locally and send providers only the concrete addresses or identifiers required for the current bounded request.
-- Orchard viewing material remains local; network workers receive only public chain-query parameters and return public chain data.
-- Builds without Dash limit connections to the selected providers. Dash needs to discover Platform nodes at runtime. See the [network limits](../SECURITY_AUDIT.md#residual-risks-and-limitations) and [providers](PROVIDERS.md).
-- Network protocols use discriminated request allowlists, reject secret/private-material field names and arbitrary URLs, and minimize every request payload. The build generates an operation allowlist and dispatcher from the selected coins. The Worker validates exact envelope and payload keys, network names, public-token shape, request IDs and per-operation batch/range ceilings before dispatch; operations for excluded coins are absent from its code and rejected by construction.
-- Only a build with Cardano includes the Demeter API key field. The [key notice](PROVIDERS.md#bitcoin-dash-and-cardano) explains where the key goes.
-- Generated Rust modules must report the exact crates.io `wasm-bindgen 0.2.130` producer. Source-built CLIs that append Git metadata are rejected before generation. The canonical manifest also checks every generated-file hash and a digest of each module's Rust and build inputs, so a host rebuild or stale source fails local verification before packaging.
+- Xpubs and descriptors are privacy-sensitive public material. Networked tools derive addresses
+  locally and send providers only the concrete addresses or identifiers required for the current
+  bounded request.
+- Orchard viewing material remains local; network workers receive only public chain-query
+  parameters and return public chain data.
+- Builds without Dash limit connections to the selected providers. Dash needs to discover Platform
+  nodes at runtime. See the [network limits](SECURITY_AUDIT.md#residual-risks-and-limitations) and
+  [providers](PROVIDERS.md).
+- Network protocols use discriminated request allowlists, reject secret/private-material field
+  names and arbitrary URLs, and minimize every request payload. The build generates an operation
+  allowlist and dispatcher from the selected coins. The Worker validates exact envelope and payload
+  keys, network names, public-token shape, request IDs and per-operation batch/range ceilings
+  before dispatch; operations for excluded coins are absent from its code and rejected by
+  construction.
+- Only a build with Cardano includes the Demeter API key field. The
+  [key notice](PROVIDERS.md#cardano-access) explains where the key goes.
+- Generated Rust modules must report the exact crates.io `wasm-bindgen 0.2.130` producer.
+  Source-built CLIs that append Git metadata are rejected before generation. The canonical manifest
+  also checks every generated-file hash and a digest of each module's Rust and build inputs, so a
+  host rebuild or stale source fails local verification before packaging.
 
 ## Coin bundles and application modules
 
-`--profile` selects the edition. `--coins` selects the networks available to a tool within that edition. The [support table](SUPPORTED_COINS.md) uses display names. The lists below give the IDs for the command line.
+`--profile` selects the edition. `--coins` selects the networks available to a tool within that
+edition. The [support table](../README.md#supported-coins-and-networks) uses display names. The
+lists below give the IDs for the command line.
 
-In a Multi-Chain build, `--coins dash` keeps the Multi-Chain interface. Use `--profile dash-community` for the Dash edition.
+In a Multi-Chain build, `--coins dash` keeps the Multi-Chain interface. Use
+`--profile dash-community` for the Dash edition.
 
 | Application       | Dash modules included by `--coins dash`                                                                                                                                      |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -31,14 +52,17 @@ In a Multi-Chain build, `--coins dash` keeps the Multi-Chain interface. Use `--p
 
 ### Stablecoins
 
-When you specify `usdt` or `usdc`, include at least one network that supports it. Removing every compatible network also removes the token from the default selection. A token uses the keys of its network.
+When you specify `usdt` or `usdc`, include at least one network that supports it. Removing every
+compatible network also removes the token from the default selection. A token uses the
+keys of its network.
 
 | Token  | Connected network IDs                                                                                                                      |
 | ------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | `usdt` | `ethereum`, `avalanche`, `tron`, `solana`, `near`, `ton`, `bnb-chain`                                                                      |
 | `usdc` | `ethereum`, `arbitrum`, `optimism`, `base`, `polygon`, `avalanche`, `solana`, `stellar`, `near`, `hedera`, `xrp`, `injective`, `bnb-chain` |
 
-The Deriver groups Arbitrum One, Base and OP Mainnet under Ethereum. Its BNB Smart Chain ID is `bnb-smart-chain`. See the [token table](../tooling/stablecoins.mjs) for the mapping.
+The Deriver groups Arbitrum One, Base and OP Mainnet under Ethereum. Its BNB Smart Chain ID is
+`bnb-smart-chain`. See the [token table](../tooling/stablecoins.mjs) for the mapping.
 
 ## Key Derivation
 
@@ -62,15 +86,19 @@ Coins: `bitcoin`, `dash`, `ethereum`, `litecoin`, `dogecoin`, `bitcoin-cash`, `z
 | `sskr`             | Split and restore grouped SSKR shares. Requires `mnemocode`.                                          |
 | `gordian-envelope` | Read and write Seed Envelopes with password, recipient or share-based access.                         |
 
-See [backup methods](BACKUP_METHODS.md) for the differences between formats. Some QR options require MnemoCode as well as the format's own module.
+See [backup methods](../apps/key-derivation/README.md#backup-methods) for the differences between
+formats. Some QR options require MnemoCode as well as the format's own module.
 
 ## Activity Viewer
 
-Coins: `bitcoin`, `cardano`, `dash`, `ethereum`, `bnb-chain`, `polygon`, `arbitrum`, `optimism`, `base`, `avalanche`, `gnosis`, `ethereum-classic`, `solana`, `xrp`, `stellar`, `near`, `tron`, `cosmos`, `injective`, `hedera`, `ton`, `usdt`, `usdc`. Single and batch lookups come with the Viewer. Select the networks you need. See [providers](PROVIDERS.md) for balance and history support.
+Coins: `bitcoin`, `cardano`, `dash`, `ethereum`, `bnb-chain`, `polygon`, `arbitrum`, `optimism`, `base`, `avalanche`, `gnosis`, `ethereum-classic`, `solana`, `xrp`, `stellar`, `near`, `tron`, `cosmos`, `injective`, `hedera`, `ton`, `litecoin`, `dogecoin`, `bitcoin-cash`, `zcash`, `avalanche-x-chain`, `avalanche-p-chain`, `usdt`, `usdc`. Single and batch lookups come with the Viewer. Select the networks you need. See [providers](PROVIDERS.md) for balance and history support.
 
 ## Discovery Scanner
 
-Coins: `bitcoin`, `cardano`, `dash`, `ethereum`, `bnb-chain`, `polygon`, `arbitrum`, `optimism`, `base`, `avalanche`, `gnosis`, `ethereum-classic`, `solana`, `xrp`, `stellar`, `near`, `tron`, `cosmos`, `injective`, `hedera`, `ton`, `usdt`, `usdc`. Cardano and the networks listed from `solana` through `ton` require `seed-discovery`. A watch-only build omits them by default and rejects an explicit selection. Custom paths require Bitcoin, Dash or an EVM network.
+The Scanner accepts the [Activity Viewer coin IDs](#activity-viewer). Cardano and the networks
+listed from `solana` through `avalanche-p-chain` require `seed-discovery`. A watch-only build omits
+them by default and rejects an explicit selection. Custom paths require Bitcoin, Dash
+or an EVM network.
 
 | Feature                | Purpose                                                                                   | Secret Vault                              |
 | ---------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------- |
@@ -94,13 +122,16 @@ Coins: `bitcoin`, `bitcoin-cash`, `dash`, `dogecoin`, `litecoin`. At least one w
 | `message-verification` | Verify the signed-message formats of Bitcoin, Bitcoin Cash, Dash, Dogecoin and Litecoin. |
 | `bip38-decrypt`        | Decrypt and validate BIP38 private keys locally, and encrypt them.                       |
 
-Dogecoin supports raw scripts but has no `descriptor-decoder` or `multisig-wallet`. The builder omits unsupported defaults and rejects explicit selections that cannot work together.
+Dogecoin supports raw scripts but has no `descriptor-decoder` or `multisig-wallet`. The builder
+omits unsupported defaults and rejects explicit selections that cannot work together.
 
 The policy builder creates scripts. It cannot create a PSBT.
 
 ## Command-line composition
 
-Use `--coins` and `--features` to list what to include, or `--exclude-coins` and `--exclude` to remove items. Excluding `mnemocode` also removes `mnemocode-cards` and `sskr`. For a minimal build, list the features explicitly.
+Use `--coins` and `--features` to list what to include, or `--exclude-coins` and `--exclude` to
+remove items. Excluding `mnemocode` also removes `mnemocode-cards` and `sskr`. For a minimal build,
+list the features explicitly.
 
 ```sh
 # Complete canonical builds for both editions
@@ -136,13 +167,33 @@ pnpm build:html -- --profile multi-chain --tool psbt-inspector \
   --coins bitcoin --features psbt-decoder,descriptor-decoder
 ```
 
-The executable Deriver, `<page name>_Desktop-<platform>` next to the page (such as `Wallet_Key_Derivation_Tool_Desktop-linux-x86_64`), is built from a canonical Deriver page after the HTML build: `node tooling/build-key-derivation-launchers.mjs [--profile dash-community] [--platforms host|container|<list>]`. Selective builds have no executable version.
+The executable Deriver, `<page name>_Desktop-<platform>` next to the page (such as
+`Wallet_Key_Derivation_Tool_Desktop-linux-x86_64`), is built from a canonical Deriver page after
+the HTML build:
+`node tooling/build-key-derivation-launchers.mjs [--profile dash-community] [--platforms host|container|<list>]`.
+Selective builds have no executable version.
 
-Selective artifacts are written below `dist/custom-builds/` unless `--output path/to/file.html` is supplied. `--output` rejects every path inside either canonical edition directory; canonical release artifacts can only be written by complete profile builds. Invalid combinations fail before bundling; for example, a Discovery Scanner build requires `seed-discovery`, `watch-only-discovery` or both, and an Inspector build requires at least one workflow. A request without `--profile` builds the tool in both editions, and both must admit its selection before the first page is written: `--tool activity-viewer --coins bitcoin` is refused whole, since the Dash Community Edition holds only Dash.
+Selective artifacts are written below `dist/custom-builds/` unless `--output path/to/file.html` is
+supplied. `--output` rejects every path inside either canonical edition directory; canonical
+release artifacts can only be written by complete profile builds.
+
+Invalid combinations fail before bundling; for example, a Discovery Scanner build requires
+`seed-discovery`, `watch-only-discovery` or both, and an Inspector build requires
+at least one workflow.
+
+A request without `--profile` builds the tool in both editions, and both must admit its selection
+before the first page is written: `--tool activity-viewer --coins bitcoin` is refused whole, since
+the Dash Community Edition holds only Dash.
 
 ## Full build matrix
 
-The matrix uses the same builders and validation rules as ordinary standalone HTML generation. Its full plan is representative, since every subset of every tool's coins would be millions of coin sets: for each tool it takes every subset of the coins with code of their own, each coin of the single-key, EVM network and stablecoin tables alone, each of those subsets with all the table coins, and in the Activity Viewer and the Discovery Scanner each stablecoin with each of its networks alone, every coin set with each valid subset of the tool's optional features (`tooling/build-matrix-plan.mjs`).
+The matrix uses the same builders and validation rules as ordinary standalone HTML generation. Its
+full plan is representative, since every subset of every tool's coins would be millions of coin
+sets: for each tool it takes every subset of the coins with code of their own, each coin of the
+single-key, EVM network and stablecoin tables alone, each of those subsets with all the table
+coins, and in the Activity Viewer and the Discovery Scanner each stablecoin with each of its
+networks alone, every coin set with each valid subset of the tool's optional features
+(`tooling/build-matrix-plan.mjs`).
 
 ```sh
 # Print the number of planned variants without building them
@@ -159,8 +210,18 @@ pnpm build:matrix:check
 pnpm build:matrix
 ```
 
-The smoke matrix covers every canonical full build, every supported coin alone and every optional feature in a minimal valid composition. A stablecoin needs one of its networks, so it is never built alone: the full build covers it. It is a fast regression gate, not proof of every feature interaction. The reproducible Docker build runs this bounded matrix after the canonical verification cycle, without retaining its temporary artifacts.
+The smoke matrix covers every canonical full build, every supported coin alone and every optional
+feature in a minimal valid composition. A stablecoin needs one of its networks, so it is never
+built alone: the full build covers it. It is a fast regression gate, not proof
+of every feature interaction.
 
-Saved variants use `dist/build-matrix/<profile>/<tool>/<coins>/<features>.html`. The generated `matrix-index.json` records each composition, path, byte size and SHA-256 digest. `--profile` and `--tool` may constrain any matrix command. The full matrix is intentionally expensive because each optional-feature subset of a coin set is a distinct build.
+The reproducible Docker build runs this bounded matrix after the canonical verification cycle,
+without retaining its temporary artifacts.
 
-The `mnemocode` and `mnemocode-cards` features run MnemoCode's own WebAssembly, one file for each page, vendored from its canonical release archive; see [MnemoCode source](MNEMOCODE_SOURCE.md).
+Saved variants use `dist/build-matrix/<profile>/<tool>/<coins>/<features>.html`. The generated
+`matrix-index.json` records each composition, path, byte size and SHA-256 digest. `--profile` and
+`--tool` may constrain any matrix command. The full matrix is intentionally expensive because each
+optional-feature subset of a coin set is a distinct build.
+
+The `mnemocode` and `mnemocode-cards` features run MnemoCode's own WebAssembly, one file for each
+page, vendored from its canonical release archive; see [MnemoCode source](MNEMOCODE_SOURCE.md).

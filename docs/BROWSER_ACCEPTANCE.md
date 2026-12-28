@@ -1,43 +1,81 @@
-# Standalone-file browser acceptance
+# Browser acceptance
 
-Run this check locally after building all eight HTML artifacts. It opens the real `file://` files in Chromium and Firefox. It does not serve replacement HTTP pages or disable browser security, CSP or the Secret Vault sandbox.
+[Verification commands](VERIFICATION.md) · [Live provider checks](VERIFICATION.md#live-provider-checks)
 
-Playwright is a pinned development dependency, not a runtime dependency of the HTML tools. Install its matching Chromium and Firefox binaries once:
+After building both editions, open the eight HTML files directly with `file://`. Keep browser
+security, content policies and sandboxes enabled. Use public fixtures only. The runners record
+requests, console output and screenshots.
+
+## Run the tests
+
+Release acceptance requires Chromium 156 and Firefox 157 or newer. Playwright 1.66.0 supplies
+Chromium 160 and Firefox 162. Install the matching browsers once.
 
 ```sh
 pnpm exec playwright install chromium firefox
-pnpm test:browser:files
-pnpm test:browser:regressions
-pnpm test:browser:selective
 ```
 
-Release acceptance requires Chromium 156 and Firefox 157 or newer; pinned Playwright 1.66.0 bundles Chromium 160 and Firefox 162. Firefox 153 is below the supported acceptance baseline because its process can crash while reloading the BIP85 regression case.
+| Command                         | What it exercises                                                  |
+| ------------------------------- | ------------------------------------------------------------------ |
+| `pnpm test:browser:files`       | Startup, edition defaults and basic workflows in the actual files  |
+| `pnpm test:browser:regressions` | State changes, isolation, error handling, cancellation and exports |
+| `pnpm test:browser:selective`   | Startup and removal of excluded features in smaller builds         |
+| `pnpm check:layout`             | Chromium layout at 1280, 768 and 390 pixels                        |
 
-`PLAYWRIGHT_MODULE` can override module resolution for a separately installed matching copy. `HEADED=1` shows the browsers. `BROWSER_ENGINES=chromium` selects a single engine for diagnosis; it is not evidence that Firefox passed. In `pnpm test:browser:files`, `BROWSER_PROFILE` and `BROWSER_TOOLS` (comma-separated tool ids) rerun one profile or some tools alone, for example a case whose step timeout ran out during a pause; `report.json` records the filters, and a filter that selects no run fails.
+Check the reports from both browsers. A run with no matching cases, a missing browser or an
+unmonitored frame leaves acceptance incomplete. A normal page load must have no unexpected
+requests, script errors or content policy violations. The boundary tests deliberately inject
+blocked scripts and styles. Confirm that the browser refused them.
 
-Every frame of every page records its Content-Security-Policy violations, and a run fails on any one, or on a frame the record did not reach: each page authorizes its one style element and its script by hash, so a library that inserted a style or a script at run time would be refused and seen here. The runner saves `report.json`, console/page errors, request URLs and synthetic request bodies, artifact SHA-256 hashes, Git commit/dirty status, browser versions and desktop/mobile screenshots under `test-results/browser-files/<timestamp>/`. Its process fails if any requested browser cannot start, any check fails or no run took place. Review the screenshots manually as well as the machine-readable status.
+## Inspect the final files
 
-Covered checks:
+In both editions, check the **Release passport**, startup result, keyboard navigation, narrow
+layouts, clipboard fallback and downloads. Multi-Chain defaults to Bitcoin where available.
+Dash Community must expose only Dash workflows.
 
-- Startup self-tests for all available tools in both editions, opening the built files directly.
-- Bitcoin default selection in Multi-Chain tools and Dash-only control surfaces in every Dash Community artifact, including the P2SH-only PSBT Inspector.
-- Offline derivation from the public BIP39 test phrase, Clear, and absence of HTTP during derivation.
-- Scanner seed-batch and public-key-batch controls, scope warning, testnet selection and Clear; synthetic public-key scan, cancel/restart, JSON export and two-seed batch execution; an export whose request reaches the shell past its deadline saves no file, and the vault says that the export did not complete; an export the vault gave up on, as when its thread is busy past the deadline, whose file the shell saved, is corrected on the page with the file's name.
-- Secret Vault `allow-scripts` sandbox and rejection of parent-DOM access.
-- Deterministic provider fixtures for basic Bitcoin/Ethereum viewing and 150-row Dash Core history; every EVM network's endpoint answers `eth_chainId` with its own chain id, and every Blockscout host answers an empty history.
-- Footer scrolling, bounded whitespace and horizontal overflow at 1280- and 390-pixel viewport widths.
-- Uncaught page errors, unexpected HTTP requests and the previously reported local-file origin error.
+### Deriver
 
-This is bounded UI acceptance, not a full end-to-end wallet-discovery or network compatibility suite. It does not exercise every export/clipboard path, verify real DAPI proofs, or cover every mainnet/testnet provider. Scanner execution uses deterministic provider fixtures. Run the existing live smoke commands separately with public test fixtures. Never replace the bundled synthetic test phrase/addresses with a real wallet: request logs and screenshots are deliberately retained.
+- Generate a phrase, reveal and hide it, then clear it. Check that derivation makes no HTTP
+  requests.
+- Compare receive and change results, including a known address on the change branch.
+  Check selection, pagination, exported rows and cancellation.
+- Derive a BIP85 child wallet. Check the parent and child results independently.
+- Restore a backup, cancel an MHFE operation and check MnemoCode cards, page sizes, orientation,
+  shares, file formats and heir sheets.
 
-The user-run report `test-results/browser-files/2026-09-08T21-41-48.962Z/report.json` records **12/12 passing cases** for clean commit `22f7d04f2810a5d8bdfaedc57dff6fae53ca9c84`, using Chromium 151.0.7922.34 and Firefox 153.0. Its recorded hashes matched that revision's six HTML artifacts. This is historical evidence for that revision, not evidence that Firefox 153 meets the current release baseline. Later changes require a new build and browser run. Fixture or browser-environment failures must be inspected rather than treated as application success or automatically waived.
+### Viewer
 
-The selective smoke runner is `pnpm test:browser:selective`. It builds Bitcoin-only, Ethereum-only, BNB Chain-only and XRP-only Activity Viewers, seed-only Discovery without custom paths, seed Discovery on Base and Gnosis alone, on Ethereum Classic alone (with custom paths and both Ethereum's and Ethereum Classic's derivation known answers), on Solana and Tron alone and on Hedera and TON alone, an Injective-only Activity Viewer, watch-only Discovery, also for Ethereum alone without any WebAssembly, and Derivers with a minimal recovery set, with MHFE as the only recovery tab, and without any WebAssembly, into a temporary directory. It opens every variant in Chromium and Firefox and rejects startup errors, failed self-tests, missing release fingerprints, missing feature pruning, or a non-resizing Discovery boundary.
+- Check Single and Batch with public inputs. Inspect mixed results and CSV, XLSX and JSON exports.
+- Compare Dash Core history, Platform state and identity results with the fixtures.
+- Check the Orchard frame's isolation and behaviour after reload. A partial scan must warn
+  the reader about incomplete results.
 
-The `orchard-boundary` regression case loads the Viewer's built Orchard boundary under a harness page with the page's policy: the frame's own `fetch` is refused, the public fixture's FVK finds its note through the real WASM while no port message carries the key, a key filled in an inexact form (quoted, cut short, behind other text, run into another key, a bare 64- or 96-hex value) is refused, a WIF and the FVK typed key by key and partly deleted with Backspace leave no eight characters of either in any port message, the WIF, and the WIF with a typo, are refused and erased when their lookup starts, the FVK wrapped over batch lines at 48 and 63 characters, in groups of four or as halves around a comment, and the WIF wrapped at 20 characters or as halves around a comment, are refused and erased when their lookup starts, and a frame that page code re-sandboxes with `allow-same-origin` and reloads keeps its fields empty and disabled while every request of the page fails.
+### Scanner
 
-The extended regression runner is `pnpm test:browser:regressions`. Its matrix covers all four tools in both editions and both engines, including verification revision binding, the compact coins' message signing (Litecoin's three address types, Dogecoin, Bitcoin Cash from its CashAddr and its legacy form with one signature, Zcash, Ethereum, Ethereum Classic, Tron, Solana in both formats, Stellar, NEAR with its recipient and nonce, TON's text and binary payloads, the Telegram wallet's row included, Cosmos, Injective in both formats, Hedera's Ed25519 and ECDSA rows with a non-ASCII message refused, and Cardano's CIP-30 signData for its Icarus and Ledger base addresses and a stake key's reward address, with a non-canonical DataSignature refused), the Deriver's own check of each signature its signing dialog makes (valid for the address, not valid for a changed message, a blank signature refused, and on a Bitcoin P2PKH row a compact signature signed, verified and pointed to its format when pasted under BIP-322), the EVM networks' candidate scan and Viewer lookup (their own endpoints and units, a refused wrong chain id, Testnet offered only where it exists, Ethereum Classic's coin type 61 account at `m/44'/61'/0'/0/0` and its Blockscout history in both tools), the account coins' candidate scan and Viewer lookup (Cosmos, Hedera, Injective, NEAR, Solana, Stellar, TON, Tron and XRP from their own providers' answers, in their own units, Mainnet and seed scans only, Hedera's accounts named by number, TON's requests paced, another account's answer refused, Hedera's and NEAR's secret keys refused before any request), every combination of the Deriver's generation options (`generation-matrix`: for each state of the wallet check, TON's check and a chosen word, the start line within 500 ms of the click and screenshots of the running and the finished draw; the long draws also run on the browser's own randomness for their count, estimate, warning and Stop, and complete on public vectors after seconds of all-zero draws that miss; with the wallet check and TON's check the Telegram option is marked "Not recommended" in a polite live line and its "?" opens inside the window, no other state shows that mark, and Dash Community has none), the mhfe command on every MHFE tab (`mhfe-command`: each tab's memory levels, the exact command for a PIM and a higher level, copied exactly, no secret and no passphrase answer in it, each tab's work closed above level 0, and Hidden wallets with Decode's command), MHFE's Check with the coins of the Wallet Matcher's list on MHFE's published zero-12 vector at level 0 and PIM 0, one full recovery per case (`mhfe-check-coins-*`: a Bitcoin and a Dash Platform address compared by MHFE, a Solana address and USDT on BNB Smart Chain searched by the page after the recovery, and a wrong Solana or Dash Platform address that does not match; the search said first, the path and variant of a match, no phrase on the page), MHFE's links with the other backups (`mhfe-linked-sources`: no tab of the MHFE panel reads a QR image, Encrypt imports the phrase of Generate & Derive and Encrypt starts from it, and Generate & Derive's menu replaces that link in the same card; `mhfe-container-source`, a whole encryption of the published zero-12 vector at level 0: the new container has no QR code, its "Use in Recover & Back Up" stays closed until the check passes and offers MnemoCode first and neither the Wallet Matcher nor MHFE, MnemoCode's linked phrase is the vector's container and its Encode and Decode work from it, and an edit of Encode's fields ends the link), the Wallet Matcher (`wallet-matcher`: in Multi-Chain, cardano-serialization-lib's published base, enterprise and reward addresses and the oracle's change and Ledger addresses found under Icarus, Icarus-Trezor and Ledger on roles 0, 1 and 2, role 1 only with change addresses, and a script address refused with its line named, the Android Zcash SDK's unified address and an own unified address found receiver by receiver (Orchard and Sapling at their index by the account's keys, transparent among two indexes), an own zs1 address at j = 3 found past them, the account's viewing and spending keys shown for a finding, the Android Orchard receiver alone found at j = 1, a crafted address's transparent receiver named as not found, an Orchard receiver that is no point refused with its line named, and the vectors' Orchard-only address searched and not found; in Dash Community, Dash Core's first address found and an addr1, a u1 and a zs1 address not recognized; in both, a search of 100 phrases that shows how many phrases are prepared before all are and that Cancel stops while their seeds are made, in Multi-Chain before any structure is searched), Cardano in the Deriver (`cardano`: the Icarus, Ledger and Icarus-Trezor tabs give Trezor's published base addresses of its fixture phrase, each with its notice and a QR code of the address alone; the stake key's role gives cardano-serialization-lib's reward address, without a QR; a BIP85 child wallet offers the Ledger tab alone and its note says why; Dash Community's Deriver has no Cardano option and names no Cardano), Cardano in the Viewer (`cardano-connected`: the answers of Demeter's Blockfrost-compatible API served from the provider tests' public fixtures for its host alone, with a visibly fake Demeter key; the notice of what the person needs shown with the field, the field concealed and its Show/Hide toggle, no request without a key, for a phrase or one word of it in the key field, an address typed in upper case and a stake address looked up with their stake address, native assets and registration, the address's three transactions under the history limit's Cardano bounds (1 to 200, 20 by default) with a failed script's collateral as a self transaction, then the newest two of three with the first date read apart, and their records as the CSV's second table, every request to Demeter's host with the key in its `project_id` header and in no URL, the JSON export and the page text without the key, an empty 401 named as a refused key with where to get one, an empty 429 with `Retry-After` waited out with the wait shown and asked again once, CIP-5 secret text refused before any request, Clear, a hidden field keeping its value when the coin changes, empty storage, and `pagehide` emptying the field; Dash Community's Viewer has no Cardano option and no key field), Cardano in the Scanner (`cardano-scanner`: the vault's key field and its notice shown while Cardano is chosen, no public-key scan, a start without the key refused before any request, cardano-serialization-lib's public phrase scanned with a visibly fake Demeter key against synthetic answers in the fixtures' shape, 31 requests through the Icarus account gap, the used account's stake key look-ahead and the Ledger root, each with the key in its `project_id` header and in no URL, the own key's ADA and rewards counted, the JSON report without the key, and Clear emptying the field; Dash Community's Scanner has no key field), Zcash's shielded tab (`zcash-shielded`: the oracle's zs1 addresses, zxviews and spending keys of the public phrase, its unified viewing keys by their form, each row's unified address of its Orchard and Sapling receivers and of its Orchard receiver alone, index 2 shown as Orchard only with "—" in its Sapling cells, in Basic and Advanced mode, the tab's notices, a zcash: QR, the account's viewing and spending keys hidden and not copyable until shown, and the Android SDK's phrase, whose index 0 is Orchard only and whose index 1 gives the SDK's declared zs1 address and, in Advanced mode, its asserted unified address; Dash Community's Deriver has no Zcash option and names no Sapling and no Zcash Orchard), unsafe custom Tapscript rejection, CoinJoin visibility, BIP38 round trips, BIP85 child wallets, the Child seeds block (`bip85-block`: its switch between steps 01 and 02, the main results derived beside the open block, Enter in its fields deriving its child, and unticking it emptying every value it showed), and commands issued immediately while the derivation Worker is booting. The Worker case confirms that Clear, Cancel, and protocol-tab changes neither expose inputs nor terminate the Blob Worker before its shared `ready` handshake. Run it after functional changes. A failed case can be repeated with
-`BROWSER_CASES`, `BROWSER_ENGINES`, and `BROWSER_PROFILE` rather than repeating the
-entire matrix. Deliberately injected CSP violations are retained in console/probe records: each tool's `*-boundaries` case injects a script, a style element and a style attribute, which must be refused while the page's hashed style applies; the Viewer page and the Scanner's Network Worker, probed inside the worker, refuse an unlisted host before the request and fail a listed provider origin's redirect without asking its target; and every page and frame it probes, and the Scanner's Network Worker, hold none of the transports of `unlisted-transports.json`, WebRTC's among them, the Deriver's and the Inspector's pages, the Scanner's vault and the Orchard frame included. In the Deriver's case a Blob worker that the page starts, as it starts its own workers, holds none of the window's transports (WebRTC, `sendBeacon`, `fetchLater`), and its `fetch` and `XMLHttpRequest` are refused by the page's `connect-src 'none'`, which the context would otherwise answer. `framed-pages` loads every tool page in a frame of another local page, where it must show only its message and start no control, frame or worker; `scanner-shell-link` posts a forged export request from the Scanner's frame, which the shell must neither save nor answer, and in Chromium checks that the shell's `frame-src 'none'` refuses any other document; Firefox loads a local file into a frame of a local page whatever a meta policy says, which the case records. Chromium’s extra undefined pageerror from an explicitly denied opaque-frame IndexedDB probe is recorded separately; other application errors still fail the run. The script-execution/network/storage assertions remain enforced.
+- Check one phrase and a batch with separate passphrases. Repeat with public keys.
+- Check the range, gap extension, empty used addresses, cancellation and restart.
+- Verify that the sandbox cannot read the outer document. Inspect requests and exported CSV and
+  JSON for secret values. Only Demeter should receive its Cardano credential.
 
-MnemoCode parity acceptance also checks the offered modes, representations, share forms, phrase lengths, card templates, page sizes, orientations, document formats and heir-sheet sizes. The date fields accept local text files, including multiline date lists; Re-encode accepts a final-word text file. Repeated share-file imports append records, with a combined UTF-8 text limit of 1 MiB, so a quorum can be assembled from separate files. Edits, Clear, page departure and a change away from a dates operation revoke pending imports. The native parity cases exercise the built controls; source inventories and option presence alone do not establish that every combination renders or restores correctly.
+### Inspector
+
+- Decode a PSBT and a script offline. Check addresses, amounts, warnings and fee calculations.
+- Rebuild a multisig policy and compare receive and change addresses. Verify that changing an input
+  clears any earlier verification result.
+
+## Diagnose a failure
+
+The file runner saves `report.json`, browser versions, source revision, artifact hashes, request
+details and screenshots under `test-results/browser-files/<timestamp>/`. Review the screenshots
+as well as the result codes.
+
+- `HEADED=1` shows browser windows. `PLAYWRIGHT_MODULE` selects a matching local Playwright copy.
+- `BROWSER_ENGINES` and `BROWSER_PROFILE` narrow file and regression runs. `BROWSER_TOOLS` selects
+  tools in the file runner. `BROWSER_CASES` selects regression cases.
+- `pnpm check:layout -- --self-test` checks the layout detector against deliberately broken
+  controls.
+  [Layout exceptions](../tooling/layout-allowlist.json) record the reasons for permitted
+  differences.
+
+A filtered rerun covers only the selected cases. Browser fixtures cannot establish the current
+state of a live provider or compatibility with every signing wallet.

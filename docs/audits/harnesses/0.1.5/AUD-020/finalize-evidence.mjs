@@ -47,10 +47,10 @@ try {
   const report = JSON.parse(readFileSync(path.join(repositoryRoot, reportJson), "utf8"));
   const procedureHashes = report.procedure;
   for (const [relativePath, expectedHash] of Object.entries(procedureHashes)) {
-    // Procedure files edited after this audit are checked through docs/audits/procedure_changes.py.
+    // Procedure files edited after this audit are checked through test/audits/procedure_changes.py.
     const recovered = spawnSync(
       "python3",
-      ["-B", "docs/audits/procedure_changes.py", relativePath, expectedHash],
+      ["-B", "test/audits/procedure_changes.py", relativePath, expectedHash],
       {
         cwd: repositoryRoot,
       },
@@ -98,7 +98,7 @@ for name in ("AUD-020-2026-10-01.md", "AUD-020-2026-10-01.json"):
     if name not in index:
         raise ValueError(f"audit index missing {name}")
 sys.dont_write_bytecode = True
-sys.path.insert(0, str(root / "docs/audits"))
+sys.path.insert(0, str(root / "test/audits"))
 from procedure_changes import matches_audited
 for relative_path, expected_hash in record["procedure"].items():
     if not matches_audited(root / relative_path, expected_hash):

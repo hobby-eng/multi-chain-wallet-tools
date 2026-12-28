@@ -1,4 +1,4 @@
-// docs/HELP.md and the tags that name its sections. The long help lives only in the document; the
+// The shared and per-tool field references own the help text. The
 // code names a section with a short tag:
 // - data-help="<anchor>" on a help mark (a "?" or "What is this?" popover), whose "More" link the
 //   build adds (help-links.mjs);
@@ -21,8 +21,19 @@ import { fileURLToPath } from "node:url";
 import { githubSlug, internalLinkProblems, markdownHeadings } from "./markdown-anchors.mjs";
 import { TOOL_MANIFESTS } from "./tool-manifests.mjs";
 
-/** The help document, relative to the repository root. */
+/** The shared reference, relative to the repository root. */
 export const HELP_DOCUMENT_PATH = "docs/HELP.md";
+
+/** The shared reference and the field reference of each application. */
+export const HELP_PATHS = Object.freeze([
+  HELP_DOCUMENT_PATH,
+  ...Object.keys(TOOL_MANIFESTS).map((id) => "apps/" + id + "/docs/HELP.md"),
+]);
+
+/** Load each reference with its repository path for release links and validation. */
+export function readHelpDocuments(root) {
+  return HELP_PATHS.map((path) => ({ path, markdown: readFileSync(resolve(root, path), "utf8") }));
+}
 
 /** An anchor: lower-case words of letters and digits, joined by single hyphens. */
 const ANCHOR = "[a-z0-9]+(?:-[a-z0-9]+)*";
@@ -161,8 +172,9 @@ const CURVE_TABLE = "concept-curve-table";
 
 /** What is wrong with `markdown` against `tags`: one line for each problem, none when it holds. */
 export function helpDocumentProblems(markdown, tags) {
+  const documents = Array.isArray(markdown) ? markdown : [markdown];
   const problems = [];
-  const sections = helpSections(markdown);
+  const sections = documents.flatMap(helpSections);
   const byAnchor = new Map();
   for (const section of sections) {
     if (!new RegExp(`^${ANCHOR}$`, "u").test(section.anchor))
@@ -189,7 +201,7 @@ export function helpDocumentProblems(markdown, tags) {
         `Section #${section.anchor} has ${section.words} words, fewer than ${minimum}.`,
       );
   }
-  problems.push(...anchorProblems(markdown, sections));
+  for (const text of documents) problems.push(...anchorProblems(text, helpSections(text)));
   const table = byAnchor.get(CURVE_TABLE)?.text ?? "";
   for (const coin of allCoins()) {
     const heading = byAnchor.get(`coin-${coin}`)?.heading;
@@ -218,7 +230,7 @@ function anchorProblems(markdown, sections) {
 }
 
 /**
- * The help document with a stub section for every tag that has none: an anchor, a heading and the
+ * The shared reference with a stub section for every tag that has none: an anchor, a heading and the
  * stub marker, which the check refuses until the section is written and moved to its place.
  */
 export function withStubs(markdown, tags) {
@@ -234,7 +246,11 @@ export function withStubs(markdown, tags) {
 /** Appends the stubs of `root`'s missing sections to its help document; returns their anchors. */
 export function appendHelpStubs(root) {
   const path = resolve(root, HELP_DOCUMENT_PATH);
-  const { missing, markdown } = withStubs(readFileSync(path, "utf8"), readHelpTags(root));
+  const written = new Set(readHelpDocuments(root).flatMap((doc) => helpAnchors(doc.markdown)));
+  const { missing, markdown } = withStubs(
+    readFileSync(path, "utf8"),
+    readHelpTags(root).filter(({ anchor }) => !written.has(anchor)),
+  );
   if (missing.length > 0) replaceFile(path, markdown);
   return missing;
 }

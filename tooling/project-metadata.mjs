@@ -28,8 +28,7 @@ export const SOURCE_REPOSITORY_URL = "https://github.com/hobby-eng/multi-chain-w
 
 /**
  * The address of `path`, from the repository root, at the tag that releases `version`: the release
- * workflow tags a release `v<version>` (RELEASING.md), and the Dash Community release publishes the
- * same tag of this repository's source, so a page of either edition links there.
+ * version includes the candidate suffix, if any. Both editions use the same source tag.
  */
 export function releaseSourceUrl(version, path) {
   return `${SOURCE_REPOSITORY_URL}/blob/v${version}/${path}`;
@@ -103,6 +102,16 @@ export function pinnedPnpm(manifest) {
   });
 }
 
+/** Derive the exact documentation tag and the shared notes tag from committed build inputs. */
+export function releaseTags(version, candidate) {
+  if (!VERSION_PATTERN.test(version)) throw new Error("Release version must use x.y.z.");
+  const notesTag = "v" + version;
+  if (candidate === undefined) return { notesTag, tag: notesTag };
+  if (!Number.isSafeInteger(candidate) || candidate < 0)
+    throw new Error("package.json releaseCandidate must be a nonnegative safe integer.");
+  return { notesTag, tag: notesTag + "-rc." + candidate };
+}
+
 export function readReleaseMetadata(root) {
   const manifest = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
   const version = versionOf(manifest, "package.json");
@@ -113,5 +122,9 @@ export function readReleaseMetadata(root) {
   ) {
     throw new Error("package.json releaseDate must be a valid YYYY-MM-DD date.");
   }
-  return Object.freeze({ version, releaseDate, tag: `v${version}` });
+  return Object.freeze({
+    version,
+    releaseDate,
+    ...releaseTags(version, manifest.releaseCandidate),
+  });
 }

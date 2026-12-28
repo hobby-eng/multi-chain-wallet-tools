@@ -70,4 +70,4 @@ The actual uncached Docker, browser, vector, layout, dependency and formatter co
 outcomes and log hashes, are listed in the companion AUD-021 report. These tools require their
 documented repository prerequisites; no real wallet inputs are needed.
 
-This folder was `docs/audits/AUD-021-harnesses/` until the reports were collected by version ([report-versions](../../../report-versions/README.md)); the commands above use its new path. A script that reads the report by its former file name, `AUD-021-2026-10-03.md` or `.json`, needs that pair back in `docs/audits/`: `node docs/audits/report-versions/collect.mjs recover AUD-021 docs/audits` writes it byte for byte, with the former `AUD-021-harnesses/` folder; remove both after the run.
+[Restore the original report and scripts](../../../../../test/audits/README.md) if a check uses the former paths.

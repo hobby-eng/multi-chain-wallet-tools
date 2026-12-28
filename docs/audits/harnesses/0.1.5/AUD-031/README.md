@@ -19,4 +19,4 @@ The parity checker exclusively writes `parity-final.json`; retain it and select 
 
 Only public BIP39/SSKR data and synthetic controls are allowed. No real wallet material, browser execution, full vector replay, rendering gallery, paid CI, Docker, commit, push or release is part of these scripts. Four focused Deriver/Scanner HTML outputs are bound separately; older artifacts are excluded. Case counts and overlapping reruns remain separate in the report.
 
-This folder was `docs/audits/AUD-031-harnesses/` until the reports were collected by version ([report-versions](../../../report-versions/README.md)); the commands above use its new path. A script that reads the report by its former file name, `AUD-031-2026-10-14.md` or `.json`, needs that pair back in `docs/audits/`: `node docs/audits/report-versions/collect.mjs recover AUD-031 docs/audits` writes it byte for byte, with the former `AUD-031-harnesses/` folder; remove both after the run.
+[Restore the original report and scripts](../../../../../test/audits/README.md) if a check uses the former paths.

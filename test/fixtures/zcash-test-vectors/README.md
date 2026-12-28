@@ -22,8 +22,9 @@ in its folder `test-vectors/json/`. Each file is made by the generator that its 
 `test/oracles/zcash_sapling_oracle.py`, the Zcash Orchard module's Rust tests
 (`packages/zcash-orchard-wasm/rust/tests/vectors.rs`) and its verifier
 (`tooling/verify-zcash-orchard-wasm.mjs`) read them. The Zcash self-tests of the Key Derivation Tool
-embed some of their values (`THIRD_PARTY_NOTICES.md`, "Zcash test vectors").
+embed some of their values ([Zcash test vectors](../../../docs/THIRD_PARTY_NOTICES.md#zcash-test-vectors)).
 
 Copyright (c) 2018-2021 The Electric Coin Company. The files are published under the MIT license or
 the Apache License 2.0, at the reader's option, and are used here under the MIT license, whose text
-is in `THIRD_PARTY_NOTICES.md` ("MIT notices"): https://github.com/zcash/zcash-test-vectors.
+is in [MIT notices](../../../docs/THIRD_PARTY_NOTICES.md#mit-notices) for the
+[upstream vectors](https://github.com/zcash/zcash-test-vectors).

@@ -85,4 +85,4 @@ Each runs with `node docs/audits/harnesses/0.1.5/AUD-026/<file> [output.json]`, 
 - `architecture-chosen-search-probe.mjs`: exits 1 when an aborted chosen-word search still resolves. Expected: exit 1 (AUD-026-ARC001).
 - `architecture-alias-maps.mjs`: exits 1 when the tsconfig and Vitest alias sets differ. Expected: exit 1 (AUD-026-ARC007).
 
-This folder was `docs/audits/AUD-026-harnesses/` until the reports were collected by version ([report-versions](../../../report-versions/README.md)); the commands above use its new path. A script that reads the report by its former file name, `AUD-026-2026-10-09.md` or `.json`, needs that pair back in `docs/audits/`: `node docs/audits/report-versions/collect.mjs recover AUD-026 docs/audits` writes it byte for byte, with the former `AUD-026-harnesses/` folder; remove both after the run.
+[Restore the original report and scripts](../../../../../test/audits/README.md) if a check uses the former paths.

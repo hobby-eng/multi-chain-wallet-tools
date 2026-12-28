@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { CONTAINER_PNPM_PLATFORM, pinnedPnpm } from "./project-metadata.mjs";
+import { CONTAINER_PNPM_PLATFORM, pinnedPnpm, releaseTags } from "./project-metadata.mjs";
 
 const manifest = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 // The SHA-512 of pnpm 12.29.0's npm tarball and of @pnpm/exe.linux-x64 12.29.0's, as the npm
@@ -47,4 +47,19 @@ describe("the pnpm pins of package.json", () => {
         JSON.stringify(pnpmExecutableSha512),
       ).toThrow(/pnpmExecutableSha512 must pin the SHA-512/u);
   });
+});
+
+describe("release links and notes", () => {
+  it("pins a candidate to its own tag while keeping the base version's notes", () => {
+    expect(releaseTags("0.2.0")).toEqual({ tag: "v0.2.0", notesTag: "v0.2.0" });
+    expect(() => releaseTags("0.2.0-rc.1")).toThrow("x.y.z");
+    expect(releaseTags("0.2.0", 0).tag).toBe("v0.2.0-rc.0");
+    expect(releaseTags("0.2.0", 12)).toEqual({ tag: "v0.2.0-rc.12", notesTag: "v0.2.0" });
+  });
+  it.each([-1, 1.5, "1", null, false, Number.MAX_SAFE_INTEGER + 1])(
+    "rejects invalid candidate %j",
+    (candidate) => {
+      expect(() => releaseTags("0.2.0", candidate)).toThrow("releaseCandidate");
+    },
+  );
 });

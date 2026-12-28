@@ -77,4 +77,4 @@ python3 -B docs/audits/harnesses/0.1.5/AUD-024/validate.py \
 
 The validator checks the canonical JSON schema, all 32 coverage IDs, Markdown finding metadata, semantic counts, source-site hashes, command-log hashes and procedure hashes. Missing local evidence or changed source bytes causes failure. It validates consistency of the record; it cannot prove a semantic classification or a security guarantee. The report's definition register is a manually reviewed lower bound, not an automated exhaustive duplication count.
 
-This folder was `docs/audits/AUD-024-harnesses/` until the reports were collected by version ([report-versions](../../../report-versions/README.md)); the commands above use its new path. A script that reads the report by its former file name, `AUD-024-2026-10-08.md` or `.json`, needs that pair back in `docs/audits/`: `node docs/audits/report-versions/collect.mjs recover AUD-024 docs/audits` writes it byte for byte, with the former `AUD-024-harnesses/` folder; remove both after the run.
+[Restore the original report and scripts](../../../../../test/audits/README.md) if a check uses the former paths.

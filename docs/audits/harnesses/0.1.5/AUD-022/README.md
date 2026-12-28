@@ -33,4 +33,4 @@ Vitest exits nonzero for violated assertions. VM probes output JSON invariants a
 
 Evidence stays locally in ignored `docs/audits/AUD-022-evidence/`. The report/JSON carry the meaningful commands, results and hashes; evidence is not committed. Harnesses and report are prepared for review, but this audit did not authorize any commit or publication.
 
-This folder was `docs/audits/AUD-022-harnesses/` until the reports were collected by version ([report-versions](../../../report-versions/README.md)); the commands above use its new path. A script that reads the report by its former file name, `AUD-022-2026-10-06.md` or `.json`, needs that pair back in `docs/audits/`: `node docs/audits/report-versions/collect.mjs recover AUD-022 docs/audits` writes it byte for byte, with the former `AUD-022-harnesses/` folder; remove both after the run.
+[Restore the original report and scripts](../../../../../test/audits/README.md) if a check uses the former paths.

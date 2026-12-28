@@ -1,20 +1,18 @@
-# Audit records
+# Audit reports
 
-| Version | Findings and checks        | Machine-readable register |
-| ------- | -------------------------- | ------------------------- |
-| 0.2.0   | [Version report](0.2.0.md) | [JSON](json/0.2.0.json)   |
-| 0.1.5   | [Version report](0.1.5.md) | [JSON](json/0.1.5.json)   |
-| 0.1.4   | [Version report](0.1.4.md) | [JSON](json/0.1.4.json)   |
+| Version | Report |
+| --- | --- |
+| 0.2.0 | [Findings and checks](0.2.0.md) |
+| 0.1.5 | [Findings and checks](0.1.5.md) |
+| 0.1.4 | [Findings and checks](0.1.4.md) |
 
-Each version has one report and a matching JSON register. Read the register for the status of a finding and the dated review for what the reviewer tested. Results apply to the recorded snapshot. For a different build, check its own [verification record](../VERIFICATION.md).
+Each report starts with the reviewed commits and a findings register. Later fixes appear in
+the register. The verdict of each review applies to the commit shown on that row.
 
-Historical reports retain their original review rounds, evidence and identifiers. The [legacy ID mapping](LEGACY_FINDING_IDS.md) resolves old references. The scripts for a round live under `harnesses/<version>/AUD-NNN/`.
+[JSON records](json/) · [Target matrix](TARGETS.md) · [Rerun scripts](harnesses/) · [Archive checks](../../test/audits/README.md)
 
-The [original guide](../FULL_AUDIT_GUIDE.md), [standard](AUDIT_STANDARD.md) and [template](AUDIT_TEMPLATE.md) document the procedure used for earlier reports. The workspace procedure governs new reports. See the [target matrix](TARGETS.md) for platforms and checks.
-
-## Audits
-
-One row per audit, in number order. The verdict is the report's own stated conclusion, shortened; `not stated` marks a report that states none.
+<details>
+<summary>Find a review by number or date</summary>
 
 | Audit                       | Version           | Completed (UTC) | Reviewed commit | Verdict                                                 |
 | --------------------------- | ----------------- | --------------- | --------------- | ------------------------------------------------------- |
@@ -61,9 +59,10 @@ One row per audit, in number order. The verdict is the report's own stated concl
 | [AUD-041](0.2.0.md#aud-041) | [0.2.0](0.2.0.md) | 2026-12-21      | `4cfaef8`       | FAIL                                                    |
 | [AUD-042](0.2.0.md#aud-042) | [0.2.0](0.2.0.md) | 2026-12-21      | `a2c35ee`       | FAIL                                                    |
 
-## Report file names
+</details>
 
-Until 2026-12-06 each audit was filed as a pair of its own, `AUD-NNN-<date>.md` and `.json`, with its harnesses in `AUD-NNN-harnesses/`. The collection by version ([report-versions](report-versions/README.md)) moved each report into its version's record and each harness folder to `harnesses/<version>/AUD-NNN/`, and keeps every former file recoverable byte for byte. A script that reads a report by its former file name, as the historical validators do, gets the pair back where it was filed with `node docs/audits/report-versions/collect.mjs recover AUD-NNN docs/audits`, which also writes back the former harness folder; remove both after the run. Reports written as `audit-NN-<date>` took the form `AUD-NNN-<date>` on 2026-10-14 ([report-names](report-names/README.md)). The former file names:
+<details>
+<summary>Find a report by its former file name</summary>
 
 - `AUD-001-2026-09-08.md` and `AUD-001-2026-09-08.json`: [AUD-001](0.1.4.md#aud-001)
 - `AUD-002-2026-09-08.md` and `AUD-002-2026-09-08.json`: [AUD-002](0.1.4.md#aud-002)
@@ -100,10 +99,4 @@ Until 2026-12-06 each audit was filed as a pair of its own, `AUD-NNN-<date>.md` 
 - `AUD-033-2026-10-15.md` and `AUD-033-2026-10-15.json`: [AUD-033](0.1.5.md#aud-033)
 - `AUD-034-2026-10-15.md` and `AUD-034-2026-10-15.json`: [AUD-034](0.1.5.md#aud-034)
 
-## Procedure changes
-
-Each record pins the SHA-256 of the procedure files it followed. When one of them is edited later, [procedure-changes.json](procedure-changes.json) records the edit with its exact reverse edit, and every validator checks the pinned hash through [procedure_changes.py](procedure_changes.py), which recovers the audited bytes from the current file. The records keep the hashes they were reviewed with.
-
-## Publication privacy
-
-Published machine-owner paths use `/home/user/...`; report time zone is explicitly UTC (+00:00). Historical records retain their original instants and date precision. Privacy-only metadata does not rerun checks or change findings, counts, source or artifact hashes. Each record retains its pre-edit document hashes and original document bindings as provenance; updated document bindings identify publication bytes only. Raw local evidence remains unchanged. The [privacy metadata harness](harnesses/0.1.5/AUD-030/privacy-README.md) holds the rebind-only step that ran on 2026-10-13, after the documents were formatted; it worked on the report files as they were then filed and does not apply to the version records.
+</details>

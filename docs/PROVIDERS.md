@@ -1,63 +1,89 @@
-# Where balances and transactions come from
+# Data providers and API versions
 
-[Activity Viewer](guides/ACTIVITY_VIEWER.md) · [Discovery Scanner](guides/DISCOVERY_SCANNER.md) · [Supported coins](SUPPORTED_COINS.md)
+[Activity Viewer](../apps/activity-viewer/docs/GUIDE.md) · [Discovery Scanner](../apps/discovery-scanner/docs/GUIDE.md) · [Supported coins](../README.md#supported-coins-and-networks)
 
-The Viewer and Scanner query external services. A provider can see your IP address, the addresses or identifiers you request and the timing of each request. A batch can reveal which addresses belong together.
+The Viewer and Scanner send read requests to the services below. The standalone Deriver and
+Inspector make no provider requests. A provider can associate addresses by IP address and timing.
+A timeout, a partial response or missing history leaves an open question about the wallet.
 
-**An incomplete lookup is not a zero balance.** Check the network, the last successful update and any warnings before relying on a result. A service can throttle requests, lag behind the chain or return only recent transactions.
+## Provider directory
 
-## Bitcoin, Dash and Cardano
+Links point to the API bases used by the full build. Some accept only POST requests, require an
+address or need an API key. Opening a base URL in a browser may return an error.
 
-| Network       | What the tools use                                                                                                                                      | Limits                                                                                                                |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Bitcoin       | Blockchain.com and BlockCypher for batched balance requests in the Viewer. Blockstream and mempool.space provide Esplora lookups and confirmed history. | A confirmed history can omit pending transactions.                                                                    |
-| Dash Core     | DashScan for indexed public data                                                                                                                        | Indexes can lag behind the chain.                                                                                     |
-| Dash Platform | DAPI with proof checks for supported state reads                                                                                                        | A state proof covers the requested records. It doesn't establish a complete transaction history.                      |
-| Dash Orchard  | Indexed pool data and local processing with viewing material                                                                                            | Results depend on the supplied key and the range checked. See the [Dash reference](reference/DASH_IMPLEMENTATION.md). |
-| Cardano       | Demeter's Blockfrost-compatible mainnet endpoint, `cardano-mainnet.blockfrost-m1.dmtr.host`                                                             | The Viewer shows recent transactions. The Scanner checks stake accounts.                                              |
+**Unversioned** means the client selects no numbered API. **JSON-RPC 2.0** describes the message
+format. It doesn't pin the software running on the server. Unless marked otherwise, entries are
+for mainnet. The Viewer reads token transfers where listed. The Scanner checks token balances.
 
-Cardano lookups need your own free Demeter key. Sign up at demeter.run, create a Cardano mainnet port of the Blockfrost-compatible API on the Free tier, and enrol your Demeter project in the free-tier program within 30 days. The key stays in this page and goes only to Demeter.
+| Network                   | Provider and endpoint                                                                                                              | API used                                                                                | Data or method                                                        |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Bitcoin                   | Blockchain.com [balance](https://blockchain.info/balance) and [multiaddr](https://blockchain.info/multiaddr)                       | Unversioned REST                                                                        | Batch balances and usage                                              |
+| Bitcoin                   | BlockCypher [mainnet](https://api.blockcypher.com/v1/btc/main/addrs) and [testnet](https://api.blockcypher.com/v1/btc/test3/addrs) | REST v1                                                                                 | Address balances                                                      |
+| Bitcoin                   | Blockstream [mainnet](https://blockstream.info/api) and [testnet](https://blockstream.info/testnet/api)                            | Esplora, unversioned                                                                    | Address totals and confirmed history                                  |
+| Bitcoin                   | mempool.space [mainnet](https://mempool.space/api) and [testnet](https://mempool.space/testnet/api)                                | Esplora, unversioned                                                                    | Address totals and confirmed history                                  |
+| Dash Core                 | DashScan [mainnet](https://dashscan.pshenmic.dev) and [testnet](https://testnet.dashscan.pshenmic.dev)                             | Unversioned REST                                                                        | Index status, blocks, addresses, transactions and masternodes         |
+| Dash Platform             | Quorums [mainnet](https://quorums.mainnet.networks.dash.org) and [testnet](https://quorums.testnet.networks.dash.org)              | SDK discovery, no version in base URL                                                   | Trusted quorum data for proof checks                                  |
+| Dash Platform and Orchard | [Dash DAPI](../packages/dash-network/src/evo-sdk.ts), mainnet and testnet evonodes                                                 | Evo SDK 5.1.2, no fixed server version                                                  | Address and identity state, names and encrypted notes                 |
+| Dash Platform             | Explorer [mainnet](https://platform-explorer.pshenmic.dev) and [testnet](https://testnet.platform-explorer.pshenmic.dev)           | Unversioned REST                                                                        | Address `transitions` and identity history                            |
+| Cardano                   | [Demeter](https://cardano-mainnet.blockfrost-m1.dmtr.host/api/v0)                                                                  | Blockfrost REST v0                                                                      | Stake accounts, assets, addresses and recent transactions             |
+| Ethereum                  | [PublicNode](https://ethereum-rpc.publicnode.com)                                                                                  | JSON-RPC 2.0                                                                            | Chain 1, balance, nonce and ERC-20 balances                           |
+| Ethereum                  | [Blockscout](https://eth.blockscout.com/api/v2)                                                                                    | REST v2                                                                                 | Transactions and internal transactions                                |
+| Ethereum Sepolia          | [PublicNode](https://ethereum-sepolia-rpc.publicnode.com)                                                                          | JSON-RPC 2.0                                                                            | Chain 11155111, balance, nonce                                        |
+| Ethereum Sepolia          | [Blockscout](https://eth-sepolia.blockscout.com/api/v2)                                                                            | REST v2                                                                                 | Transactions and internal transactions                                |
+| Ethereum                  | [Routescan](https://api.routescan.io/v2/network/mainnet/evm/1/etherscan/api)                                                       | REST v2                                                                                 | ERC-20 transfers via `tokentx`                                        |
+| BNB Chain                 | [PublicNode](https://bsc-rpc.publicnode.com)                                                                                       | JSON-RPC 2.0                                                                            | Chain 56, balance, nonce and ERC-20 balances                          |
+| Polygon                   | [PublicNode](https://polygon-bor.publicnode.com)                                                                                   | JSON-RPC 2.0                                                                            | Chain 137, balance, nonce and ERC-20 balances                         |
+| Polygon                   | [Blockscout](https://polygon.blockscout.com/api/v2)                                                                                | REST v2                                                                                 | ERC-20 transfers via `token-transfers`                                |
+| Arbitrum One              | [PublicNode](https://arbitrum-one-rpc.publicnode.com)                                                                              | JSON-RPC 2.0                                                                            | Chain 42161, balance, nonce and ERC-20 balances                       |
+| OP Mainnet                | [PublicNode](https://optimism-rpc.publicnode.com)                                                                                  | JSON-RPC 2.0                                                                            | Chain 10, balance, nonce and ERC-20 balances                          |
+| OP Mainnet                | [Blockscout](https://explorer.optimism.io/api/v2)                                                                                  | REST v2                                                                                 | ERC-20 transfers via `token-transfers`                                |
+| Base                      | [PublicNode](https://base-rpc.publicnode.com)                                                                                      | JSON-RPC 2.0                                                                            | Chain 8453, balance, nonce and ERC-20 balances                        |
+| Base                      | [Blockscout](https://base.blockscout.com/api/v2)                                                                                   | REST v2                                                                                 | ERC-20 transfers via `token-transfers`                                |
+| Avalanche C-Chain         | [PublicNode](https://avalanche-c-chain-rpc.publicnode.com)                                                                         | JSON-RPC 2.0                                                                            | Chain 43114, balance, nonce and ERC-20 balances                       |
+| Avalanche C-Chain         | [Routescan](https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api)                                                   | REST v2                                                                                 | ERC-20 transfers via `tokentx`                                        |
+| Gnosis                    | [PublicNode](https://gnosis-rpc.publicnode.com)                                                                                    | JSON-RPC 2.0                                                                            | Chain 100, balance, nonce                                             |
+| Ethereum Classic          | [HebeBlock](https://etc.etcdesktop.com)                                                                                            | JSON-RPC 2.0                                                                            | Chain 61, balance, nonce                                              |
+| Ethereum Classic          | [Blockscout](https://etc.blockscout.com/api/v2)                                                                                    | REST v2                                                                                 | Transactions and internal transactions                                |
+| Litecoin                  | [Litecoin Space](https://litecoinspace.org/api)                                                                                    | Esplora, unversioned                                                                    | Address totals and confirmed history                                  |
+| Dogecoin                  | [BlockCypher](https://api.blockcypher.com/v1/doge/main)                                                                            | REST v1                                                                                 | Address balance and transaction references                            |
+| Bitcoin Cash              | [Haskoin](https://api.haskoin.com/bch)                                                                                             | Unversioned REST                                                                        | BCH balances and `transactions/full`                                  |
+| Zcash                     | [ZecBlock](https://api.zecblock.com/v1)                                                                                            | REST v1                                                                                 | Transparent addresses only                                            |
+| Avalanche X-Chain         | [Avalanche Data API](https://data-api.avax.network/v1/networks/mainnet)                                                            | REST v1                                                                                 | AVAX balance only                                                     |
+| Avalanche P-Chain         | [Avalanche Data API](https://data-api.avax.network/v1/networks/mainnet)                                                            | REST v1                                                                                 | AVAX including locked and staked amounts                              |
+| Cosmos                    | [PublicNode](https://cosmos-rest.publicnode.com)                                                                                   | Cosmos SDK REST v1beta1                                                                 | `auth` accounts and `bank` balances                                   |
+| Injective                 | [PublicNode](https://injective-rest.publicnode.com)                                                                                | Cosmos SDK REST v1beta1                                                                 | `auth` accounts, `bank` balances and supply                           |
+| Injective                 | [Blockscout](https://blockscout.injective.network/api/v2)                                                                          | REST v2                                                                                 | ERC-20 transfers. Bank sends may be missing.                          |
+| Hedera                    | [Hedera mirror node](https://mainnet.mirrornode.hedera.com)                                                                        | REST v1                                                                                 | Accounts, token relationships and transactions                        |
+| NEAR                      | [FastNEAR](https://free.rpc.fastnear.com)                                                                                          | JSON-RPC 2.0                                                                            | `query` for accounts and token balances                               |
+| NEAR                      | [NearBlocks](https://api.nearblocks.io/v3)                                                                                         | REST v3                                                                                 | `ft-txns` token transfers                                             |
+| Solana                    | [PublicNode](https://solana-rpc.publicnode.com)                                                                                    | JSON-RPC 2.0                                                                            | `getMultipleAccounts` and `getSignaturesForAddress`                   |
+| Stellar                   | [Horizon](https://horizon.stellar.org)                                                                                             | Unversioned REST                                                                        | Accounts, trustlines and payments                                     |
+| TON                       | [TON Center](https://toncenter.com)                                                                                                | REST v3                                                                                 | `walletInformation` with `use_v2=true`, jetton wallets and transfers  |
+| Tron                      | [TronGrid](https://api.trongrid.io)                                                                                                | REST v1                                                                                 | Accounts and confirmed TRC-20 transfers                               |
+| Tron                      | [TronGrid](https://api.trongrid.io/wallet/triggerconstantcontract)                                                                 | Unversioned wallet API                                                                  | TRC-20 `balanceOf`                                                    |
+| XRP                       | [XRPL Cluster](https://xrplcluster.com)                                                                                            | [Default v1](https://xrpl.org/docs/references/http-websocket-apis#default-api-versions) | `account_info`, `ledger_entry` and `account_tx` without `api_version` |
 
-## EVM networks
+## What the results cover
 
-Before reading a balance, the tools check the chain ID returned by the RPC endpoint. Sepolia is the only EVM test network in this list. Indexed history is available for Ethereum and Ethereum Classic.
+- **Bitcoin and similar networks.** An address can have confirmed history and no remaining funds.
+  The Scanner can check prior use without downloading a complete transaction list.
+- **Dash.** The SDK chooses evonodes at runtime. Proofs for current Platform state don't establish
+  the completeness of the Explorer's history. The tools check Orchard data locally.
+  [Proof and history limits](../apps/activity-viewer/docs/EXPORT_SCHEMA.md)
+- **EVM.** The tools check `eth_chainId` and request balances and nonces at a specific block.
+  A separate indexer may report transactions at a different height.
+- **Avalanche.** X-Chain and P-Chain balances exclude AVAX in transit between chains.
+- **Stablecoins.** Arbitrum One, BNB Chain and Solana offer balances only. TON transfers omit
+  minting and burning. Stellar payments can miss trades and other balance changes.
 
-| Network           | Mainnet RPC                            | Testnet RPC                           | Mainnet history      |
-| ----------------- | -------------------------------------- | ------------------------------------- | -------------------- |
-| Ethereum          | `ethereum-rpc.publicnode.com`          | `ethereum-sepolia-rpc.publicnode.com` | `eth.blockscout.com` |
-| BNB Chain         | `bsc-rpc.publicnode.com`               | —                                     | —                    |
-| Polygon           | `polygon-bor.publicnode.com`           | —                                     | —                    |
-| Arbitrum One      | `arbitrum-one-rpc.publicnode.com`      | —                                     | —                    |
-| OP Mainnet        | `optimism-rpc.publicnode.com`          | —                                     | —                    |
-| Base              | `base-rpc.publicnode.com`              | —                                     | —                    |
-| Avalanche C-Chain | `avalanche-c-chain-rpc.publicnode.com` | —                                     | —                    |
-| Gnosis            | `gnosis-rpc.publicnode.com`            | —                                     | —                    |
-| Ethereum Classic  | `etc.etcdesktop.com`                   | —                                     | `etc.blockscout.com` |
+## Cardano access
 
-## Other mainnet balances
+Cardano lookups need your own free Demeter key. Sign up at demeter.run, create a Cardano mainnet
+port of the Blockfrost-compatible API on the Free tier, and enrol your Demeter project in the
+free-tier program within 30 days. The key stays in this page and goes only to Demeter.
 
-| Network   | Provider host                   |
-| --------- | ------------------------------- |
-| Solana    | `solana-rpc.publicnode.com`     |
-| XRP       | `xrplcluster.com`               |
-| Stellar   | `horizon.stellar.org`           |
-| NEAR      | `free.rpc.fastnear.com`         |
-| Tron      | `api.trongrid.io`               |
-| Cosmos    | `cosmos-rest.publicnode.com`    |
-| Injective | `injective-rest.publicnode.com` |
-| Hedera    | `mainnet.mirrornode.hedera.com` |
-| TON       | `toncenter.com`                 |
+[Demeter setup](https://demeter.run/docs/blockfrost) · [Free tier](https://demeter.run/free-tier)
 
-## Stablecoin transfers
+## Source registries
 
-| Networks                               | Source for the Viewer                                                                                                |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Ethereum, Avalanche C-Chain            | Routescan (`api.routescan.io`)                                                                                       |
-| OP Mainnet, Base, Polygon, Injective   | Blockscout (`explorer.optimism.io`, `base.blockscout.com`, `polygon.blockscout.com`, `blockscout.injective.network`) |
-| NEAR                                   | NearBlocks (`api.nearblocks.io`)                                                                                     |
-| Tron, TON, Hedera, Stellar, XRP Ledger | The network's balance provider                                                                                       |
-| Arbitrum One, Solana, BNB Smart Chain  | Balance only                                                                                                         |
-
-For tokens, check the contract or asset identifier as well as the symbol. The provider may supply a balance without a transfer list.
-
-[Viewer privacy](../apps/activity-viewer/SECURITY.md) · [Scanner privacy](../apps/discovery-scanner/SECURITY.md) · [Third-party notices](../THIRD_PARTY_NOTICES.md)
+[Bitcoin](../packages/public-data-providers/src/bitcoin-service.ts) · [Dash](../packages/dash-network/src/dash-endpoints.json) · [Cardano](../packages/public-data-providers/src/cardano/cardano-facts.ts) · [EVM networks](../packages/public-data-providers/src/evm-networks.json) · [Other networks](../packages/public-data-providers/src/account-coins.json) · [Tokens](../packages/public-data-providers/src/tokens/token-providers.json)

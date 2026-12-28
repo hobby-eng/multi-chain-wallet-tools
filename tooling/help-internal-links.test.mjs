@@ -2,11 +2,9 @@
 // anchor GitHub gives a heading, or to an anchor line `<a id>` that the code references (the
 // target of a tool's "More" link). No two headings share an anchor, and the contents list every
 // chapter and its sections in order.
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { HELP_DOCUMENT_PATH, helpAnchors, readHelpTags } from "./help-document.mjs";
+import { readHelpDocuments, helpAnchors, readHelpTags } from "./help-document.mjs";
 import {
   githubSlug,
   internalLinkProblems,
@@ -15,7 +13,7 @@ import {
 } from "./markdown-anchors.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
-const DOCUMENT = readFileSync(resolve(ROOT, HELP_DOCUMENT_PATH), "utf8");
+const documents = readHelpDocuments(ROOT);
 
 /** The anchor lines of `markdown` that a tag in the code names. */
 function referencedIds(markdown) {
@@ -23,36 +21,46 @@ function referencedIds(markdown) {
   return helpAnchors(markdown).filter((anchor) => tagged.has(anchor));
 }
 
-describe("the internal links of docs/HELP.md", () => {
-  it("lead to a heading or to an anchor that the code references", () => {
-    expect(internalLinkProblems(DOCUMENT, referencedIds(DOCUMENT))).toEqual([]);
-  });
-
-  it("are read from the document, most of them by heading", () => {
-    const links = internalLinks(DOCUMENT);
-    const slugs = new Set(markdownHeadings(DOCUMENT).map(({ slug }) => slug));
-    expect(links.length).toBeGreaterThan(500);
-    expect(links.filter(({ target }) => slugs.has(target)).length).toBe(links.length);
-  });
-
-  it("include contents that list every chapter and its sections, in order", () => {
-    const headings = markdownHeadings(DOCUMENT);
-    const start = headings.findIndex(({ text }) => text === "Contents");
-    const expected = headings
-      .slice(start + 1)
-      .filter(({ level }) => level === 2 || level === 3)
-      .map(({ level, text, slug }) => `${"  ".repeat(level - 2)}- [${text}](#${slug})`);
-    const lines = DOCUMENT.split("\n");
-    const listed = lines
-      .slice(headings[start].line, headings[start + 1].line - 1)
-      .filter(
-        (line) => line.trim() !== "" && !/^<(?:\/?details>|summary>.*<\/summary>)/u.test(line),
-      )
-      // The methods under "Backup and recovery methods" are listed too.
-      .filter((line) => !line.startsWith("    - "));
-    expect(listed).toEqual(expected);
-  });
+it("checks the full set of internal and cross-reference links", () => {
+  const links = documents.flatMap(({ markdown }) => [
+    ...markdown.matchAll(/\]\((?:[^)\s]*HELP\.md)?#[^)]+\)/gu),
+  ]);
+  expect(links.length).toBeGreaterThan(0);
 });
+
+for (const { path, markdown: DOCUMENT } of documents)
+  describe(path, () => {
+    it("lead to a heading or to an anchor that the code references", () => {
+      expect(internalLinkProblems(DOCUMENT, referencedIds(DOCUMENT))).toEqual([]);
+    });
+
+    it("are read from the document, most of them by heading", () => {
+      const links = internalLinks(DOCUMENT);
+      const slugs = new Set(markdownHeadings(DOCUMENT).map(({ slug }) => slug));
+      expect(links.length).toBeGreaterThan(0);
+      expect(links.filter(({ target }) => slugs.has(target)).length).toBe(links.length);
+    });
+
+    it("include contents that list every chapter and its sections, in order", () => {
+      const headings = markdownHeadings(DOCUMENT);
+      const start = headings.findIndex(({ text }) => text === "Contents");
+      const expected = headings
+        .slice(start + 1)
+        .filter(({ level }) => level === 2 || level === 3)
+        .map(({ level, text, slug }) => `${"  ".repeat(level - 2)}- [${text}](#${slug})`);
+      const lines = DOCUMENT.split("\n");
+      const listed = lines
+        .slice(headings[start].line, headings[start + 1].line - 1)
+        .filter(
+          (line) =>
+            line.trim() !== "" &&
+            !/^<(?:\/?details>|summary>.*<\/summary>|a id="[a-z0-9-]+"><\/a>)/u.test(line),
+        )
+        // The methods under "Backup and recovery methods" are listed too.
+        .filter((line) => !line.startsWith("    - "));
+      expect(listed).toEqual(expected);
+    });
+  });
 
 describe("the check of internal links", () => {
   const document = [

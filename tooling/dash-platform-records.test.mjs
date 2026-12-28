@@ -8,8 +8,8 @@ import { DASH_SDK_INTEGRITIES, DASH_SDK_VERSION } from "./verify-dash-sdk-build.
 
 const root = resolve(import.meta.dirname, "..");
 const records = {
-  reference: readFileSync(resolve(root, "docs/reference/DASH_IMPLEMENTATION.md"), "utf8"),
-  notices: readFileSync(resolve(root, "THIRD_PARTY_NOTICES.md"), "utf8"),
+  reference: readFileSync(resolve(root, "docs/VERIFICATION.md"), "utf8"),
+  notices: readFileSync(resolve(root, "docs/THIRD_PARTY_NOTICES.md"), "utf8"),
 };
 const { tag, commit } = DASH_PLATFORM_REVIEWED_RELEASE;
 // The notices' provenance of the pinned SDK, whose release may be later than the reviewed one.

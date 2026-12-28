@@ -79,7 +79,7 @@ stage("apps/key-derivation/launcher/Cargo.lock", (text) =>
     "key-derivation-launcher lock version",
   ),
 );
-stage("THIRD_PARTY_NOTICES.md", (text) => {
+stage("docs/THIRD_PARTY_NOTICES.md", (text) => {
   let next = text;
   for (const rustPackage of WASM_MODULES.map(({ packageDirectory }) => packageDirectory)) {
     const version = release.version;
@@ -94,12 +94,12 @@ stage("THIRD_PARTY_NOTICES.md", (text) => {
 });
 // Audit dates, reviewed commits and evidence records are not release metadata.
 
-const releaseNotes = `docs/releases/${release.tag}.md`;
+const releaseNotes = `docs/releases/${release.notesTag}.md`;
 stage(releaseNotes, (text) => {
   let next = replaceRequired(
     text,
     /^# Multi-Chain Wallet Tools v[0-9]+\.[0-9]+\.[0-9]+$/mu,
-    `# Multi-Chain Wallet Tools ${release.tag}`,
+    `# Multi-Chain Wallet Tools ${release.notesTag}`,
     "release-note title",
   );
   next = replaceRequired(

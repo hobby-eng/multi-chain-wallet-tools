@@ -390,10 +390,7 @@ describe("recovery report export", () => {
   });
 
   it("has every balance column that the guide names (AUD-047-DOC002)", () => {
-    const guide = readFileSync(
-      new URL("../../../docs/guides/DISCOVERY_SCANNER.md", import.meta.url),
-      "utf8",
-    );
+    const guide = readFileSync(new URL("../docs/GUIDE.md", import.meta.url), "utf8");
     const documented = new Set(
       [...guide.matchAll(/`(balance_[a-z_]+)`/gu)].map(([, column]) => column),
     );

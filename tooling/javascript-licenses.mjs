@@ -186,7 +186,7 @@ export function assertJavaScriptLicenses({ root = defaultRoot } = {}) {
     throw new Error(
       `${JAVASCRIPT_LICENSES} is not what the installed packages give: run node tooling/javascript-licenses.mjs.`,
     );
-  const table = readFileSync(resolve(root, "THIRD_PARTY_NOTICES.md"), "utf8")
+  const table = readFileSync(resolve(root, "docs/THIRD_PARTY_NOTICES.md"), "utf8")
     .split("\n## JavaScript production dependencies\n")[1]
     ?.split("\n## ")[0];
   if (table === undefined)

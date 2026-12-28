@@ -13,11 +13,15 @@ describe("Dash distribution documentation", () => {
     const files = renderDashDistributionDocs(root, sha);
     const version = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8")).version;
     expect(files.get("README.md")).toContain(`Current canonical source version: ${version}`);
-    expect(files.get("README.md")).toContain("not necessarily the latest published HTML release");
+    expect(files.get("README.md").replaceAll(/\s+/gu, " ")).toContain(
+      "not necessarily the latest published HTML release",
+    );
     expect(files.get("README.md")).toContain("gordian-envelope");
     expect(files.get("README.md")).not.toContain("`silent-payments`");
-    expect(files.get("ATTRIBUTION.md")).toContain(`${sha}/docs/reference/DASH_IMPLEMENTATION.md`);
+    expect(files.get("ATTRIBUTION.md")).toContain(`${sha}/docs/VERIFICATION.md`);
     expect(files.get("THIRD_PARTY_NOTICES.md")).toContain("bc-envelope");
+    expect(files.get("THIRD_PARTY_NOTICES.md")).toContain(sha + "/docs/PROVIDERS.md");
+    expect(files.get("ATTRIBUTION.md")).toContain(sha + "/LICENSE");
     expect(files.get("LICENSE")).toBe(readFileSync(resolve(root, "LICENSE"), "utf8"));
     for (const content of files.values()) expect(content).not.toMatch(/\{\{[A-Z_]+\}\}/u);
     expect([...renderDashDistributionDocs(root, sha)]).toEqual([...files]);

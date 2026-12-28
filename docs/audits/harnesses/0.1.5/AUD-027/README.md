@@ -37,4 +37,4 @@ This mode checks the retained source manifest and hashed command logs; it does n
 old artifact hashes describe the current HTML. The historical procedure is also checked against
 the recorded Git HEAD when the live guide has changed. The default mode still requires live bytes.
 
-This folder was `docs/audits/AUD-027-harnesses/` until the reports were collected by version ([report-versions](../../../report-versions/README.md)); the commands above use its new path. A script that reads the report by its former file name, `AUD-027-2026-10-08.md` or `.json`, needs that pair back in `docs/audits/`: `node docs/audits/report-versions/collect.mjs recover AUD-027 docs/audits` writes it byte for byte, with the former `AUD-027-harnesses/` folder; remove both after the run.
+[Restore the original report and scripts](../../../../../test/audits/README.md) if a check uses the former paths.

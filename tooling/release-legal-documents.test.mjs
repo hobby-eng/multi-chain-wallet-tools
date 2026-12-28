@@ -11,7 +11,7 @@ import {
 } from "./release-legal-documents.mjs";
 
 const root = resolve(import.meta.dirname, "..");
-const ROOT_DOCUMENTS = new Set(["LICENSE", "ATTRIBUTION.md", "THIRD_PARTY_NOTICES.md"]);
+const ROOT_DOCUMENTS = new Set(["LICENSE", "docs/ATTRIBUTION.md", "docs/THIRD_PARTY_NOTICES.md"]);
 const supplemental = RELEASE_LEGAL_DOCUMENTS.filter(({ source }) => !ROOT_DOCUMENTS.has(source));
 
 function sha256(bytes) {
@@ -41,12 +41,24 @@ describe("flat release legal documents", () => {
   });
 
   it("ships exactly the package licence and notice files the root notices cite", () => {
-    const notices = readFileSync(resolve(root, "THIRD_PARTY_NOTICES.md"), "utf8");
+    const notices = readFileSync(resolve(root, "docs/THIRD_PARTY_NOTICES.md"), "utf8");
     const cited = [...notices.matchAll(/`((?:packages|apps|notices)\/[^`\s]+)`/gu)]
       .map(([, path]) => path)
       .filter((path) => /LICENSE|NOTICE/u.test(posix.basename(path)));
     expect(new Set(cited)).toEqual(new Set(supplemental.map(({ source }) => source)));
     for (const { name } of supplemental) expect(notices).toContain(`\`${name}\``);
+  });
+
+  it("resolves notice links even when the release has no docs directory", () => {
+    for (const { source } of RELEASE_LEGAL_DOCUMENTS.filter((item) =>
+      item.source.startsWith("docs/"),
+    )) {
+      const markdown = readFileSync(resolve(root, source), "utf8");
+      for (const [, link] of markdown.matchAll(/\]\(([^\s)]+)\)/gu)) {
+        if (/^(?:https:\/\/|#)/u.test(link)) continue;
+        expect(RELEASE_LEGAL_NAMES, source).toContain(link.split("#")[0]);
+      }
+    }
   });
 
   it("copies each document byte for byte and returns its SHA256SUMS line", () => {

@@ -1,0 +1,224 @@
+{
+  "description": "Edits of the audit procedure files made after audit records pinned their SHA-256. Each change gives the exact reverse edit, so that a validator recovers the bytes an audit used from the current file. procedure_changes.py applies them.",
+  "changes": [
+    {
+      "date": "2026-10-09",
+      "file": "docs/FULL_AUDIT_GUIDE.md",
+      "reason": "Timestamps are recorded in UTC only; the line about an operator timezone was removed. No other procedure rule changed.",
+      "auditedSha256": "30fa6a1675892e2a3059bdbd6e97737f2959a74aca98a0a90e4f655ae12854a6",
+      "currentSha256": "e1b2fb641e4a25ebf292548fc1e2ef0c25dbd01faa5c2b580c6ba75df2afcab7",
+      "reverseEdit": {
+        "current": "- UTC start and completion timestamps.\n",
+        "audited": "- UTC start and completion timestamps; operator timezone separately if useful.\n"
+      }
+    },
+    {
+      "date": "2026-10-14",
+      "file": "docs/audits/AUDIT_STANDARD.md",
+      "reason": "One naming form for report files across the workspace: the sentence that fixed this repository's file name pattern was removed, and the rule that the date in a file name is the UTC completion date stays. No other procedure rule changed.",
+      "auditedSha256": "9128a5e243ec5de86b58bde7b84f7d3bf6b9174346c056a34c5425957b27dc1f",
+      "currentSha256": "7c5227ce091291d0c0a1e1c865387deee6f69600adb2ab526e19ee0a2b4a7b6b",
+      "reverseEdit": {
+        "current": "The date in a report's file name is the UTC completion date.",
+        "audited": "Filenames keep the existing convention: `audit-18-2026-09-18.md` and `audit-18-2026-09-18.json`, with at least two digits for the audit number. The date is the UTC completion date."
+      }
+    },
+    {
+      "date": "2026-10-14",
+      "file": "docs/audits/AUDIT_STANDARD.md",
+      "reason": "The report files were renamed to AUD-NNN-<date>: the sentence that said they keep their names now says that the 2026-09-18 normalization left them unchanged and when they were renamed. No procedure rule changed.",
+      "auditedSha256": "7c5227ce091291d0c0a1e1c865387deee6f69600adb2ab526e19ee0a2b4a7b6b",
+      "currentSha256": "0c80621acaf5d210f85af76de28a994e545f89f3f660a129026ac0931bb38593",
+      "reverseEdit": {
+        "current": "That migration left report filenames and dates unchanged; the files took the workspace's one name form, AUD-NNN-<date>, on 2026-10-14.",
+        "audited": "Existing report filenames and dates remain unchanged."
+      }
+    },
+    {
+      "date": "2026-10-14",
+      "commit": "e9b4e25e6b53e1bbd9b25ae6ee60f4b3bade7280",
+      "file": "docs/audit-report.schema.json",
+      "reason": "The schema took Prettier's JSON layout: arrays and objects too long for one line are spread over several lines. No schema rule changed. This entry undoes the block at line 84 of the file as committed.",
+      "auditedSha256": "2eada710cb5b79d294c043019c7aa32693bcf7d5d689801470eb20b8355c830b",
+      "currentSha256": "989bf3de974d581579c1d1c1e143d5ab9fa232dc70cc8c6f84ad00531ae698fb",
+      "reverseEdit": {
+        "current": "    \"findingId\": {\n      \"type\": \"string\",\n      \"pattern\": \"^AUD-[0-9]{3,}-(SEC|FUN|API|BLD|DOC|UI|ARC)[0-9]{3,}$\"\n    },\n    \"status\": {\n      \"enum\": [\n        \"open\",\n        \"fixed\",\n        \"verified\",\n        \"deferred\",\n        \"accepted\",\n        \"not-reproduced\",\n        \"withdrawn\",\n        \"duplicate\",\n        null\n      ]\n",
+        "audited": "    \"findingId\": { \"type\": \"string\", \"pattern\": \"^AUD-[0-9]{3,}-(SEC|FUN|API|BLD|DOC|UI|ARC)[0-9]{3,}$\" },\n    \"status\": {\n      \"enum\": [\"open\", \"fixed\", \"verified\", \"deferred\", \"accepted\", \"not-reproduced\", \"withdrawn\", \"duplicate\", null]\n"
+      }
+    },
+    {
+      "date": "2026-10-14",
+      "commit": "e9b4e25e6b53e1bbd9b25ae6ee60f4b3bade7280",
+      "file": "docs/audit-report.schema.json",
+      "reason": "The schema took Prettier's JSON layout: arrays and objects too long for one line are spread over several lines. No schema rule changed. This entry undoes the block at line 59 of the file as committed.",
+      "auditedSha256": "f17bcaa1926b93436350108fa702ded0570899caeca078960de94308e5aea167",
+      "currentSha256": "2eada710cb5b79d294c043019c7aa32693bcf7d5d689801470eb20b8355c830b",
+      "reverseEdit": {
+        "current": "      \"items\": {\n        \"allOf\": [\n          { \"$ref\": \"#/$defs/record\" },\n          { \"properties\": { \"kind\": { \"const\": \"observation\" } } }\n        ]\n      }\n",
+        "audited": "      \"items\": { \"allOf\": [{ \"$ref\": \"#/$defs/record\" }, { \"properties\": { \"kind\": { \"const\": \"observation\" } } }] }\n"
+      }
+    },
+    {
+      "date": "2026-10-14",
+      "commit": "e9b4e25e6b53e1bbd9b25ae6ee60f4b3bade7280",
+      "file": "docs/audit-report.schema.json",
+      "reason": "The schema took Prettier's JSON layout: arrays and objects too long for one line are spread over several lines. No schema rule changed. This entry undoes the block at line 50 of the file as committed.",
+      "auditedSha256": "d47df01252ad6fb11d8cad00b7d9e6dde62b3ee3331c3bfbef9a7b99adda30f7",
+      "currentSha256": "f17bcaa1926b93436350108fa702ded0570899caeca078960de94308e5aea167",
+      "reverseEdit": {
+        "current": "      \"items\": {\n        \"allOf\": [\n          { \"$ref\": \"#/$defs/record\" },\n          { \"properties\": { \"kind\": { \"const\": \"finding\" } } }\n        ]\n      }\n",
+        "audited": "      \"items\": { \"allOf\": [{ \"$ref\": \"#/$defs/record\" }, { \"properties\": { \"kind\": { \"const\": \"finding\" } } }] }\n"
+      }
+    },
+    {
+      "date": "2026-11-06",
+      "commit": "ef7fac11d1b7d3dcee05ecd0e2f496febc752219",
+      "file": "AGENTS.md",
+      "reason": "The install line names pnpm 12.15.0 and Node 26.12.1 instead of 12.8.1 and 26.10.0. No procedure rule changed.",
+      "auditedSha256": "850a795149f6e1ce47511442030a7f97e00fe790e41875ee85dabd970ab09748",
+      "currentSha256": "535cc3a4db7c7f03cbd10ec083f7653e5597898f747a453bcf7feb8bda792da3",
+      "reverseEdit": {
+        "current": "- Install: `pnpm install --frozen-lockfile` (pnpm 12.15.0 via Corepack; Node 26.12.1 from `.node-version`).\n",
+        "audited": "- Install: `pnpm install --frozen-lockfile` (pnpm 12.8.1 via Corepack; Node 26.10.0 from `.node-version`).\n"
+      }
+    },
+    {
+      "date": "2026-11-10",
+      "commit": "464c40c97a63318829f36ff405f5b61443b0f40b",
+      "file": "docs/FULL_AUDIT_GUIDE.md",
+      "reason": "`BROWSER_TOOLS`, which runs the browser cases of some tools only, joined the filters whose subsets are diagnostic evidence rather than the full matrix. No other procedure rule changed.",
+      "auditedSha256": "e1b2fb641e4a25ebf292548fc1e2ef0c25dbd01faa5c2b580c6ba75df2afcab7",
+      "currentSha256": "179fc5e27bcc9f9c0eec75b38b910f4918041e79c904840ef68efa8210d20dd2",
+      "reverseEdit": {
+        "current": "A browser subset filtered with `BROWSER_CASES`, `BROWSER_TOOLS`, `BROWSER_ENGINES`, or `BROWSER_PROFILE` is diagnostic evidence, not the full matrix.",
+        "audited": "A browser subset filtered with `BROWSER_CASES`, `BROWSER_ENGINES`, or `BROWSER_PROFILE` is diagnostic evidence, not the full matrix."
+      }
+    },
+    {
+      "date": "2026-11-10",
+      "commit": "8384411f6d353459795416651b634d396fd4dd1b",
+      "file": "AGENTS.md",
+      "reason": "The install line names pnpm 12.18.0 and Node 26.13.0 instead of 12.15.0 and 26.12.1. No procedure rule changed.",
+      "auditedSha256": "535cc3a4db7c7f03cbd10ec083f7653e5597898f747a453bcf7feb8bda792da3",
+      "currentSha256": "b2f2b0aa44d482df62bbeec2e42f55fb520bafb51e2e6af166bc865611a3894f",
+      "reverseEdit": {
+        "current": "- Install: `pnpm install --frozen-lockfile` (pnpm 12.18.0 via Corepack; Node 26.13.0 from `.node-version`).\n",
+        "audited": "- Install: `pnpm install --frozen-lockfile` (pnpm 12.15.0 via Corepack; Node 26.12.1 from `.node-version`).\n"
+      }
+    },
+    {
+      "date": "2026-11-10",
+      "commit": "154be481eca09a681562882a45905bac5d14449e",
+      "file": "AGENTS.md",
+      "reason": "The install line adds Python 3 with RIPEMD-160 in hashlib for the oracles of pnpm test:vectors and pnpm verify. No procedure rule changed.",
+      "auditedSha256": "b2f2b0aa44d482df62bbeec2e42f55fb520bafb51e2e6af166bc865611a3894f",
+      "currentSha256": "13cf414474efba5b3a1817e80b0c8de16614407c10dcd17bc804f71ebde67e78",
+      "reverseEdit": {
+        "current": "- Install: `pnpm install --frozen-lockfile` (pnpm 12.18.0 via Corepack; Node 26.13.0 from `.node-version`; Python 3 with RIPEMD-160 in `hashlib` for the oracles of `pnpm test:vectors` and `pnpm verify`).\n",
+        "audited": "- Install: `pnpm install --frozen-lockfile` (pnpm 12.18.0 via Corepack; Node 26.13.0 from `.node-version`).\n"
+      }
+    },
+    {
+      "date": "2026-11-13",
+      "commit": "cc89fa62dc6a779d930da86b370f3b2e78caeed7",
+      "file": "docs/audits/AUDIT_STANDARD.md",
+      "reason": "The `accepted` status describes the acceptance as a project decision with its evidence (a commit, an issue or a document), without naming who made it. No other procedure rule changed.",
+      "auditedSha256": "0c80621acaf5d210f85af76de28a994e545f89f3f660a129026ac0931bb38593",
+      "currentSha256": "4483291a18714964597ef655bef04bf8629f654849589c8bd1e26a4560915dfa",
+      "reverseEdit": {
+        "current": "The remaining risk was explicitly accepted as a project decision; record the decision's evidence (a commit, an issue or a document), without naming who made it.",
+        "audited": "The repository owner explicitly accepted the remaining risk; record the decision evidence."
+      }
+    },
+    {
+      "date": "2026-11-15",
+      "commit": "d757c291570047e3be9c5e7e454680ba6bc9215d",
+      "file": "docs/audits/AUDIT_STANDARD.md",
+      "reason": "The section Audit index template was added: one chronological catalogue of the reports, and a register that ties each finding's status to its fix and verification revisions and its evidence. No existing rule changed.",
+      "auditedSha256": "4483291a18714964597ef655bef04bf8629f654849589c8bd1e26a4560915dfa",
+      "currentSha256": "c43e25bbcbdd6d22d52a38f571a759f5b688af062b980c3adecd5326efc082ec",
+      "reverseEdit": {
+        "current": "## Audit index template\n\nKeep one chronological table in `docs/audits/README.md`. Add a row when a report is filed, including a follow-up on an older finding. Use the report number to order reviews completed on the same date. Each row links to the Markdown and JSON pair and names the reviewed source. Give one or two concrete results: what could go wrong, what was fixed, or what a check actually demonstrated. If every report has the same UTC date, put it above the table; otherwise include a Date (UTC) column.\n\n| Report | Source reviewed | What the review found or verified |\n| --- | --- | --- |\n| AUD-NNN · JSON | Reviewed commit, or base and working-tree state | Affected operation and consequence, or the specific fix and how it was verified. |\n\nKeep individual finding IDs, fix commits and verification evidence in the [remediation table](#remediation-status). Place it below the catalogue when short or link to a separate register when long. The report and its JSON keep their original verdicts. When later evidence changes a finding's disposition, update the register and link the subsequent report, test or native CI job. Use `✅ verified` only with evidence for the recorded revision and scope. Keep `fixed` for an implemented change awaiting verification. For an accepted limitation, link the decision and state what remains possible. If a revision was never recorded, say so. A general passing CI run does not establish a specific regression.\n\nBefore handing off an index, compare its rows with the report pairs on disk, resolve their links, and trace changed dispositions to the cited evidence. When several reports describe the same defect, retain each report in the catalogue and cross-reference the finding IDs in the register.\n\n## Finding identifiers\n",
+        "audited": "## Finding identifiers\n"
+      }
+    },
+    {
+      "date": "2026-11-25",
+      "commit": "d74e69c9763be7472723958b219efeb5b529870e",
+      "file": "AGENTS.md",
+      "reason": "A section Audits points new audits of this repository to the workspace's procedure, version 2, and keeps docs/FULL_AUDIT_GUIDE.md with the standard, template and schema in docs/ as version 1 for the reports that recorded their hashes; the list of documents no longer names docs/FULL_AUDIT_GUIDE.md.",
+      "auditedSha256": "13cf414474efba5b3a1817e80b0c8de16614407c10dcd17bc804f71ebde67e78",
+      "currentSha256": "70c74c9de2f0d65788a21f8b9429cc0435f7ac2771b9d19715debadab8159b9d",
+      "reverseEdit": {
+        "current": "`README.md`, `RELEASING.md`, `SECURITY_AUDIT.md`, `docs/VERIFICATION.md`, `docs/BROWSER_ACCEPTANCE.md`, `docs/ARCHITECTURE.md`, `docs/BUILD_MODULES.md`, `docs/audits/`. Coin and feature vocabulary: `tooling/tool-manifests.mjs`.\n\n## Audits\n\nAn audit, a review of findings or a remediation follow-up of this repository follows the workspace's audit procedure in `../.github/audits/`: `FULL_AUDIT_GUIDE_V2.md` (the checks and their order; section 17 for Rust crates, here the launcher and the WASM crates, and every target they are built for), `AUDIT_STANDARD.md`, `AUDIT_TEMPLATE.md` and `audit-report.schema.json`. Section 17 asks for `docs/audits/TARGETS.md` with the targets, their runners and the fuzzing budgets; until this repository has one, the audit derives the targets as section 17.3 says and records the missing file. This repository's `docs/FULL_AUDIT_GUIDE.md`, and the standard, template and schema in `docs/`, are version 1, kept for the reports that recorded their hashes. Reports, their JSON twins and their harnesses stay in this repository's `docs/audits/`.\n",
+        "audited": "`README.md`, `RELEASING.md`, `SECURITY_AUDIT.md`, `docs/VERIFICATION.md`, `docs/BROWSER_ACCEPTANCE.md`, `docs/ARCHITECTURE.md`, `docs/BUILD_MODULES.md`, `docs/FULL_AUDIT_GUIDE.md`, `docs/audits/`. Coin and feature vocabulary: `tooling/tool-manifests.mjs`.\n"
+      }
+    },
+    {
+      "date": "2026-12-08",
+      "file": "AGENTS.md",
+      "reason": "The install line names pnpm 12.26.0 and Node 26.14.0 instead of 12.18.0 and 26.13.0. No procedure rule changed.",
+      "auditedSha256": "70c74c9de2f0d65788a21f8b9429cc0435f7ac2771b9d19715debadab8159b9d",
+      "currentSha256": "a6918cb6ea519961c5e9681fc12d1414d95c164305cec19b80a0364291aec041",
+      "reverseEdit": {
+        "current": "- Install: `pnpm install --frozen-lockfile` (pnpm 12.26.0 via Corepack; Node 26.14.0 from `.node-version`;",
+        "audited": "- Install: `pnpm install --frozen-lockfile` (pnpm 12.18.0 via Corepack; Node 26.13.0 from `.node-version`;"
+      }
+    },
+    {
+      "date": "2026-12-28",
+      "file": "AGENTS.md",
+      "reason": "Record the earlier installation and Rust checks for Node 26.15.0 and pnpm 12.29.0.",
+      "auditedSha256": "a6918cb6ea519961c5e9681fc12d1414d95c164305cec19b80a0364291aec041",
+      "currentSha256": "295e2ad18db86d3f36fbd4e77dfaed474e0d6797e40d11e592de494a7a5b099e",
+      "reverseEdit": {
+        "current": "- Install: `pnpm install --frozen-lockfile` (pnpm 12.29.0 via Corepack; Node 26.15.0 from `.node-version`; Python 3 with RIPEMD-160 in `hashlib` for the oracles of `pnpm test:vectors` and `pnpm verify`).",
+        "audited": "- Install: `pnpm install --frozen-lockfile` (pnpm 12.26.0 via Corepack; Node 26.14.0 from `.node-version`; Python 3 with RIPEMD-160 in `hashlib` for the oracles of `pnpm test:vectors` and `pnpm verify`)."
+      }
+    },
+    {
+      "date": "2026-12-28",
+      "file": "AGENTS.md",
+      "reason": "Record Rust lint commands and the workspace audit guide reference for target inventories.",
+      "auditedSha256": "295e2ad18db86d3f36fbd4e77dfaed474e0d6797e40d11e592de494a7a5b099e",
+      "currentSha256": "aea90aa4e66c62f21e1ad6231fc75b7c1625dbc903d96c95da67641a553d5767",
+      "reverseEdit": {
+        "current": "- Targeted: `pnpm check`; `pnpm exec vitest run <file>`; `pnpm test:vectors`; `pnpm test:self-test`; after a Rust change, `pnpm check:rust` (rustfmt and Clippy with warnings refused for every crate, fuzz crates included) and `pnpm test:rust`.\n- Release-level (explicit request only): `pnpm verify` or `pnpm verify:ci`; `./tooling/build-reproducible.sh` (Docker); `pnpm test:browser:files`, `pnpm test:browser:regressions`, `pnpm test:browser:selective`; `pnpm build:matrix:plan`, `pnpm build:matrix:smoke`.\n- WASM regeneration only with `./tooling/build-reproducible.sh --wasm` and only when asked; committed generated bytes are canonical.\n- Rust: the `CARGO_HOME` and `RUSTUP_HOME` set in the environment (never the home-directory defaults) (honoured by `tooling/rust-toolchain.mjs`).\n\n## Documents\n\n`README.md`, `RELEASING.md`, `SECURITY_AUDIT.md`, `docs/VERIFICATION.md`, `docs/BROWSER_ACCEPTANCE.md`, `docs/ARCHITECTURE.md`, `docs/BUILD_MODULES.md`, `docs/audits/`. Coin and feature vocabulary: `tooling/tool-manifests.mjs`.\n\n## Audits\n\nAn audit, a review of findings or a remediation follow-up of this repository follows the workspace's audit procedure in `../.github/audits/`: `FULL_AUDIT_GUIDE_V2.md` (the checks and their order; section 17 for Rust crates, here the launcher, the WASM crates and their fuzz crates, and every target they are built for), `AUDIT_STANDARD.md`, `AUDIT_TEMPLATE.md` and `audit-report.schema.json`. Section 17 asks for `docs/audits/TARGETS.md` with the targets, their runners and the fuzzing budgets; the audit reads its matrix there. This repository's `docs/FULL_AUDIT_GUIDE.md`, and the standard, template and schema in `docs/`, are version 1, kept for the reports that recorded their hashes. Reports, their JSON twins and their harnesses stay in this repository's `docs/audits/`.",
+        "audited": "- Targeted: `pnpm check`; `pnpm exec vitest run <file>`; `pnpm test:vectors`; `pnpm test:self-test`.\n- Release-level (explicit request only): `pnpm verify` or `pnpm verify:ci`; `./tooling/build-reproducible.sh` (Docker); `pnpm test:browser:files`, `pnpm test:browser:regressions`, `pnpm test:browser:selective`; `pnpm build:matrix:plan`, `pnpm build:matrix:smoke`.\n- WASM regeneration only with `./tooling/build-reproducible.sh --wasm` and only when asked; committed generated bytes are canonical.\n- Rust: the `CARGO_HOME` and `RUSTUP_HOME` set in the environment (never the home-directory defaults) (honoured by `tooling/rust-toolchain.mjs`).\n\n## Documents\n\n`README.md`, `RELEASING.md`, `SECURITY_AUDIT.md`, `docs/VERIFICATION.md`, `docs/BROWSER_ACCEPTANCE.md`, `docs/ARCHITECTURE.md`, `docs/BUILD_MODULES.md`, `docs/audits/`. Coin and feature vocabulary: `tooling/tool-manifests.mjs`.\n\n## Audits\n\nAn audit, a review of findings or a remediation follow-up of this repository follows the workspace's audit procedure in `../.github/audits/`: `FULL_AUDIT_GUIDE_V2.md` (the checks and their order; section 17 for Rust crates, here the launcher and the WASM crates, and every target they are built for), `AUDIT_STANDARD.md`, `AUDIT_TEMPLATE.md` and `audit-report.schema.json`. Section 17 asks for `docs/audits/TARGETS.md` with the targets, their runners and the fuzzing budgets; until this repository has one, the audit derives the targets as section 17.3 says and records the missing file. This repository's `docs/FULL_AUDIT_GUIDE.md`, and the standard, template and schema in `docs/`, are version 1, kept for the reports that recorded their hashes. Reports, their JSON twins and their harnesses stay in this repository's `docs/audits/`."
+      }
+    },
+    {
+      "date": "2026-12-28",
+      "file": "AGENTS.md",
+      "reason": "Point to the relocated release procedure and security model.",
+      "auditedSha256": "aea90aa4e66c62f21e1ad6231fc75b7c1625dbc903d96c95da67641a553d5767",
+      "currentSha256": "e0ed99adcda12d97749d5b7be5a203196f43df6394d2e937b4f6c9d287d2713d",
+      "reverseEdit": {
+        "current": "`README.md`, `docs/RELEASING.md`, `docs/SECURITY_AUDIT.md`, `docs/VERIFICATION.md`, `docs/BROWSER_ACCEPTANCE.md`, `docs/ARCHITECTURE.md`, `docs/BUILD_MODULES.md`, `docs/audits/`. Coin and feature vocabulary: `tooling/tool-manifests.mjs`.",
+        "audited": "`README.md`, `RELEASING.md`, `SECURITY_AUDIT.md`, `docs/VERIFICATION.md`, `docs/BROWSER_ACCEPTANCE.md`, `docs/ARCHITECTURE.md`, `docs/BUILD_MODULES.md`, `docs/audits/`. Coin and feature vocabulary: `tooling/tool-manifests.mjs`."
+      }
+    },
+    {
+      "date": "2026-12-28",
+      "file": "docs/FULL_AUDIT_GUIDE.md",
+      "reason": "Resolve the security model link from its new directory.",
+      "auditedSha256": "179fc5e27bcc9f9c0eec75b38b910f4918041e79c904840ef68efa8210d20dd2",
+      "currentSha256": "dbc0743f09c8a1274f66927f6eaea41b7f5b09be7bf882d4c72e728d576ae5ba",
+      "reverseEdit": {
+        "current": "Use it together with [AUDIT_STANDARD.md](audits/AUDIT_STANDARD.md), [AUDIT_TEMPLATE.md](audits/AUDIT_TEMPLATE.md), [the JSON record schema](audit-report.schema.json), [the security model](SECURITY_AUDIT.md), [verification commands](VERIFICATION.md), [browser acceptance](BROWSER_ACCEPTANCE.md), [build modules](BUILD_MODULES.md), and [architecture](ARCHITECTURE.md). Actual source, manifests, lockfiles, and workflow definitions take precedence over stale documentation. Report a mismatch rather than silently assuming either side is correct.",
+        "audited": "Use it together with [AUDIT_STANDARD.md](audits/AUDIT_STANDARD.md), [AUDIT_TEMPLATE.md](audits/AUDIT_TEMPLATE.md), [the JSON record schema](audit-report.schema.json), [the security model](../SECURITY_AUDIT.md), [verification commands](VERIFICATION.md), [browser acceptance](BROWSER_ACCEPTANCE.md), [build modules](BUILD_MODULES.md), and [architecture](ARCHITECTURE.md). Actual source, manifests, lockfiles, and workflow definitions take precedence over stale documentation. Report a mismatch rather than silently assuming either side is correct."
+      }
+    },
+    {
+      "date": "2026-12-28",
+      "file": "docs/audits/AUDIT_STANDARD.md",
+      "reason": "Point to legacyId in the original version registers.",
+      "auditedSha256": "c43e25bbcbdd6d22d52a38f571a759f5b688af062b980c3adecd5326efc082ec",
+      "currentSha256": "c2682acc94bd651009b350569cdd542622112debcbcc543f17d02e7012bcda1e",
+      "reverseEdit": {
+        "current": "This standard applies to new audits and follow-up records. Reports and structured records are written in English. Historical reports were normalized in a documentation-only migration on 2026-09-18. Their canonical IDs follow this standard; the [0.1.4](json/0.1.4.json) and [0.1.5](json/0.1.5.json) records store the original identifiers in `legacyId`. That migration left report filenames and dates unchanged; the files took the workspace's one name form, AUD-NNN-<date>, on 2026-10-14. Do not infer a historical finding's severity from its former prefix.",
+        "audited": "This standard applies to new audits and follow-up records. Reports and structured records are written in English. Historical reports were normalized in a documentation-only migration on 2026-09-18. Their canonical IDs follow this standard; original aliases are retained in [LEGACY_FINDING_IDS.md](LEGACY_FINDING_IDS.md), its JSON twin, and `legacyId` metadata. That migration left report filenames and dates unchanged; the files took the workspace's one name form, AUD-NNN-<date>, on 2026-10-14. Do not infer a historical finding's severity from its former prefix."
+      }
+    }
+  ]
+}

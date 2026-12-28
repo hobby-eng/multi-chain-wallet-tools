@@ -122,9 +122,9 @@ class PrivacyDocuments:
 
     def __init__(self):
         self._root = pathlib.Path(__file__).resolve().parents[6]
-        # The reports were renamed after this harness ran (docs/audits/report-names): its retained
+        # The reports were renamed after this harness ran (test/audits): its retained
         # snapshot names them the old way, and its comparisons apply the rename's own edits first.
-        rules = self._root / "multi-chain-wallet-tools/docs/audits/report-names/report_names.py"
+        rules = self._root / "multi-chain-wallet-tools/test/audits/report_names.py"
         spec = importlib.util.spec_from_file_location("report_names", rules)
         self._names = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(self._names)

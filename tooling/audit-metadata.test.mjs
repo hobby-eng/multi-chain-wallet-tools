@@ -26,9 +26,9 @@ it("updates release metadata without rewriting audit dates, commits or evidence"
       "packages/zcash-orchard-wasm/rust/Cargo.lock",
       "apps/key-derivation/launcher/Cargo.toml",
       "apps/key-derivation/launcher/Cargo.lock",
-      "THIRD_PARTY_NOTICES.md",
-      "SECURITY_AUDIT.md",
-      "docs/reference/DASH_IMPLEMENTATION.md",
+      "docs/THIRD_PARTY_NOTICES.md",
+      "docs/SECURITY_AUDIT.md",
+      "docs/VERIFICATION.md",
       "docs/audits/json/0.1.4.json",
     ];
     for (const path of paths) {
@@ -38,6 +38,7 @@ it("updates release metadata without rewriting audit dates, commits or evidence"
     mkdirSync(resolve(root, "apps"), { recursive: true });
     const manifest = JSON.parse(readFileSync(resolve(source, "package.json"), "utf8"));
     manifest.version = "9.9.9";
+    manifest.releaseCandidate = 2;
     manifest.releaseDate = "2030-01-01";
     writeFileSync(resolve(root, "package.json"), JSON.stringify(manifest));
     mkdirSync(resolve(root, "docs/releases"), { recursive: true });
@@ -49,8 +50,8 @@ it("updates release metadata without rewriting audit dates, commits or evidence"
       /* @vite-ignore */ pathToFileURL(resolve(root, "tooling/sync-project-metadata.mjs")).href
     );
     for (const path of [
-      "SECURITY_AUDIT.md",
-      "docs/reference/DASH_IMPLEMENTATION.md",
+      "docs/SECURITY_AUDIT.md",
+      "docs/VERIFICATION.md",
       "docs/audits/json/0.1.4.json",
     ]) {
       expect(readFileSync(resolve(root, path), "utf8")).toBe(

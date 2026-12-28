@@ -54,9 +54,17 @@ describe("the selective build guide", () => {
   it.each([
     ["Key Derivation", "key-derivation"],
     ["Activity Viewer", "activity-viewer"],
-    ["Discovery Scanner", "discovery-scanner"],
   ])("lists every coin of the %s manifest", (heading, tool) => {
     expect(documentedCoins(heading)).toEqual([...TOOL_MANIFESTS[tool].coins]);
+  });
+
+  it("shares the Viewer coin list with the Scanner", () => {
+    expect(doc.split("## Discovery Scanner")[1]?.split("\n## ")[0]).toContain(
+      "](#activity-viewer)",
+    );
+    expect(documentedCoins("Activity Viewer")).toEqual([
+      ...TOOL_MANIFESTS["discovery-scanner"].coins,
+    ]);
   });
 
   it("names every coin whose messages the Inspector verifies", () => {

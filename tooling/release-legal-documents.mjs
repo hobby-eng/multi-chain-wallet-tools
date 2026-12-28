@@ -16,8 +16,8 @@ import { DASH_WASM_SDK_LICENSES } from "./dash-wasm-sdk-licenses.mjs";
 export const RELEASE_LEGAL_DOCUMENTS = Object.freeze(
   [
     { name: "LICENSE", source: "LICENSE" },
-    { name: "ATTRIBUTION.md", source: "ATTRIBUTION.md" },
-    { name: "THIRD_PARTY_NOTICES.md", source: "THIRD_PARTY_NOTICES.md" },
+    { name: "ATTRIBUTION.md", source: "docs/ATTRIBUTION.md" },
+    { name: "THIRD_PARTY_NOTICES.md", source: "docs/THIRD_PARTY_NOTICES.md" },
     {
       name: "MHFE-THIRD_PARTY_NOTICES.md",
       source: "packages/recovery-mhfe-wasm/notices/THIRD_PARTY_NOTICES.md",

@@ -91,4 +91,4 @@ Mutation evidence is a read-only Codex32 preview with `cargo +1.99.0 mutants --l
 12 candidate edits, zero compiled/applied mutants. Dirty/shared checkout conditions prohibit a
 campaign. No stash/reset/commit, weakened protection or full-cost vector replay is implied.
 
-This folder was `docs/audits/AUD-034-harnesses/` until the reports were collected by version ([report-versions](../../../report-versions/README.md)); the commands above use its new path. A script that reads the report by its former file name, `AUD-034-2026-10-15.md` or `.json`, needs that pair back in `docs/audits/`: `node docs/audits/report-versions/collect.mjs recover AUD-034 docs/audits` writes it byte for byte, with the former `AUD-034-harnesses/` folder; remove both after the run.
+[Restore the original report and scripts](../../../../../test/audits/README.md) if a check uses the former paths.

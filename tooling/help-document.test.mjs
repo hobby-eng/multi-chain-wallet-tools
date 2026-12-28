@@ -2,12 +2,10 @@
 // data-doc, a module's `@help`, each feature and coin of TOOL_MANIFESTS) has a written section,
 // every section has a tag, no section is a stub or shorter than its minimum, every link inside the
 // document leads to a heading or a section, and the curve table has a row for every coin.
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
-  HELP_DOCUMENT_PATH,
+  readHelpDocuments,
   MINIMUM_WORDS,
   helpDocumentProblems,
   helpSections,
@@ -17,7 +15,7 @@ import {
 } from "./help-document.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
-const DOCUMENT = readFileSync(resolve(ROOT, HELP_DOCUMENT_PATH), "utf8");
+const DOCUMENT = readHelpDocuments(ROOT).map(({ markdown }) => markdown);
 
 describe("docs/HELP.md", () => {
   it("has a written section for every tag in the code, and a tag for every section", () => {

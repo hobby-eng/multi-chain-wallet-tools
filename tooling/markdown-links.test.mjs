@@ -21,14 +21,14 @@ const withoutDist = (root) => (path) => {
 describe("the check of relative Markdown links", () => {
   it("resolves the section as well as the file in each guide and navigation table", () => {
     const documents = markdownFiles(repository).filter((path) =>
-      /^(?:README\.md|apps\/[^/]+\/README\.md|docs\/(?:(?:guides|reference)\/)?[^/]+\.md)$/u.test(
+      /^(?:README\.md|apps\/[^/]+\/(?:README|SECURITY|docs\/(?:GUIDE|HELP|EXPORT_SCHEMA))\.md|docs\/(?:(?:guides|reference)\/)?[^/]+\.md)$/u.test(
         relative(repository, path).replaceAll("\\", "/"),
       ),
     );
     const anchors = new Map();
     const missing = [];
     for (const path of documents) {
-      const text = readFileSync(path, "utf8");
+      const text = readFileSync(path, "utf8").replaceAll(/href="([^"]+)"/gu, "]($1)");
       for (const [, file, id] of text.matchAll(/\]\(([^)#:\s]*)#([^\s)]+)\)/gu)) {
         const target = file ? resolve(dirname(path), file) : path;
         if (!target.endsWith(".md")) continue;
