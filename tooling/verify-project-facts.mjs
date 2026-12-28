@@ -9,6 +9,7 @@ import { renderDashDistributionDocs } from "./sync-dash-distribution-docs.mjs";
 import { checkMnemoCodeWasm } from "./sync-mnemocode-wasm.mjs";
 import { UNICODE_VERSION as NFKD_UNICODE_VERSION } from "./generate-unicode-nfkd.mjs";
 import { ACCOUNT_COINS, accountProviderHost } from "./account-coins.mjs";
+import { toolDocs } from "./help-document.mjs";
 import { EVM_NETWORKS } from "./evm-networks.mjs";
 import { ACTIVITY_VIEWER_COINS } from "./profile-template.mjs";
 import { discoveryRegistrySource } from "./discovery-composition.mjs";
@@ -56,9 +57,9 @@ if (!Number.isSafeInteger(identityConcurrency))
 const rootReadme = read("README.md");
 const audit = read("docs/SECURITY_AUDIT.md");
 const architecture = read("docs/ARCHITECTURE.md");
-const scannerGuide = read("apps/discovery-scanner/docs/GUIDE.md").replaceAll(/\s+/gu, " ");
+const scannerHelp = read("docs/discovery-scanner/HELP.md").replaceAll(/\s+/gu, " ");
 const verification = read("docs/VERIFICATION.md");
-const scannerSecurity = read("apps/discovery-scanner/SECURITY.md");
+const scannerSecurity = read("docs/discovery-scanner/SECURITY.md");
 const notices = read("docs/THIRD_PARTY_NOTICES.md");
 const scannerEstimate = read("apps/discovery-scanner/src/scan-estimate.ts");
 // The Scanner's coin registry as the canonical Multi-Chain build composes it, the one it ships.
@@ -139,10 +140,18 @@ requireText(
   `only ${networkOperationCount} fixed read operations`,
   "Discovery network-operation count",
 );
-requireText(scannerGuide, `batches of ${coreBatch}`, "Dash Core batch size");
-requireText(scannerGuide, `batches of ${platformBatch}`, "Dash Platform batch size");
 requireText(
-  scannerGuide,
+  scannerHelp.split("#### Dash Core (L1)")[1]?.split("####")[0] ?? "",
+  `batches of ${coreBatch}`,
+  "Dash Core batch size",
+);
+requireText(
+  scannerHelp.split("#### Platform addresses")[1]?.split("####")[0] ?? "",
+  `batches of ${platformBatch}`,
+  "Dash Platform batch size",
+);
+requireText(
+  scannerHelp,
   `At most ${identityConcurrency} Identity proof requests`,
   "Identity concurrency",
 );
@@ -185,8 +194,8 @@ for (const [path, text] of [
   ["docs/VERIFICATION.md", verification],
   ["docs/ARCHITECTURE.md", architecture],
   ...profileToolIds(BUILD_PROFILES["multi-chain"]).flatMap((id) =>
-    ["README.md", "docs/GUIDE.md", "docs/HELP.md"].map((name) => {
-      const path = "apps/" + id + "/" + name;
+    ["README.md", "GUIDE.md", "HELP.md", "SECURITY.md"].map((name) => {
+      const path = toolDocs(id) + "/" + name;
       return [path, read(path)];
     }),
   ),

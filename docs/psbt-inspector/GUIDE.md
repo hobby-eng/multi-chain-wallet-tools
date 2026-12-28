@@ -1,6 +1,6 @@
 # PSBT & Multisig Inspector
 
-[Tool overview](../README.md) · [Documentation](../../../docs/README.md) · [Multisig reference](../../../docs/reference/MULTISIG.md) · [Field help](HELP.md#psbt--multisig-inspector)
+[PSBT Inspector README](README.md) · [Documentation](../README.md) · [Multisig reference](../reference/MULTISIG.md) · [Field help](HELP.md#psbt--multisig-inspector)
 
 The Inspector reads partially signed transactions offline. It can show what the supplied data says
 about a payment. It cannot check that an input is still unspent, sign the
@@ -49,4 +49,4 @@ may lack enough information to identify its chain.
 An address alone cannot tell you whether your signers support the policy. Test the complete signing
 and recovery procedure with a valueless wallet.
 
-[Inspector security](../SECURITY.md) · [Transaction fields](HELP.md#inspect-psbt)
+[Inspector security](SECURITY.md) · [Transaction fields](HELP.md#inspect-psbt)

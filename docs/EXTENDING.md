@@ -178,7 +178,7 @@ For a new recovery coin:
    format check instead, in the vault (as
    `apps/discovery-scanner/src/coins/dash/shielded-stream.ts` does for the Orchard page) and in the
    Network Worker's payload validators (`apps/discovery-scanner/src/network-executor.ts`);
-   `apps/discovery-scanner/SECURITY.md` names the exception. The guard is defense in depth;
+   `docs/discovery-scanner/SECURITY.md` names the exception. The guard is defense in depth;
    opaque-origin sandboxing and `connect-src 'none'` are the primary barrier.
 4. Do not impose a convenience maximum on address counts. Validate against the protocol's actual
    index space, derive in bounded batches, emit progress/findings after each batch, and check
@@ -240,10 +240,10 @@ providers and controls remain absent.
 ## Document a control
 
 Give the control a stable help tag. Write the field definition, limits and error messages once
-in the application's `docs/HELP.md`. Put shared terms and network formats in the
-[common reference](HELP.md). An anchor belongs to exactly one file. The build looks up that file
-when it adds the **More** link.
+in `docs/<tool>/HELP.md`, for example [Derivation Tool help](derivation-tool/HELP.md). Put shared terms and
+network formats in the [common reference](HELP.md). An anchor belongs to exactly one file.
+The build looks up that file when it adds the **More** link.
 
 Run `pnpm help:stubs` to find missing tags. Move any new placeholder from the common reference
-to its permanent section and replace it with the finished text. Add the task to `docs/GUIDE.md`
+to its permanent section and replace it with the finished text. Add the task to `docs/<tool>/GUIDE.md`
 only if the user needs new steps. The application README lists the capability and links to the guide.

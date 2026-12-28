@@ -11,7 +11,7 @@
   XMLHttpRequest, WebSocket, direct Blob-URL, or download code.
   The outer page starts the **Network Worker**. A message port accepts only 18 fixed read operations.
   The worker validates the coin, network, checksum, address type and batch size before calling a
-  [configured provider](../../docs/PROVIDERS.md). It receives no recovery phrase, seed, private key,
+  [configured provider](../PROVIDERS.md). It receives no recovery phrase, seed, private key,
   viewing key or derivation callback.
 
 For Cardano, the worker holds the Demeter key in a redacted `ProviderKey`. Only the two authorised
@@ -45,9 +45,6 @@ verifies that each address and unspent output belongs to the requested stake key
   Retry exhaustion is represented as a failed, non-authoritative section; it is never converted
   into a zero balance. A progress heartbeat makes a pending proof/retry distinguishable from a
   stalled UI.
-- Wallet-wide totals are supplied by the Dash adapter with explicit Duff/credit conversion. Fixed
-  mainnet/testnet DIP13 vectors pin the identity path, private key, compressed public key, and
-  HASH160; an independent `dashhd` implementation reproduces them during release verification.
 
 ## Browser and build restrictions
 
@@ -80,37 +77,23 @@ verifies that each address and unspent output belongs to the requested stake key
 
 ## Balance and history limits
 
-- Dash Core is a top-level selectable component. When selected, it scans both receive `/0` and
-  change `/1` branches. Each branch has independent discovery/gap state and extends through 20
-  addresses following its own last used address; the optional change-display setting in the offline
-  derivation application has no effect on recovery. Turning Dash Core off also hides and disables
-  all subordinate Core-family scans. Platform scans both DIP17 hardened classes 0' (receive) and 1'
-  (internal/change), with the configured minimum and a separate post-use gap for each. A public
-  class xpub cannot cross to the other hardened class. No convenience maximum is imposed; very
-  large scans can exhaust resources and reveal a distinctive query pattern.
-- Extra Dash Core-chain balance families are opt-in: legacy mobile Core, Dash Mobile CoinJoin ·
-  DIP9 external/internal, and masternode holdings. Identity funding is a separate enrichment step
-  for identities already discovered: it retrieves the reported asset-lock transaction and compares
-  its credit-key HASH160 with locally derived registration funding keys. It does not discover
-  orphaned/unconsumed asset locks or scan bound/unbound top-up, invitation, or address/shielded
-  top-up branches. Provider auth keys are excluded because they are credentials rather than balance
-  paths; contact-payment paths require additional identity/contact metadata. Unsupported paths
-  inferred from enum discriminants are not scanned.
-- Historical zero-balance Core/Platform rows and spent/outgoing Orchard activity are off by
-  default. FVK scans process spent records internally to reconstruct nullifier state and balance
-  after complete traversal. IVK-only scans cannot derive spend nullifiers or prove a spendable
-  balance; OVK-only scans cannot recover an owned balance. Enabling history can be extremely slow
-  and privacy-revealing for CoinJoin-heavy wallets.
-- Orchard lifetime figures are locally reconstructed note/output aggregates. They distinguish
-  external received, external sent and self/change values and expose proof-verified pool positions,
-  but must not be interpreted as transaction counts, transaction fees, block times or transaction
-  timestamps.
-- Platform payment-address and identity balances remain proof-verified through DAPI. Lifetime
-  totals, event counts and first/last-seen timestamps are auxiliary Platform Explorer metadata: the
-  Network Worker requires a synchronized network-matching index, validates the response shape and
-  resource identifier, and the vault rejects the metadata unless its balance exactly equals the
-  DAPI-proof-verified balance. History failure never becomes a zero balance and does not invalidate
-  an otherwise authoritative discovery result.
+A scan covers the selected paths and the responses the providers returned. Check the
+[coverage settings](HELP.md#scan-coverage) and the last completed index for each branch.
+A gap of unused addresses can stop discovery before a later account or address. A public key
+for one branch cannot establish the contents of another hardened branch.
+
+| Source of uncertainty | How it affects the result                                                                                                                                                                       |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Wallet format         | Bitcoin address families and EVM wallet paths can lead to different accounts from the same seed. Choose the wallet's original format.                                                           |
+| Current balance only  | A provider without history can miss earlier use. Hiding spent resources also hides some zero-balance results.                                                                                   |
+| Tokens                | A positive balance can identify an address with no native coins. An emptied token account can leave no evidence in a balance-only response.                                                     |
+| Multiple identifiers  | Count a Hedera account once even when several keys resolve to it.                                                                                                                               |
+| Indexed activity      | An index can lag behind the chain. A missing history response leaves activity unknown.                                                                                                          |
+| Proof of a balance    | Dash Platform state proofs cover the requested balance. Explorer totals and dates come from a separate index. The Scanner rejects history when its balance disagrees with the verified value.   |
+| Shielded activity     | A complete scan with a full viewing key can establish a spendable balance. Incoming or outgoing views alone cannot. Note counts and amounts do not establish transaction counts, fees or times. |
+
+Very large ranges increase memory use and reveal a distinctive pattern of requests to providers.
+Check the [data sources](../PROVIDERS.md) before deciding how much of a wallet to scan at once.
 
 ## Clearing and exporting results
 
@@ -144,13 +127,9 @@ a minute unless you cleared the results or began a new scan.
   misuse successive valid-looking identity hashes as a low-bandwidth covert channel; the isolation
   protects against a compromised network side, not arbitrary malicious code already executing
   inside the secret-bearing vault. Verify the artifact hash and use a clean browser/OS.
-- Core balances come only from DashScan after its synchronization check and indexed-tip query. This
-  avoids an optional provider making recovery unavailable or throttling a large scan, but DashScan
-  remains an external index rather than a consensus proof. The section always discloses its
-  single-source status, and every funded address/path must be verified with a standard Dash wallet
-  before funds are moved.
-- The application does not sign or broadcast transactions. Use a standard Dash wallet for the
-  actual recovery.
+- A synchronized index can still give incorrect data. For example, Dash Core uses DashScan as
+  its only balance source. Confirm the address, path and amount in a trusted wallet for that
+  network before acting on a result. The Scanner cannot sign or broadcast a transaction.
 
 ## Embedding the page
 
@@ -160,4 +139,4 @@ a minute unless you cleared the results or began a new scan.
   is served over HTTP, the server must add `Content-Security-Policy: frame-ancestors 'none'` (and
   preferably `X-Frame-Options: DENY`) to prevent clickjacking.
 
-See the root [security model](../../docs/SECURITY_AUDIT.md) for the complete threat model.
+See the root [security model](../SECURITY_AUDIT.md) for the complete threat model.

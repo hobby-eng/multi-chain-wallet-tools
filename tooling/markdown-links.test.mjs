@@ -21,7 +21,7 @@ const withoutDist = (root) => (path) => {
 describe("the check of relative Markdown links", () => {
   it("resolves the section as well as the file in each guide and navigation table", () => {
     const documents = markdownFiles(repository).filter((path) =>
-      /^(?:README\.md|apps\/[^/]+\/(?:README|SECURITY|docs\/(?:GUIDE|HELP|EXPORT_SCHEMA))\.md|docs\/(?:(?:guides|reference)\/)?[^/]+\.md)$/u.test(
+      /^(?:(?:README|SECURITY)\.md|docs\/(?:(?:derivation-tool|activity-viewer|discovery-scanner|psbt-inspector|reference)\/)?[^/]+\.md)$/u.test(
         relative(repository, path).replaceAll("\\", "/"),
       ),
     );

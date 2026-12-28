@@ -1,6 +1,6 @@
 # Derivation paths
 
-[Deriver guide](../apps/key-derivation/docs/GUIDE.md) · [Supported coins](../README.md#supported-coins-and-networks) · [Account descriptors](reference/ACCOUNT_DESCRIPTORS.md)
+[Derivation Tool guide](derivation-tool/GUIDE.md) · [Supported coins](../README.md#supported-coins-and-networks) · [Account descriptors](reference/ACCOUNT_DESCRIPTORS.md)
 
 These are mainnet receive paths. Select a coin name for wallet variants and address formats. Dash
 Community includes only Dash.
@@ -377,4 +377,4 @@ bytes directly in Bech32m.
 
 </details>
 
-[Child wallets](../apps/key-derivation/docs/GUIDE.md#open-a-bip85-child-wallet) · [Silent Payments](../apps/key-derivation/docs/HELP.md#silent-payments) · [Multisig](reference/MULTISIG.md)
+[Child wallets](derivation-tool/GUIDE.md#open-a-bip85-child-wallet) · [Silent Payments](derivation-tool/HELP.md#silent-payments) · [Multisig](reference/MULTISIG.md)

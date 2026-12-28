@@ -1,13 +1,13 @@
 # Signing and verifying messages
 
-[Deriver guide](../../apps/key-derivation/docs/GUIDE.md) · [Inspector guide](../../apps/psbt-inspector/docs/GUIDE.md) · [Signing controls](../../apps/key-derivation/docs/HELP.md#message-signing-and-verification)
+[Derivation Tool guide](../derivation-tool/GUIDE.md) · [Inspector guide](../psbt-inspector/GUIDE.md) · [Signing controls](../derivation-tool/HELP.md#message-signing-and-verification)
 
 ## Sign with a derived address
 
 1. Derive the address and choose the sign icon on its row.
 2. Confirm the address and format. Read the exact message, including spaces and line breaks. Sign
    only text you understand.
-3. The Deriver verifies the signature locally before showing it. Send the address, message and
+3. The Derivation Tool verifies the signature locally before showing it. Send the address, message and
    signature together with any required context, such as a domain or nonce.
 
 ## Verify a message
@@ -19,7 +19,7 @@ A valid signature shows that the message matches the signing key under the selec
 the message's purpose and date. It doesn't prove the signer's identity or
 authorise a different payment.
 
-## Formats in the Deriver
+## Formats in the Derivation Tool
 
 | Coin                                | Address types                                             | Formats                                                                                                                                         | Signature                                     |
 | ----------------------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |

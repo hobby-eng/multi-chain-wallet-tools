@@ -52,7 +52,7 @@ function resolved(args) {
 
 describe("the selective build guide", () => {
   it.each([
-    ["Key Derivation", "key-derivation"],
+    ["Derivation Tool", "key-derivation"],
     ["Activity Viewer", "activity-viewer"],
   ])("lists every coin of the %s manifest", (heading, tool) => {
     expect(documentedCoins(heading)).toEqual([...TOOL_MANIFESTS[tool].coins]);

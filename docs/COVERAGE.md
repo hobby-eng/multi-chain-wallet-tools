@@ -58,7 +58,7 @@ result was recorded.
     and `verification` stay lower.
   - **The Rust crates behind the WebAssembly modules.** `pnpm test:rust` runs them, but this tool
     measures JavaScript only, and they have not been measured yet.
-  - **The executable Deriver's Rust launcher** (`apps/key-derivation/launcher`). `pnpm test:rust`
+  - **The executable Derivation Tool's Rust launcher** (`apps/key-derivation/launcher`). `pnpm test:rust`
     runs its tests, but this tool measures JavaScript only.
   - **The build, verification and smoke scripts under `apps/*/scripts`.** The include list does not
     name them: the page builds, the self-test and artifact verifiers and the smoke scripts.

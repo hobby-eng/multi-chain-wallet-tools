@@ -1,11 +1,10 @@
 # Activity Viewer field reference
 
-[Overview](../README.md) · [User guide](GUIDE.md) · [Standards, key formats and coins](../../../docs/HELP.md)
+[Activity Viewer README](README.md) · [User guide](GUIDE.md) · [Standards, key formats and coins](../HELP.md)
 
 ## Contents
 
 - [Activity Viewer](#activity-viewer)
-  - [Dash: proof-verified Platform reads and local Orchard recovery](#dash-proof-verified-platform-reads-and-local-orchard-recovery)
   - [Lookup field](#lookup-field)
   - [Query and scan diagnostics](#query-and-scan-diagnostics)
   - [Query settings](#query-settings)
@@ -18,25 +17,12 @@
 ## Activity Viewer
 
 **Coin** determines which identifiers the lookup field accepts. In a single-network build the
-selector may be absent. Check [network support](../../../README.md#supported-coins-and-networks)
+selector may be absent. Check [network support](../../README.md#supported-coins-and-networks)
 before interpreting a missing transaction list. Some providers return balances only.
 
 **Single** checks one record. In **Batch**, each line is a separate lookup. When several record
 types share the same format, add the [record prefix](GUIDE.md#record-types-and-prefixes).
-For recovery phrases, use the [Discovery Scanner](../../discovery-scanner/docs/GUIDE.md).
-
-<a id="viewer-dash-specifics"></a>
-
-### Dash: proof-verified Platform reads and local Orchard recovery
-
-Platform balances, nonces, identities and DPNS names come from Dash Platform evonodes with GroveDB
-proofs, which the Dash Evo SDK in the page checks against the platform state before showing a
-value; the evonode list comes from `quorums.mainnet.networks.dash.org`.
-
-For Orchard notes, the Viewer fetches the whole shielded pool, 2,048 encrypted notes a page, and
-tries each note with the viewing key inside the boundary, so nobody else learns which notes
-matched. Platform and Dash Core history carry no proof: they come from the
-Platform Explorer and DashScan indexes.
+For recovery phrases, use the [Discovery Scanner](../discovery-scanner/GUIDE.md).
 
 <a id="viewer-lookup-input"></a>
 
@@ -47,9 +33,63 @@ type, and the badge beside the label shows what the value was detected as. Viewi
 batches that may hold them, show as dots until you press **Show**. The type is detected in the page
 before any request.
 
-A Dash batch may mix Dash Core and Platform addresses, transactions (`txid:`), masternodes
-(`protx:`), Identity lookups and Orchard viewing keys, and a prefix settles an ambiguous value.
-Each coin and type accepts the following.
+Select a network before pasting an address. For an ambiguous input, use the
+[record prefix](GUIDE.md#record-types-and-prefixes) or choose the type manually.
+
+<a id="viewer-input-bitcoin"></a>
+
+#### Bitcoin address (Viewer)
+
+Base58Check (`1…`, `3…`) or Bech32/Bech32m (`bc1q…`, `bc1p…`) of the chosen network, checked
+locally ([format](../HELP.md#bip173-and-bip350-bech32-and-bech32m)). The lookup loads
+the current BTC balance and the confirmed lifetime history. See
+[Bitcoin](../HELP.md#bitcoin).
+
+<a id="viewer-input-evm"></a>
+
+#### EVM address (Viewer)
+
+A `0x` address; a mixed-case one must pass its
+[EIP-55](../HELP.md#eip-55-checksummed-ethereum-addresses) checksum. After checking the
+endpoint's chain ID, the page reads the balance and nonce over JSON-RPC; only Ethereum and Ethereum
+Classic also load history, from Blockscout.
+
+Tokens are not shown here: USDT and USDC have their own Coin entries
+([stablecoin address](#stablecoin-address-viewer)). See [Ethereum](../HELP.md#ethereum).
+
+<a id="viewer-input-cardano"></a>
+
+#### Cardano address or stake address (Viewer)
+
+A mainnet base or enterprise address (`addr1…`) or stake address (`stake1…`). Testnet, Byron
+(`Ae2…`, `DdzFF…`) and pointer addresses are refused, and so is a public key,
+which names no address.
+
+The lookup needs your [Demeter API key](#demeter-api-key-viewer) and reads the balance, native
+assets, lifetime totals and the newest transactions up to the
+[history limit](#newest-history-entries-to-load).
+
+Where the provider lists another number of transactions than it counts, the newest may be missing,
+so the result keeps the totals but shows no transaction and no date, and says so. A batch counts an
+address within its stake address only when the stake address's own lookup succeeded.
+
+See [Cardano](../HELP.md#cardano).
+
+<a id="viewer-input-account-coins"></a>
+
+#### Account network address (Viewer)
+
+Litecoin, Dogecoin, Bitcoin Cash and transparent Zcash support balance and history lookups.
+Avalanche X-Chain and P-Chain return AVAX balances. Choose the correct chain for the address.
+
+Other account formats include Solana (base58), XRP (`r…`), Stellar (`G…`), Tron (`T…`), Cosmos
+(`cosmos1…`), Injective (`inj1…` or `0x…`), TON (`UQ…`, `EQ…` or `0:…`), Hedera (`0.0.N`, `0x…` or
+a DER public key), or a NEAR account public key (`ed25519:…`).
+
+These account lookups return a balance and, where available, an account sequence.
+Hedera also lists the account numbers it finds, deleted ones apart. When two lookups of a batch
+reach one Hedera account and the provider gives them different states of it, the summary shows no
+balance and names the account.
 
 <a id="viewer-input-dash-core"></a>
 
@@ -65,7 +105,7 @@ balance only when DashScan says so in its own answer (`Address not found`), and 
 only on Platform Explorer's own `not found`; any other failed answer, such as a
 proxy's page, fails the lookup.
 
-See [Dash](../../../docs/HELP.md#dash).
+See [Dash](../HELP.md#dash).
 
 <a id="viewer-input-dash-transaction"></a>
 
@@ -111,14 +151,15 @@ A registration missing from the list belongs to a masternode that was revoked, w
 spent, or that DashScan has not indexed yet. No key is needed; everything shown
 is public chain data.
 
+<a id="viewer-dash-specifics"></a>
 <a id="viewer-input-platform-address"></a>
 
 #### Dash Platform address (Viewer)
 
-`dash1k…`, or `tdash1k…` on testnet ([format](../../../docs/HELP.md#dash-platform-address)). The
-balance and outgoing nonce are read from DAPI evonodes with a
-[verified proof](#dash-proof-verified-platform-reads-and-local-orchard-recovery), totals and
-transitions from Platform Explorer; both receive the address.
+`dash1k…`, or `tdash1k…` on testnet ([format](../HELP.md#dash-platform-address)). The
+Viewer checks a GroveDB proof for the balance and outgoing nonce it reads from DAPI evonodes.
+Platform Explorer supplies totals and transitions separately. Both services receive the address.
+See [what the proof covers](EXPORT_SCHEMA.md#check-how-much-history-is-available).
 
 <a id="viewer-input-identity"></a>
 
@@ -145,69 +186,13 @@ key (IVK, 128 hex digits) shows received notes only, an outgoing key (OVK, 64 he
 
 A viewing key cannot spend, but it reveals the shielded history to whoever holds it.
 
-<a id="viewer-input-bitcoin"></a>
-
-#### Bitcoin address (Viewer)
-
-Base58Check (`1…`, `3…`) or Bech32/Bech32m (`bc1q…`, `bc1p…`) of the chosen network, checked
-locally ([format](../../../docs/HELP.md#bip173-and-bip350-bech32-and-bech32m)). The lookup loads
-the current BTC balance and the confirmed lifetime history. See
-[Bitcoin](../../../docs/HELP.md#bitcoin).
-
-<a id="viewer-input-evm"></a>
-
-#### EVM address (Viewer)
-
-A `0x` address; a mixed-case one must pass its
-[EIP-55](../../../docs/HELP.md#eip-55-checksummed-ethereum-addresses) checksum. After checking the
-endpoint's chain ID, the page reads the balance and nonce over JSON-RPC; only Ethereum and Ethereum
-Classic also load history, from Blockscout.
-
-Tokens are not shown here: USDT and USDC have their own Coin entries
-([stablecoin address](#stablecoin-address-viewer)). See [Ethereum](../../../docs/HELP.md#ethereum).
-
-<a id="viewer-input-cardano"></a>
-
-#### Cardano address or stake address (Viewer)
-
-A mainnet base or enterprise address (`addr1…`) or stake address (`stake1…`). Testnet, Byron
-(`Ae2…`, `DdzFF…`) and pointer addresses are refused, and so is a public key,
-which names no address.
-
-The lookup needs your [Demeter API key](#demeter-api-key-viewer) and reads the balance, native
-assets, lifetime totals and the newest transactions up to the
-[history limit](#newest-history-entries-to-load).
-
-Where the provider lists another number of transactions than it counts, the newest may be missing,
-so the result keeps the totals but shows no transaction and no date, and says so. A batch counts an
-address within its stake address only when the stake address's own lookup succeeded.
-
-See [Cardano](../../../docs/HELP.md#cardano).
-
-<a id="viewer-input-account-coins"></a>
-
-#### Account network address (Viewer)
-
-For Litecoin, Dogecoin, Bitcoin Cash, transparent Zcash and the Avalanche X and P chains, select
-the network that matches the address. See [providers and API versions](../../../docs/PROVIDERS.md)
-for the data available on each network.
-
-Other account formats include Solana (base58), XRP (`r…`), Stellar (`G…`), Tron (`T…`), Cosmos
-(`cosmos1…`), Injective (`inj1…` or `0x…`), TON (`UQ…`, `EQ…` or `0:…`), Hedera (`0.0.N`, `0x…` or
-a DER public key), or a NEAR account public key (`ed25519:…`).
-
-The lookup reads the balance and, where the network has one, the account sequence, but no history.
-Hedera also lists the account numbers it finds, deleted ones apart. When two lookups of a batch
-reach one Hedera account and the provider gives them different states of it, the summary shows no
-balance and names the account.
-
 <a id="viewer-input-stablecoins"></a>
 
 #### Stablecoin address (Viewer)
 
 Choose **USDT (Tether)** or **USDC** and paste one mainnet address; no API key is needed. It is
-read on each network of the token ([USDT](../../../docs/HELP.md#usdt-tether),
-[USDC](../../../docs/HELP.md#usdc)) whose coin the build includes and whose format matches, one
+read on each network of the token ([USDT](../HELP.md#usdt-tether),
+[USDC](../HELP.md#usdc)) whose coin the build includes and whose format matches, one
 result per network: `0x` on the EVM networks and, for USDC, Injective and Hedera; `T…` on Tron,
 `G…` on Stellar, `r…` on the XRP Ledger, `ed25519:…` on NEAR, and so on.
 
@@ -258,7 +243,7 @@ result and the export's note say; tokens in other token accounts are missed.
 
 Fees are paid in the network's coin (ETH, AVAX, BNB, POL, TRX, SOL and so on), which each result
 names but does not read; look the address up under that coin to check it can pay
-([tokens and coins](../../../docs/HELP.md#tokens-and-coins)).
+([tokens and coins](../HELP.md#tokens-and-coins)).
 
 <a id="viewer-show-input"></a>
 
@@ -347,7 +332,7 @@ stays the default.
 
 The coin of the lookup, Bitcoin by default (Multi-Chain Edition only), with EVM and account
 networks grouped apart. Choose it first, because the field checks the value as an address of this
-coin. See [Coins and networks](../../../docs/HELP.md#coins-and-networks).
+coin. See [Coins and networks](../HELP.md#coins-and-networks).
 
 <a id="viewer-network"></a>
 
@@ -370,7 +355,7 @@ guess which one it was given. In auto mode a 32-byte key is not taken as an outg
 
 #### Demeter API key (Viewer)
 
-For Cardano, enter your [Demeter key](../../../docs/PROVIDERS.md#cardano-access). The key belongs
+For Cardano, enter your [Demeter key](../PROVIDERS.md#cardano-access). The key belongs
 to your mainnet project. Text that reads as a phrase, seed or private key is refused before
 sending. The key goes only to `cardano-mainnet.blockfrost-m1.dmtr.host`, in the `project_id`
 header, with redirects refused; it is never saved, exported or shown, and **Clear all** or a reload
@@ -409,12 +394,12 @@ the other values' results.
 ### Release passport (Viewer)
 
 Identifies the build; the
-[Deriver's passport](../../key-derivation/docs/HELP.md#release-passport-deriver) explains its rows.
+[Derivation Tool's passport](../derivation-tool/HELP.md#release-passport-derivation-tool) explains its rows.
 The Viewer adds the runtime check of the Blob Worker and, in the Multi-Chain Edition, a second
 Self-test line for the address checks of the coins besides Dash.
 
 Queries stay disabled until the cryptographic runtime and the Blob Worker pass their known-answer
-checks; [SELF_TESTS.md](../../../docs/SELF_TESTS.md) lists the checks.
+checks; [SELF_TESTS.md](../SELF_TESTS.md) lists the checks.
 
 <a id="viewer-passport-full-self-test"></a>
 
@@ -447,18 +432,9 @@ A batch gives each value its own result and lists failed values apart.
 
 #### Export (Viewer)
 
-**CSV**, **XLSX** and **JSON** save what is loaded, built locally. For Dash they hold each lookup's
-query, proofs, balances and history, with **Summary**, **Addresses**, **Transactions**
-(transactions and masternodes, with every input and output), **Identities**, **Orchard** and
-**Errors** sheets, the last for failed batch values.
-
-For other coins they hold one row per address with balance, nonce, history totals, first and last
-seen and source, plus a **Transactions** sheet for Cardano. JSON adds the proof details. Amounts
-stay exact integers in atomic units with their decimals; no private or
-viewing-key input is included.
-
-A spreadsheet keeps only 15 significant digits of a number it reads from CSV, so open the XLSX
-file, whose amounts are text, where a larger amount must stay exact.
+Choose **CSV** for tables, **XLSX** to open large amounts as text in a spreadsheet, or
+**JSON** for nested records and exact quantities. The file contains the loaded results only.
+Viewing keys stay out of the report. See [report fields and units](EXPORT_SCHEMA.md).
 
 <a id="viewer-orchard-results"></a>
 
@@ -478,8 +454,8 @@ show as unavailable. Protocol fees are not reconstructed.
 
 In builds with Orchard, the lookup frame checks the input before releasing public values. It
 keeps viewing keys local and requests encrypted notes by position. The page can observe input
-types, counts and timing. See [viewing key isolation](../SECURITY.md#how-viewing-keys-stay-local).
+types, counts and timing. See [viewing key isolation](SECURITY.md#how-viewing-keys-stay-local).
 
-The [provider directory](../../../docs/PROVIDERS.md) lists the services for each network. A
+The [provider directory](../PROVIDERS.md) lists the services for each network. A
 [stablecoin lookup](#stablecoin-address-viewer) can contact several of them. Public reports omit
 viewing keys but can still link addresses to one person.

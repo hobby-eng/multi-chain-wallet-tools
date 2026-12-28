@@ -7,21 +7,21 @@ stay in your wallet.
 Use public test data to evaluate this review build. A failed startup self-test keeps the controls
 locked. An offline inspection cannot establish whether an input is still unspent.
 
-[Inspector guide](docs/GUIDE.md) · [Field reference](docs/HELP.md) · [Coins and formats](docs/GUIDE.md#coins-and-formats) · [How it works](#how-it-works) · [Security](SECURITY.md)
+[Inspector guide](GUIDE.md) · [Field reference](HELP.md) · [Coins and formats](GUIDE.md#coins-and-formats) · [How it works](#how-it-works) · [Security](SECURITY.md)
 
 1. **Review a PSBT.** Inspect inputs, output amounts and destination addresses. Check each
    proposed change address against your wallet. Missing input values can prevent a fee calculation.
 2. **Read a script or descriptor.** Check which keys can sign, how many signatures are needed and
    whether a time or block-height condition applies.
 3. **Reconstruct a shared wallet.** Compare the threshold, cosigner keys and their order with
-   the original [multisig policy](../../docs/reference/MULTISIG.md). Confirm a known address
+   the original [multisig policy](../reference/MULTISIG.md). Confirm a known address
    before relying on the reconstructed wallet.
 4. **Check public proofs.** Verify a supported message signature with the exact text and address.
-   [Message formats](../../docs/reference/MESSAGE_SIGNING.md) vary by network and address type.
+   [Message formats](../reference/MESSAGE_SIGNING.md) vary by network and address type.
 5. **Work with BIP38 keys.** Encrypt or decrypt supported individual private keys locally.
    Keep any plaintext keys and exported files offline.
 
-[Bitcoin Core test vectors](tests/upstream/bitcoin-core-rpc-psbt.json) · [Script and message checks](docs/GUIDE.md#check-a-policy-or-public-proof)
+[Bitcoin Core test vectors](../../apps/psbt-inspector/tests/upstream/bitcoin-core-rpc-psbt.json) · [Script and message checks](GUIDE.md#check-a-policy-or-public-proof)
 
 ## How it works
 
@@ -38,8 +38,8 @@ spending rules to reconstruct the script and its address.
 <details>
 <summary>Inspector source code</summary>
 
-The [application](src/app.ts) connects the controls to the
-[PSBT parser](src/psbt.ts) and the
-[coin-specific implementations](src/coins).
+The [application](../../apps/psbt-inspector/src/app.ts) connects the controls to the
+[PSBT parser](../../apps/psbt-inspector/src/psbt.ts) and the
+[coin-specific implementations](../../apps/psbt-inspector/src/coins).
 
 </details>

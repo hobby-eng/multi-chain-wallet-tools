@@ -24,10 +24,15 @@ import { TOOL_MANIFESTS } from "./tool-manifests.mjs";
 /** The shared reference, relative to the repository root. */
 export const HELP_DOCUMENT_PATH = "docs/HELP.md";
 
+/** The folder readers use for a tool's guides and field reference. */
+export function toolDocs(id) {
+  return "docs/" + (id === "key-derivation" ? "derivation-tool" : id);
+}
+
 /** The shared reference and the field reference of each application. */
 export const HELP_PATHS = Object.freeze([
   HELP_DOCUMENT_PATH,
-  ...Object.keys(TOOL_MANIFESTS).map((id) => "apps/" + id + "/docs/HELP.md"),
+  ...Object.keys(TOOL_MANIFESTS).map((id) => toolDocs(id) + "/HELP.md"),
 ]);
 
 /** Load each reference with its repository path for release links and validation. */

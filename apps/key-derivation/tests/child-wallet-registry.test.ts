@@ -104,15 +104,21 @@ function childWalletDashTabs(registry: EditionRegistry): string[] {
 
 /** The text of the help section that the anchor line of `anchor` opens, up to the next one. */
 function helpSection(anchor: string): string {
-  const help = readFileSync(new URL("../docs/HELP.md", import.meta.url), "utf8");
+  const help = readFileSync(
+    new URL("../../../docs/derivation-tool/HELP.md", import.meta.url),
+    "utf8",
+  );
   const start = help.indexOf(`<a id="${anchor}"></a>`);
-  if (start < 0) throw new Error(`docs/HELP.md has no section #${anchor}.`);
+  if (start < 0) throw new Error(`docs/derivation-tool/HELP.md has no section #${anchor}.`);
   return help.slice(start, help.indexOf('<a id="', start + 1)).replaceAll(/\s+/gu, " ");
 }
 
 /** The guide's paragraph on BIP85 child wallets. */
 function guideChildWallet(): string {
-  const guide = readFileSync(new URL("../docs/GUIDE.md", import.meta.url), "utf8");
+  const guide = readFileSync(
+    new URL("../../../docs/derivation-tool/GUIDE.md", import.meta.url),
+    "utf8",
+  );
   const paragraph = guide.split("\n\n").find((text) => text.startsWith("**Child wallet limits.**"));
   if (paragraph === undefined) throw new Error("The guide has no paragraph on child wallets.");
   return paragraph.replaceAll(/\s+/gu, " ");

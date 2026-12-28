@@ -52,4 +52,4 @@ labels. Inspector verification results are bound to an input revision and discar
 Clear. Descriptor expansion checks context, arity, origins and multipath bounds before constructing
 output scripts. PSBT known-field schemas, UTXO outpoint binding, nonce point shapes and partial
 scalar ranges are validated; structural decoding is not a signature check or a proof of blockchain
-inclusion. See the [Inspector guide](docs/GUIDE.md) for the checks to make before signing.
+inclusion. See the [Inspector guide](GUIDE.md) for the checks to make before signing.

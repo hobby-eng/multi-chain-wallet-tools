@@ -1,6 +1,6 @@
 # Account descriptor exports
 
-[Deriver](../../apps/key-derivation/docs/GUIDE.md) · [Scanner](../../apps/discovery-scanner/docs/GUIDE.md) · [Multisig](MULTISIG.md)
+[Derivation Tool](../derivation-tool/GUIDE.md) · [Scanner](../discovery-scanner/GUIDE.md) · [Multisig](MULTISIG.md)
 
 Open **Account export** to save the selected account and address type. The origin
 `[fingerprint/path]` records how the wallet derived the account key. Don't apply that path again to
@@ -47,7 +47,7 @@ requires support for `tr()`.
 3. Check the rescan time. The default `timestamp: 0` requests a full historical scan. A later time
    must precede the first activity you want to find. Use `"now"` only for unused outputs.
 4. Run the command in the selected wallet's Core console. Check the RPC result for both branches
-   and compare addresses with the Deriver.
+   and compare addresses with the Derivation Tool.
 
 The export omits `range` and `next_index`. Core chooses its initial keypool range. A large gap of
 unused addresses can require a larger range and another scan. Historical rescans require the
@@ -57,7 +57,7 @@ relevant blockchain data.
 
 1. In **Account export**, choose **Raw descriptors · Scanner / other wallets**, then
    **Copy public descriptors**.
-2. In the [Scanner](../../apps/discovery-scanner/docs/GUIDE.md), choose **Public keys**, select the
+2. In the [Scanner](../discovery-scanner/GUIDE.md), choose **Public keys**, select the
    coin and paste one descriptor per line. For automatic Dash detection, prefix each line with
    `dash-descriptor:`.
 3. Include both branches to check receive and change. The Scanner rejects private descriptors and

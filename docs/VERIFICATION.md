@@ -16,7 +16,7 @@ and outcome. For an audit, use the [version record and procedure](audits/README.
 | Unit tests            | `pnpm test`                                                    | Apps, packages and tooling                                                                     |
 | Public vectors        | `pnpm test:vectors`                                            | Known results and independent comparisons                                                      |
 | Dash identities       | `node tooling/verify-dip13-vectors.mjs`                        | DIP13 on mainnet and testnet                                                                   |
-| Startup tests         | `pnpm test:self-test` and `pnpm test:self-test:dash-community` | Deriver checks for each edition                                                                |
+| Startup tests         | `pnpm test:self-test` and `pnpm test:self-test:dash-community` | Derivation Tool checks for each edition                                                        |
 | Orchard               | `pnpm test:discovery:stream`                                   | Stream integration                                                                             |
 | Rust                  | `pnpm test:rust`                                               | Native tests in `verify`, omitted by `verify:ci`                                               |
 | WASM                  | `pnpm test:wasm`                                               | Generated bindings, note recovery, key disposal and vectors                                    |

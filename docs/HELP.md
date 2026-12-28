@@ -4,7 +4,7 @@
 
 Field references by tool
 
-[Deriver](../apps/key-derivation/docs/HELP.md) · [Discovery Scanner](../apps/discovery-scanner/docs/HELP.md) · [Activity Viewer](../apps/activity-viewer/docs/HELP.md) · [PSBT & Multisig Inspector](../apps/psbt-inspector/docs/HELP.md)
+[Derivation Tool](derivation-tool/HELP.md) · [Discovery Scanner](discovery-scanner/HELP.md) · [Activity Viewer](activity-viewer/HELP.md) · [PSBT & Multisig Inspector](psbt-inspector/HELP.md)
 
 ## Contents
 
@@ -183,8 +183,8 @@ still a Draft, signs a message inside a transaction-shaped document that no chai
 chain ID, account number and sequence 0, a zero fee (gas 0, no amount) and one `sign/MsgSignData`
 message with the signer's address and the data.
 
-The Deriver's
-[message signing](../apps/key-derivation/docs/HELP.md#message-signing-and-verification) matches
+The Derivation Tool's
+[message signing](derivation-tool/HELP.md#message-signing-and-verification) matches
 Keplr's `signArbitrary` byte for byte (message in Base64, JSON with sorted keys and no whitespace),
 hashes with SHA-256 for [Cosmos](#cosmos) and Keccak-256 for [Injective](#injective), and returns
 Keplr's StdSignature.
@@ -201,13 +201,13 @@ spender reveals and satisfies.
 version, 3… on Bitcoin and 7… on Dash. A redeem script holds at most 520 bytes, so a P2SH multisig
 has at most 15 compressed keys.
 
-The Deriver's
-[multisig panel](../apps/key-derivation/docs/HELP.md#multisig-wallet-from-recovery-phrases) handles
+The Derivation Tool's
+[multisig panel](derivation-tool/HELP.md#multisig-wallet-from-recovery-phrases) handles
 P2SH for Bitcoin and Dash. The Inspector's
-[script decoder](../apps/psbt-inspector/docs/HELP.md#decode-script-or-descriptor) and
-[policy builder](../apps/psbt-inspector/docs/HELP.md#build-multisig-policy) handle it for Bitcoin,
+[script decoder](psbt-inspector/HELP.md#decode-script-or-descriptor) and
+[policy builder](psbt-inspector/HELP.md#build-multisig-policy) handle it for Bitcoin,
 Bitcoin Cash, Dash, Dogecoin and Litecoin, and its
-[multisig wallet](../apps/psbt-inspector/docs/HELP.md#multisig-wallet-from-public-keys) for all of
+[multisig wallet](psbt-inspector/HELP.md#multisig-wallet-from-public-keys) for all of
 these but Dogecoin.
 
 The Dash Community Edition handles Dash only.
@@ -220,7 +220,7 @@ The Dash Community Edition handles Dash only.
 that a wallet opens from a link or QR code: the scheme, which tells the paying wallet the coin,
 then the address and optional parameters such as an amount.
 
-The payment QR codes of the Deriver's receive addresses and of the Inspector's multisig wallet hold
+The payment QR codes of the Derivation Tool's receive addresses and of the Inspector's multisig wallet hold
 `scheme:address` with no amount, using `bitcoin:`, `ethereum:` (ERC-681), `dash:`, `litecoin:`,
 `dogecoin:`, `zcash:` ([ZIP-321](https://github.com/zcash/zips/blob/main/zips/zip-0321.rst)) or
 `solana:` (Solana Pay), and the bare address for other coins.
@@ -234,8 +234,8 @@ of secp256k1 keys: HMAC-SHA512 of the seed under the key "Bitcoin seed" gives th
 chain code, and each child comes from its parent and a 32-bit index, hardened from 2^31 on
 ([extended keys](#extended-keys), [hardened derivation](#hardened-and-normal-derivation)).
 
-The Deriver derives every secp256k1 coin this way, at most 50 rows per worker call. The Scanner's
-[watch-only discovery](../apps/discovery-scanner/docs/HELP.md#public-key-search) derives from an
+The Derivation Tool derives every secp256k1 coin this way, at most 50 rows per worker call. The Scanner's
+[watch-only discovery](discovery-scanner/HELP.md#public-key-search) derives from an
 account or branch xpub, and the Inspector reads BIP32 key origins.
 
 <a id="standard-bip38"></a>
@@ -256,10 +256,10 @@ the address hash and 32 bytes of ciphertext.
 
 The EC-multiplied form (0x01 0x43) of some paper-wallet generators is refused.
 
-The Deriver's
-[BIP38 encryption](../apps/key-derivation/docs/HELP.md#bip38-encryption-of-private-keys) writes
+The Derivation Tool's
+[BIP38 encryption](derivation-tool/HELP.md#bip38-encryption-of-private-keys) writes
 compressed P2PKH keys of Bitcoin, Dash, Litecoin, Dogecoin and Bitcoin Cash, and the Inspector's
-[BIP38 keys](../apps/psbt-inspector/docs/HELP.md#bip38-keys) tab decrypts keys of either flag and
+[BIP38 keys](psbt-inspector/HELP.md#bip38-keys) tab decrypts keys of either flag and
 encrypts keys of either, in both editions, for every coin it reads, each with its own address.
 
 The address hash lets anyone who knows the address test guessed passphrases, so a weak one can be
@@ -275,8 +275,8 @@ stretches the phrase and an optional passphrase into the 64-byte seed of a
 [BIP32](#bip32-hierarchical-deterministic-wallets) tree by PBKDF2-HMAC-SHA512
 ([the recovery phrase](#the-recovery-phrase)).
 
-The Deriver's [Generate & Derive](../apps/key-derivation/docs/HELP.md#generate--derive) panel and
-the Scanner's [seed discovery](../apps/discovery-scanner/docs/HELP.md#seed-phrase-search) start
+The Derivation Tool's [Generate & Derive](derivation-tool/HELP.md#generate--derive) panel and
+the Scanner's [seed discovery](discovery-scanner/HELP.md#seed-phrase-search) start
 from this seed.
 
 Cardano's Icarus master uses the entropy instead ([CIP-3](#cip-3-cardano-wallet-key-generation)),
@@ -308,7 +308,7 @@ type from [SLIP-44](#slip-44-registered-coin-types) and `change` 0 for receive a
 ([receive and change](#receive-and-change-addresses)).
 
 Its gap limit of 20 unused addresses in a row is also the Scanner's
-([gap limit](../apps/discovery-scanner/docs/HELP.md#gap-limit-and-large-scans)). The Deriver uses
+([gap limit](discovery-scanner/HELP.md#gap-limit-and-large-scans)). The Derivation Tool uses
 it for every secp256k1 coin, for Bitcoin and Litecoin as their legacy address type.
 
 The Ed25519 coins keep its shape but harden every level
@@ -326,8 +326,8 @@ The tools follow it only as Electrum's legacy multisig does, at `m/45'/0`: the p
 cosigner level, 0 for every cosigner, so it is only partly BIP45-compatible and every cosigner
 wallet must use it.
 
-The Deriver's
-[multisig panel](../apps/key-derivation/docs/HELP.md#multisig-wallet-from-recovery-phrases) offers
+The Derivation Tool's
+[multisig panel](derivation-tool/HELP.md#multisig-wallet-from-recovery-phrases) offers
 it for Bitcoin legacy P2SH, and the Inspector notes that Dash Electrum uses it.
 
 <a id="standard-bip48"></a>
@@ -341,8 +341,8 @@ native P2WSH, the default.
 
 Wallets also use 0' for Trezor's legacy P2SH and 3' for Taproot, a proposed extension
 ([bitcoin/bips#1473](https://github.com/bitcoin/bips/pull/1473)), both outside the text; the
-Deriver's
-[multisig panel](../apps/key-derivation/docs/HELP.md#multisig-wallet-from-recovery-phrases) offers
+Derivation Tool's
+[multisig panel](derivation-tool/HELP.md#multisig-wallet-from-recovery-phrases) offers
 all four for Bitcoin.
 
 Dash, which has only P2SH, uses 0' in the "Purpose48" option, `m/48'/5'/account'/0'`, so confirm
@@ -357,7 +357,7 @@ P2SH ([BIP16](#bip16-pay-to-script-hash)) in the [BIP44](#bip44-multi-account-hi
 under purpose 49', so that wallets knowing only P2SH can pay it; the addresses begin with 3 on
 Bitcoin and M on Litecoin.
 
-The Deriver's [Nested SegWit](#bitcoin-nested-segwit-bip49) tab derives them for Bitcoin and
+The Derivation Tool's [Nested SegWit](#bitcoin-nested-segwit-bip49) tab derives them for Bitcoin and
 [Litecoin](#litecoin-nested-segwit-bip49), and the Scanner checks the Bitcoin layout and also reads
 the ypub form of [SLIP-132](#slip-132-extended-key-version-bytes).
 
@@ -375,10 +375,10 @@ switches to units of 512 seconds and bit 31 disables it.
 
 [BIP112](https://github.com/bitcoin/bips/blob/master/bip-0112.mediawiki)'s `OP_CHECKSEQUENCEVERIFY`
 enforces that delay in a script. The Inspector's
-[policy builder](../apps/psbt-inspector/docs/HELP.md#build-multisig-policy) writes them as
+[policy builder](psbt-inspector/HELP.md#build-multisig-policy) writes them as
 `after()` and `older()`, its decoders read them, and its PSBT decoder marks relative-lock
 sequences, in both editions
-([timelocks](../apps/psbt-inspector/docs/HELP.md#additional-condition-timelocks)).
+([timelocks](psbt-inspector/HELP.md#additional-condition-timelocks)).
 
 <a id="standard-bip67"></a>
 
@@ -388,10 +388,10 @@ sequences, in both editions
 keys of a multisig script by their bytes (`sortedmulti` in a descriptor), so that every cosigner
 builds the same address whatever order the keys were typed in.
 
-The Deriver's
-[multisig panel](../apps/key-derivation/docs/HELP.md#multisig-wallet-from-recovery-phrases) and the
+The Derivation Tool's
+[multisig panel](derivation-tool/HELP.md#multisig-wallet-from-recovery-phrases) and the
 Inspector sort by default and can keep the entered order instead
-([key order](../apps/psbt-inspector/docs/HELP.md#key-order-inspector)); Taproot
+([key order](psbt-inspector/HELP.md#key-order-inspector)); Taproot
 `multi_a` sorts by the x-only keys.
 
 The Inspector's self-test checks BIP67's vector for Bitcoin and Dash Core's for Dash.
@@ -405,7 +405,7 @@ P2WPKH in the [BIP44](#bip44-multi-account-hierarchy) layout under purpose 84', 
 program in Bech32 ([BIP173](#bip173-and-bip350-bech32-and-bech32m)): bc1q… on
 Bitcoin, ltc1q… on Litecoin.
 
-The Deriver's [Native SegWit](#bitcoin-native-segwit-bip84) tab derives them for Bitcoin and for
+The Derivation Tool's [Native SegWit](#bitcoin-native-segwit-bip84) tab derives them for Bitcoin and for
 [Litecoin](#litecoin-native-segwit-bip84), whose default variant it is. The Scanner checks the
 Bitcoin layout and, in watch-only mode, reads the zpub form of
 [SLIP-132](#slip-132-extended-key-version-bytes).
@@ -428,7 +428,7 @@ application's path under purpose 83696968', then HMAC-SHA512 of its private key 
 - Hex, `m/83696968'/128169'/bytes'/index'`: 16 to 64 bytes, 32 by default.
 
 The length is part of the path, so a 12-word and a 24-word child at one index are unrelated. The
-[child seeds panel](../apps/key-derivation/docs/HELP.md#bip85-child-seeds), in both editions,
+[child seeds panel](derivation-tool/HELP.md#bip85-child-seeds), in both editions,
 explains what a child does and does not back up.
 
 <a id="standard-bip86"></a>
@@ -440,7 +440,7 @@ in the [BIP44](#bip44-multi-account-hierarchy) layout under purpose 86'. The key
 empty script tree ([BIP341](#bip341-taproot)), so only the key can spend, and the address is a
 version 1 witness program in Bech32m (bc1p…).
 
-The Deriver's [Taproot](#bitcoin-taproot-bip86) tab shows the internal x-only key, the TapTweak
+The Derivation Tool's [Taproot](#bitcoin-taproot-bip86) tab shows the internal x-only key, the TapTweak
 hash, the output key and the tweaked private key of each row. The Scanner checks this layout and
 reads `tr(…)` descriptors.
 
@@ -452,8 +452,8 @@ reads `tr(…)` descriptors.
 `m/87'/coin_type'/account'` as one cosigner account for any multisig script type; the descriptor,
 not the path, names the script.
 
-As [BIP48](#bip48-multi-script-multisig-hierarchy) has no Taproot script type, the Deriver's
-[multisig panel](../apps/key-derivation/docs/HELP.md#multisig-wallet-from-recovery-phrases) offers
+As [BIP48](#bip48-multi-script-multisig-hierarchy) has no Taproot script type, the Derivation Tool's
+[multisig panel](derivation-tool/HELP.md#multisig-wallet-from-recovery-phrases) offers
 BIP87 or BIP48's proposed 3' for Bitcoin's Taproot multisig, both `tr(H, sortedmulti_a(…))` and
 MuSig2 ([BIP327](#bip327-musig2)).
 
@@ -470,12 +470,12 @@ four-character identifier, a share index, the data and a checksum of 13 characte
 
 The checksum detects any error of up to 8 characters and corrects up to 4 substituted or up to 8
 unreadable ones. Threshold 0 with index `s` is an unsplit secret. Shares come from Shamir sharing
-over GF(32) ([Shamir secret sharing](../apps/key-derivation/docs/HELP.md#shamir-secret-sharing)):
+over GF(32) ([Shamir secret sharing](derivation-tool/HELP.md#shamir-secret-sharing)):
 threshold − 1 shares are random, the others (`a`, `c`, `d` …) are interpolated, and any
 threshold-many give back `s`, by computer or by hand on paper worksheets.
 
 BIP93 takes the secret to be the BIP32 master seed itself; the
-[codex32 panel](../apps/key-derivation/docs/HELP.md#codex32-shares), in both editions, explains
+[codex32 panel](derivation-tool/HELP.md#codex32-shares), in both editions, explains
 what that means for its two contents.
 
 <a id="standard-bip137"></a>
@@ -487,10 +487,10 @@ signature of Bitcoin Core's `signmessage` over the message under "Bitcoin Signed
 a header byte that names the address type: 27–30 uncompressed, 31–34
 compressed, 35–38 P2SH-P2WPKH, 39–42 P2WPKH.
 
-The Deriver's
-[message signing](../apps/key-derivation/docs/HELP.md#message-signing-and-verification) writes it
+The Derivation Tool's
+[message signing](derivation-tool/HELP.md#message-signing-and-verification) writes it
 for Bitcoin's legacy P2PKH and, with the typed SegWit headers, for Litecoin; the Inspector's
-[message verification](../apps/psbt-inspector/docs/HELP.md#verify-message)
+[message verification](psbt-inspector/HELP.md#verify-message)
 verifies Bitcoin's P2PKH form.
 
 Dogecoin and Bitcoin Cash read headers 27–34 as their Core does, Zcash only 31–34 as Zallet does,
@@ -505,8 +505,8 @@ witness. Its version 0 outputs are P2WPKH (`0x0014` and a 20-byte key hash) and 
 the 32-byte SHA-256 of a script), signed as
 [BIP143](https://github.com/bitcoin/bips/blob/master/bip-0143.mediawiki) defines.
 
-The Deriver's
-[multisig panel](../apps/key-derivation/docs/HELP.md#multisig-wallet-from-recovery-phrases) builds
+The Derivation Tool's
+[multisig panel](derivation-tool/HELP.md#multisig-wallet-from-recovery-phrases) builds
 P2WSH and P2SH-P2WSH wallets, and the Inspector decodes witness scripts and labels version 0
 signatures "SegWit v0 / BIP143".
 
@@ -562,7 +562,7 @@ previous outputs, scripts, BIP32 key origins and partial signatures.
 global unsigned transaction: inputs and outputs carry their own fields, inputs may require lock
 times, and a flag byte says whether inputs or outputs may still be added.
 
-The Inspector's [PSBT decoder](../apps/psbt-inspector/docs/HELP.md#inspect-psbt) reads Taproot
+The Inspector's [PSBT decoder](psbt-inspector/HELP.md#inspect-psbt) reads Taproot
 key-path and script-path signatures (input types 0x13 and 0x14) and keeps fields
 it does not interpret.
 
@@ -587,11 +587,11 @@ address by proving that its script could spend a virtual transaction committing 
 scripts without a witness.
 
 A verifier answers valid, invalid or inconclusive, the last for proofs relying on rules reserved
-for future upgrades. The Deriver's
-[message signing](../apps/key-derivation/docs/HELP.md#message-signing-and-verification) uses the
+for future upgrades. The Derivation Tool's
+[message signing](derivation-tool/HELP.md#message-signing-and-verification) uses the
 full form for legacy and nested SegWit and the simple form for native SegWit and Taproot, checking
 each signature first; the Inspector's
-[message verification](../apps/psbt-inspector/docs/HELP.md#verify-message) uses
+[message verification](psbt-inspector/HELP.md#verify-message) uses
 a pinned local btcutil-js 0.5.0.
 
 <a id="standard-bip327"></a>
@@ -607,8 +607,8 @@ the aggregate with the chain code SHA256("MuSig2MuSig2MuSig2"), and
 [BIP373](https://github.com/bitcoin/bips/blob/master/bip-0373.mediawiki) adds PSBT fields for
 participants, nonces and partial signatures.
 
-The Deriver's
-[multisig panel](../apps/key-derivation/docs/HELP.md#multisig-wallet-from-recovery-phrases) derives
+The Derivation Tool's
+[multisig panel](derivation-tool/HELP.md#multisig-wallet-from-recovery-phrases) derives
 MuSig2 addresses by BIP328, and the Inspector analyses `musig()` descriptors and recognises the
 BIP373 fields (input types 0x1A, 0x1B, 0x1C; output type 0x08).
 
@@ -627,7 +627,7 @@ message and 32 bytes of auxiliary randomness, which guards against fault and sid
 and leaves the nonce safe if it fails; the Noble signer draws fresh bytes each time, so two
 signatures of one message differ and both verify.
 
-The Deriver uses BIP340 for Taproot keys and the tweak, Taproot
+The Derivation Tool uses BIP340 for Taproot keys and the tweak, Taproot
 [BIP322](#bip322-generic-signed-messages) messages, the key order of `multi_a` and the
 [Silent Payments](#bip352-silent-payments) label hash "BIP0352/Label".
 
@@ -640,7 +640,7 @@ outputs: an internal key tweaked by its TapTweak hash and, optionally, the Merkl
 tree, spent by a signature for the tweaked key (key path) or by revealing one script (script path).
 
 [BIP342](https://github.com/bitcoin/bips/blob/master/bip-0342.mediawiki) defines those scripts,
-Tapscript, with `OP_CHECKSIGADD` for multisig. The Deriver's `tr(H, sortedmulti_a(…))` multisig
+Tapscript, with `OP_CHECKSIGADD` for multisig. The Derivation Tool's `tr(H, sortedmulti_a(…))` multisig
 puts one leaf under BIP341's provably unspendable key H, so only the script can spend.
 
 The Inspector decodes Taproot descriptors and trees (at most 128 levels deep) and labels signatures
@@ -662,7 +662,7 @@ addresses; label 0 is reserved for change.
 
 The address is Bech32m with HRP sp (tsp on testnet): version 0 and the 33-byte compressed scan and
 spend keys, 116 characters beginning `sp1q` on mainnet. Wallets without BIP352 reject it. The
-Deriver's [Silent Payments tab](../apps/key-derivation/docs/HELP.md#silent-payments)
+Derivation Tool's [Silent Payments tab](derivation-tool/HELP.md#silent-payments)
 derives it for Bitcoin.
 
 <a id="standard-bip380"></a>
@@ -686,11 +686,11 @@ Its relatives define the expressions:
 [392](https://github.com/bitcoin/bips/blob/master/bip-0392.mediawiki) `sp()`, a Draft;
 [394](https://github.com/bitcoin/bips/blob/master/bip-0394.mediawiki) `rawtr()`.
 
-The Deriver exports descriptors ([account export](#output-descriptor-and-account-export)), the
+The Derivation Tool exports descriptors ([account export](#output-descriptor-and-account-export)), the
 Scanner's watch-only discovery takes one, and the Inspector's
-[descriptor decoder](../apps/psbt-inspector/docs/HELP.md#decode-script-or-descriptor),
-[multisig wallet](../apps/psbt-inspector/docs/HELP.md#multisig-wallet-from-public-keys) and
-[policy builder](../apps/psbt-inspector/docs/HELP.md#build-multisig-policy) read and write them,
+[descriptor decoder](psbt-inspector/HELP.md#decode-script-or-descriptor),
+[multisig wallet](psbt-inspector/HELP.md#multisig-wallet-from-public-keys) and
+[policy builder](psbt-inspector/HELP.md#build-multisig-policy) read and write them,
 with at most one multipath tuple per key.
 
 For Dash only the legacy expressions apply.
@@ -717,7 +717,7 @@ below 2^255 for up to 2^20 levels. Normal derivation therefore works, unlike in
 [SLIP-10](#slip-10-key-derivation-on-other-curves): an account public key (acct_xvk) derives every
 address of the account.
 
-The Deriver's [Cardano](#cardano) tabs offer the three masters but no Byron-era ones.
+The Derivation Tool's [Cardano](#cardano) tabs offer the three masters but no Byron-era ones.
 
 <a id="standard-cip5"></a>
 
@@ -728,7 +728,7 @@ The Deriver's [Cardano](#cardano) tabs offer the three masters but no Byron-era 
 addresses, and for keys prefixes such as `root_xsk`, `acct_xsk`, `acct_xvk`, `addr_xvk`, `addr_vk`
 and `stake_vk`, where `_sk` or `_xsk` marks a secret key and `_vk` or `_xvk` a public one.
 
-The Deriver shows Cardano keys under these prefixes without BIP173's length limit
+The Derivation Tool shows Cardano keys under these prefixes without BIP173's length limit
 ([Cardano addresses and keys](#cardano-addresses-and-keys)); the Activity Viewer takes only
 `addr1…` and `stake1…` texts and refuses a public key, which names no address, and the connected
 tools' public-input guard refuses any secret-key prefix.
@@ -745,8 +745,8 @@ optional "hashed" mode over the message's BLAKE2b-224.
 the dApp bridge of Eternl, Lace, Yoroi and other browser wallets, returns it with a
 COSE_Key of the signer.
 
-The Deriver's
-[message signing](../apps/key-derivation/docs/HELP.md#message-signing-and-verification) signs a
+The Derivation Tool's
+[message signing](derivation-tool/HELP.md#message-signing-and-verification) signs a
 base or enterprise address with its payment key and a reward address with its stake key, the
 message as UTF-8 text, not hashed.
 
@@ -769,7 +769,7 @@ to 5 for governance keys.
 key on role 2 with index 0 only; as the stake key is half of every base address, another index
 would give other base addresses.
 
-The Deriver derives roles 0, 1 and 2 ([roles](#cardano-roles-cip-1852)) but not 3 to 5 (CIP-105's
+The Derivation Tool derives roles 0, 1 and 2 ([roles](#cardano-roles-cip-1852)) but not 3 to 5 (CIP-105's
 DRep and committee keys), and the Scanner's seed discovery scans the same layout.
 
 <a id="standard-cip19"></a>
@@ -781,8 +781,8 @@ addresses: a header byte with the address type and the network, then 28-byte BLA
 the payment and stake keys ([Cardano addresses and keys](#cardano-addresses-and-keys)).
 
 Plain keys give types 0 (base: payment and stake), 6 (enterprise: payment only, so no staking
-rewards) and 14 (reward: stake only). The Deriver writes all three on mainnet, the
-[Wallet Matcher](../apps/key-derivation/docs/HELP.md#wallet-matcher) reads a pasted one strictly,
+rewards) and 14 (reward: stake only). The Derivation Tool writes all three on mainnet, the
+[Wallet Matcher](derivation-tool/HELP.md#wallet-matcher) reads a pasted one strictly,
 and the Scanner and the Activity Viewer look them up through their provider.
 
 <a id="standard-dip2"></a>
@@ -793,7 +793,7 @@ and the Scanner and the Activity Viewer look them up through their provider.
 3 carry a type number and an extra payload after the lock time, used by masternode registrations,
 coinbase data and other special transactions.
 
-The Inspector's [PSBT decoder](../apps/psbt-inspector/docs/HELP.md#inspect-psbt) reads the version,
+The Inspector's [PSBT decoder](psbt-inspector/HELP.md#inspect-psbt) reads the version,
 the type and the payload, as its own field, in a Dash Core PSBT's transaction and in the previous
 transactions it carries.
 
@@ -813,7 +813,7 @@ identities ([DIP13](#dip13-identities-in-hd-wallets)), 15' and 16' DashPay
 ([DIP15](#dip14-and-dip15-dashpay-and-256-bit-child-indexes)) and 17' Platform payments
 ([DIP17](#dip17-and-dip18-dash-platform-payment-keys-and-addresses)).
 
-A wallet that scans only BIP44 does not see them. The Deriver derives the
+A wallet that scans only BIP44 does not see them. The Derivation Tool derives the
 [CoinJoin](#dash-coinjoin-dip9) chains, which the Scanner also scans, and the
 [masternode](#dash-masternode-keys-dip9) keys: 1' voting, 2' owner, 3' the [BLS](#bls12-381)
 operator key and 4' the Evonode node key ([DIP28](#dip28-evolution-masternodes)).
@@ -829,7 +829,7 @@ keys under feature 5'. Authentication keys are at
 `m/9'/5'/5'/0'/key_type'/identity_index'/key_index'`, key type 0' for secp256k1.
 
 Funding keys, whose asset locks pay for an identity, are at `m/9'/5'/5'/1'/index` for registration,
-`m/9'/5'/5'/2'/…` for top-ups and `m/9'/5'/5'/3'/index'` for invitations. The Deriver's
+`m/9'/5'/5'/2'/…` for top-ups and `m/9'/5'/5'/3'/index'` for invitations. The Derivation Tool's
 [Identity](#dash-identity-dip13) and [Identity funding](#dash-identity-funding-dip13) tabs derive
 them, invitations both hardened and not, plus features 4' and 5', which the text does not list.
 
@@ -849,7 +849,7 @@ identifier can be one step of a path; an index below 2^32 is derived exactly as 
 own chain for paying you, `m/9'/5'/15'/account'/(your identity ID)/(contact's identity ID)/index`,
 so a restored wallet finds those payments only by deriving each contact's chain.
 
-The Deriver's [DashPay](#dashpay-dip15) tab implements DIP14's ordinary private step only, as
+The Derivation Tool's [DashPay](#dashpay-dip15) tab implements DIP14's ordinary private step only, as
 hardened 256-bit steps are not needed, and never repeats a refused ID in its
 message. In both editions.
 
@@ -868,7 +868,7 @@ for change-like use; Platform balances live on these keys, not on Dash Core's ad
 P2PKH (dash1k…) or P2SH (dash1s…), and a 20-byte HASH160
 ([Dash Platform address](#dash-platform-address)).
 
-The Deriver's [Platform](#dash-platform-dip17-and-dip18) tab derives both key classes, and its Dash
+The Derivation Tool's [Platform](#dash-platform-dip17-and-dip18) tab derives both key classes, and its Dash
 multisig gives the Core and the Platform P2SH address of one redeem script. The Scanner scans these
 paths through the Evo SDK and, with the Activity Viewer, reads Platform
 addresses. In both editions.
@@ -881,7 +881,7 @@ addresses. In both editions.
 that also run Dash Platform. Each registers a Platform node ID made from an Ed25519 key: the first
 20 bytes of the key's SHA-256, not its HASH160.
 
-The Deriver's [Masternode](#dash-masternode-keys-dip9) tab derives the node key by
+The Derivation Tool's [Masternode](#dash-masternode-keys-dip9) tab derives the node key by
 [SLIP-10](#slip-10-key-derivation-on-other-curves) at `m/9'/5'/3'/4'/index'`, all hardened, as
 dashj and the Platform wallet library do (DIP28 fixes no path), and shows the node
 ID. In both editions.
@@ -901,7 +901,7 @@ About 15 letters carry check bits, so a random typo passes about once in 4000. O
 address on Ethereum, Ethereum Classic and every EVM network, so funds sent on the wrong network
 still belong to it, though the wallet must add that network to see them.
 
-The Deriver writes the 0x addresses of [Ethereum](#ethereum) and the EVM networks,
+The Derivation Tool writes the 0x addresses of [Ethereum](#ethereum) and the EVM networks,
 [Ethereum Classic](#ethereum-classic), Hedera's ECDSA alias and Injective's 0x form in EIP-55 case.
 The connected tools accept a pasted address in one case without a check and refuse a mixed-case one
 whose checksum is wrong.
@@ -927,8 +927,8 @@ version byte, so that it can never be read as a transaction. Version 0x45 is `pe
 "\x19Ethereum Signed Message:\n", the message's length in bytes in decimal and the message, hashed
 with Keccak-256 and signed with a recoverable secp256k1 signature.
 
-The Deriver's
-[message signing](../apps/key-derivation/docs/HELP.md#message-signing-and-verification) writes it
+The Derivation Tool's
+[message signing](derivation-tool/HELP.md#message-signing-and-verification) writes it
 for Ethereum (valid on every EVM network), Ethereum Classic, Avalanche's C-Chain, BNB Smart Chain,
 Polygon and, as one of two formats, Injective, and verifies by recovering the signer's address.
 
@@ -945,10 +945,10 @@ defines `hedera_signMessage` for WalletConnect: the message under the prefix "\x
 Message:\n" and its length, signed as Hedera signs transactions, Ed25519 over the bytes and ECDSA
 over their Keccak-256.
 
-The Deriver's
-[message signing](../apps/key-derivation/docs/HELP.md#message-signing-and-verification) signs and
+The Derivation Tool's
+[message signing](derivation-tool/HELP.md#message-signing-and-verification) signs and
 verifies it for both kinds of [Hedera](#hedera) key. The reference implementation counts the length
-in UTF-16 units and a later proposal in UTF-8 bytes; they agree only for ASCII, so the Deriver
+in UTF-16 units and a later proposal in UTF-8 bytes; they agree only for ASCII, so the Derivation Tool
 signs ASCII text only.
 
 <a id="standard-nep413"></a>
@@ -960,7 +960,7 @@ signs ASCII text only.
 message, a 32-byte nonce, the recipient and an optional callback URL.
 
 The nonce and the recipient keep a signature for one app from being replayed to another. The
-Deriver's [message signing](../apps/key-derivation/docs/HELP.md#message-signing-and-verification)
+Derivation Tool's [message signing](derivation-tool/HELP.md#message-signing-and-verification)
 signs and verifies it for [NEAR](#near) rows, with a recipient of up to 256 characters and an
 optional callback URL of up to 2,048.
 
@@ -973,7 +973,7 @@ Stellar accounts from a BIP39 phrase with [SLIP-10](#slip-10-key-derivation-on-o
 Ed25519 at `m/44'/148'/x'`, one account per index x, so the same phrase shows the same accounts in
 every Stellar wallet that follows it.
 
-The Deriver's [Stellar](#stellar) tab derives account i with its G… account ID and S… secret seed
+The Derivation Tool's [Stellar](#stellar) tab derives account i with its G… account ID and S… secret seed
 ([SEP-23](#sep-23-stellar-strkey)), and the Scanner's seed discovery reads the same accounts.
 
 <a id="standard-sep23"></a>
@@ -988,7 +988,7 @@ and a CRC-16 (XModem) checksum, low byte first, 56 characters in all.
 
 The version byte sets the first letter: the account ID, the Ed25519 public key, starts with G
 (version 6 shifted left by 3), and the secret seed, the 32-byte Ed25519 seed, with S (version 18
-shifted left by 3). The Deriver shows both for Stellar rows; Advanced mode adds the
+shifted left by 3). The Derivation Tool shows both for Stellar rows; Advanced mode adds the
 public key in hex.
 
 A Stellar account exists only after it receives the minimum balance. The public-input guard of
@@ -1003,9 +1003,9 @@ wrong checksum. **An S… secret seed gives full control of the account.**
 message with the account's Ed25519 key over the SHA-256 of "Stellar Signed Message:\n" followed by
 the message; unlike [EIP-191](#eip-191-signed-data), it has no length field.
 
-Freighter, the Stellar SDKs and stellar-cli write this form, so a signature from the Deriver
-verifies in them, and one of theirs verifies in the Deriver. The Deriver's
-[message signing](../apps/key-derivation/docs/HELP.md#message-signing-and-verification) signs and
+Freighter, the Stellar SDKs and stellar-cli write this form, so a signature from the Derivation Tool
+verifies in them, and one of theirs verifies in the Derivation Tool. The Derivation Tool's
+[message signing](derivation-tool/HELP.md#message-signing-and-verification) signs and
 verifies it for [Stellar](#stellar) rows.
 
 <a id="standard-slip10"></a>
@@ -1024,7 +1024,7 @@ Each child seed is therefore HMAC-SHA512 of the parent seed and the index, keyed
 and no public key derives child public keys: Ed25519 coins have no xpub and
 no watch-only account key.
 
-The Deriver uses SLIP-10 for [Solana](#solana), [Stellar](#stellar), [NEAR](#near), [TON](#ton)'s
+The Derivation Tool uses SLIP-10 for [Solana](#solana), [Stellar](#stellar), [NEAR](#near), [TON](#ton)'s
 Trust Wallet and Ledger paths, [Hedera](#hedera)'s Ed25519 keys and Dash's Evonode node key
 ([DIP28](#dip28-evolution-masternodes)), the only one in the Dash Community Edition.
 
@@ -1040,7 +1040,7 @@ each closed by a three-word RS1024 checksum.
 
 Shares form up to 16 groups of up to 16 shares, with a group threshold and a threshold in each
 group; a threshold of shares rebuilds the secret by Shamir sharing over GF(256)
-([Shamir secret sharing](../apps/key-derivation/docs/HELP.md#shamir-secret-sharing)).
+([Shamir secret sharing](derivation-tool/HELP.md#shamir-secret-sharing)).
 
 Each share carries the set's random 15-bit identifier, the iteration exponent, the extendable flag,
 its index and the thresholds.
@@ -1053,7 +1053,7 @@ a different, valid-looking secret.
 With the extendable flag set, the identifier is left out of the salt, so more share sets can be
 made later for the same secret and passphrase; with it cleared, the identifier is the salt.
 
-The Deriver's [SLIP-39 panel](../apps/key-derivation/docs/HELP.md#slip-39-shares), in both
+The Derivation Tool's [SLIP-39 panel](derivation-tool/HELP.md#slip-39-shares), in both
 editions, splits BIP39 entropy into one group with exponent 1 and reads multi-group sets from other
 software. A Trezor uses the master secret directly as its seed, so it opens the same
 shares as a different wallet.
@@ -1075,7 +1075,7 @@ Injective, Avalanche's C-Chain, BNB Smart Chain and Polygon derive at Ethereum's
 wallets do; SLIP-44 also lists 9005 for the C-Chain, 9006 for BNB Smart Chain and 966 for Polygon's
 former MATIC, which these wallets do not use.
 
-The Deriver offers Bitcoin Cash at 0 as well as 145, and Ethereum Classic wallets that keep 60 show
+The Derivation Tool offers Bitcoin Cash at 0 as well as 145, and Ethereum Classic wallets that keep 60 show
 the Ethereum addresses.
 
 <a id="standard-slip132"></a>
@@ -1086,12 +1086,12 @@ the Ethereum addresses.
 whose prefix names an extended key's address type: ypub (0x049D7CB2) for nested SegWit and zpub
 (0x04B24746) for native SegWit on mainnet, upub and vpub on testnet.
 
-The Scanner's [watch-only discovery](../apps/discovery-scanner/docs/HELP.md#public-key-search)
+The Scanner's [watch-only discovery](discovery-scanner/HELP.md#public-key-search)
 accepts these Bitcoin forms, takes the address type and network from the prefix, scans on that
 network whatever the Network field says, and accepts only an account key (depth 3) or
 a branch key (depth 4).
 
-The Deriver writes the plain xpub or tpub of [BIP32](#bip32-hierarchical-deterministic-wallets) and
+The Derivation Tool writes the plain xpub or tpub of [BIP32](#bip32-hierarchical-deterministic-wallets) and
 gives the address type in a descriptor ([BIP380](#bip380-to-bip394-output-script-descriptors)).
 
 <a id="standard-tip191"></a>
@@ -1103,8 +1103,8 @@ gives the address type in a descriptor ([BIP380](#bip380-to-bip394-output-script
 Tron app, signs Keccak-256 of "\x19TRON Signed Message:\n", the message's length in
 bytes and the message.
 
-The Deriver's
-[message signing](../apps/key-derivation/docs/HELP.md#message-signing-and-verification) signs and
+The Derivation Tool's
+[message signing](derivation-tool/HELP.md#message-signing-and-verification) signs and
 verifies it for [Tron](#tron)'s T… addresses and, like TronWeb's verifier, refuses an s value in
 the upper half. TronWeb's older hex-only `signMessage` is not offered.
 
@@ -1121,9 +1121,9 @@ is valid when PBKDF2-SHA512 of the entropy with the salt "TON seed version", 390
 with a zero byte, which about one random phrase in 256 does.
 
 The Ed25519 key is the first 32 bytes of PBKDF2-SHA512 with the salt "TON default seed", 100,000
-rounds. The Telegram wallet and TON's own wallets keep this phrase. The Deriver's [TON](#ton)
+rounds. The Telegram wallet and TON's own wallets keep this phrase. The Derivation Tool's [TON](#ton)
 "Telegram wallet" tab reads it and can draw a BIP39 phrase that also passes TON's check
-([Telegram wallet phrase](../apps/key-derivation/docs/HELP.md#generate-a-phrase-the-telegram-wallet-accepts));
+([Telegram wallet phrase](derivation-tool/HELP.md#generate-a-phrase-the-telegram-wallet-accepts));
 Trust Wallet and Ledger use [SLIP-10](#slip-10-key-derivation-on-other-curves) instead.
 
 <a id="standard-zip32"></a>
@@ -1135,7 +1135,7 @@ shielded keys: a seed of 32 to 252 bytes gives a Sapling and an Orchard master k
 children give an account at `m/32'/coin_type'/account'`, and under it a diversifier index j gives
 many addresses of one key.
 
-The Deriver derives Zcash's Orchard and Sapling accounts at coin type 133
+The Derivation Tool derives Zcash's Orchard and Sapling accounts at coin type 133
 ([Zcash shielded](#zcash-shielded-orchard-and-sapling-zip-32)) and Dash's Orchard account at coin
 type 5 ([Dash shielded](#dash-shielded-orchard-zip-32)), the latter in both editions,
 but no change keys.
@@ -1151,9 +1151,9 @@ but no change keys.
 for mainnet payment addresses, and drops BIP173's 90-character limit, which the extended keys would
 exceed; a `zs1` address has 78 characters.
 
-Zcash wallets and exchanges that do not read unified addresses still accept it. The Deriver shows
+Zcash wallets and exchanges that do not read unified addresses still accept it. The Derivation Tool shows
 the zs1… address of each index with a Sapling receiver, and the
-[Wallet Matcher](../apps/key-derivation/docs/HELP.md#wallet-matcher) reads one in lower or upper
+[Wallet Matcher](derivation-tool/HELP.md#wallet-matcher) reads one in lower or upper
 case, not mixed. Mainnet only.
 
 <a id="standard-zip316"></a>
@@ -1165,9 +1165,9 @@ unified address (u1…) and viewing keys into a unified full or incoming viewing
 mixed by F4Jumble and written in Bech32m without a length limit; a reader keeps items it does not
 recognise, and the payer's wallet picks the best pool it supports.
 
-Revision 0 is Active, Revision 2 still a Draft. The Deriver shows unified addresses for Zcash rows
+Revision 0 is Active, Revision 2 still a Draft. The Derivation Tool shows unified addresses for Zcash rows
 ([Zcash forms](#zcash-address-and-key-forms)), and the
-[Wallet Matcher](../apps/key-derivation/docs/HELP.md#wallet-matcher) decodes Revision 0 and refuses
+[Wallet Matcher](derivation-tool/HELP.md#wallet-matcher) decodes Revision 0 and refuses
 Revision 2 (zu, tu, uvf, uvi) and testnet encodings.
 
 <a id="curve-overview"></a>
@@ -1198,7 +1198,7 @@ upgrade in 2017 ([Zcash protocol specification](https://zips.z.cash/protocol/pro
 and G2 (96 bytes).
 
 BLS signatures need no nonce, and signatures on one message aggregate into one. Dash uses the curve
-for masternode operator keys and quorum signatures. The Deriver derives the operator key at the
+for masternode operator keys and quorum signatures. The Derivation Tool derives the operator key at the
 [DIP9](#dip9-feature-derivation-paths) path as dashbls's "BLS HD" does, with HMAC-SHA256 keyed
 `BLS HD seed` instead of BIP32's HMAC-SHA512, and shows its
 [two public-key forms](#dash-masternode-key-forms).
@@ -1214,7 +1214,7 @@ shielded pools. Each coin's section names its [key tree and paths](#derivation-p
 OP Mainnet, Base and Gnosis are entries of their own only in the Discovery Scanner, which derives
 them at Ethereum's paths, and in the Activity Viewer.
 
-The Deriver shows their addresses under Ethereum, and names the first three as networks of USDC.
+The Derivation Tool shows their addresses under Ethereum, and names the first three as networks of USDC.
 
 | Coin or key type                      | Curve                   | Signatures                        | Address format                                                                                                                            |
 | ------------------------------------- | ----------------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1259,7 +1259,7 @@ The Deriver shows their addresses under Ethereum, and names the first three as n
 
 The Signatures column names the scheme each chain verifies. The tools sign only messages, with the
 schemes of the
-[message signing](../apps/key-derivation/docs/HELP.md#message-signing-and-verification) panel; they
+[message signing](derivation-tool/HELP.md#message-signing-and-verification) panel; they
 sign no transactions and make no RedPallas, RedJubjub or BLS signatures.
 
 <a id="curve-ed25519"></a>
@@ -1291,7 +1291,7 @@ a 252-bit prime subgroup order.
 Sapling signs with RedJubjub. An address joins an 11-byte diversifier and a 32-byte point; about
 half of the diversifiers give no point, so some Zcash rows show an Orchard receiver only.
 
-The Deriver derives Sapling keys in TypeScript on Noble's Jubjub along the Sapling tree of
+The Derivation Tool derives Sapling keys in TypeScript on Noble's Jubjub along the Sapling tree of
 [ZIP-32](#zip-32-shielded-hd-wallets), hardened only. It makes no proofs and signs nothing, and the
 BigInt scalars Noble creates cannot be wiped.
 
@@ -1409,7 +1409,7 @@ Keys carry [CIP-5](#cip-5-bech32-prefixes-for-cardano) prefixes: `addr_vk`, `add
 and `acct_xsk` for the account, `root_xsk` for the root.
 
 A vk is the 32-byte public key, an xvk adds the 32-byte chain code, an xsk is the 64-byte kL ‖ kR
-with the chain code; the Deriver also shows the 128-byte hex of cardano-cli's .skey files (kL ‖ kR
+with the chain code; the Derivation Tool also shows the 128-byte hex of cardano-cli's .skey files (kL ‖ kR
 ‖ public key ‖ chain code).
 
 An acct_xvk derives every address of the account, like an xpub, and reveals its whole history. A
@@ -1436,8 +1436,8 @@ the version byte's size bits are 3 (0x0b), and the body is 61 characters, such a
 `bitcoincash:pwnk8vx6fj3e962djysqr0n0mv8xcam2txtmj80kx84n6ckpgw4v6wzd6m5ly`; the Inspector shows it
 and reads it in `addr()`.
 
-The Deriver shows the q… form, and the
-[Wallet Matcher](../apps/key-derivation/docs/HELP.md#wallet-matcher) reads a z… address as the q…
+The Derivation Tool shows the q… form, and the
+[Wallet Matcher](derivation-tool/HELP.md#wallet-matcher) reads a z… address as the q…
 address of the same hash.
 
 Advanced mode adds the legacy Base58Check form (1…), which Bitcoin Cash wallets still accept and
@@ -1489,7 +1489,7 @@ Private keys are shown in [hex](#hex).
 
 ### Dash masternode key forms
 
-The Deriver's [masternode rows](#dash-masternode-keys-dip9) show each key in the form
+The Derivation Tool's [masternode rows](#dash-masternode-keys-dip9) show each key in the form
 `protx register` takes:
 
 - owner and voting keys: secp256k1, as a Dash P2PKH address (X…), its HASH160 key ID in hex, the
@@ -1536,7 +1536,7 @@ Each diversifier index gives a 43-byte Orchard receiver (11-byte diversifier, 32
 written as Bech32m with HRP dash or tdash over the type byte 0x10 and the receiver: 82 characters
 on mainnet, beginning `dash1z`.
 
-The Deriver also shows the full, incoming and outgoing viewing keys. A viewing key reveals the
+The Derivation Tool also shows the full, incoming and outgoing viewing keys. A viewing key reveals the
 account's shielded payments without allowing spending; the spending key allows both.
 **Treat every viewing key as private: anyone holding it sees the amounts and memos of the account's shielded transactions.**
 
@@ -1569,7 +1569,7 @@ shielded accounts have shapes of their own; the
 
 **The same phrase gives different addresses under each path, purpose, coin type or account.** A
 wallet that seems empty after a restore was often made under another path; the Scanner's
-[seed phrase search](../apps/discovery-scanner/docs/HELP.md#seed-phrase-search)
+[seed phrase search](discovery-scanner/HELP.md#seed-phrase-search)
 checks the common ones.
 
 <a id="concept-extended-keys"></a>
@@ -1590,7 +1590,7 @@ child number, so that the holder can continue derivation.
 | upub, vpub | 0x044A5262, 0x045F1CF6    | SLIP-132 testnet nested and native SegWit                                                                   |
 | dgub, dgpv | 0x02FACAFD, 0x02FAC398    | Dogecoin                                                                                                    |
 
-The Deriver writes xpub and tpub for every BIP32 coin except Dogecoin and states the script type in
+The Derivation Tool writes xpub and tpub for every BIP32 coin except Dogecoin and states the script type in
 an [output descriptor](#output-descriptor-and-account-export); the Discovery Scanner also reads
 ypub, zpub, upub and vpub.
 
@@ -1625,7 +1625,7 @@ leaked address key and the xpub from reaching other accounts or the master key
 
 [SLIP-10](#slip-10-key-derivation-on-other-curves) Ed25519 and ZIP-32 Orchard are hardened only.
 Cardano's BIP32-Ed25519 has both kinds, with the first three levels hardened. ZIP-32 Sapling also
-defines normal children, but the Deriver derives only its hardened account path, and Dash's
+defines normal children, but the Derivation Tool derives only its hardened account path, and Dash's
 masternode keys use a hardened index only for the Platform node key.
 
 <a id="format-hedera"></a>
@@ -1635,7 +1635,7 @@ masternode keys use a hardened index only for the Platform node key.
 Hedera numbers an account 0.0.N when the network creates it, optionally with a 5-letter checksum
 (HIP-15). Before that, a key is named by its alias 0.0.(DER public key)
 ([HIP-32](https://hips.hedera.com/hip/hip-32)); sending HBAR to the alias creates the account, and
-the Discovery Scanner looks up the account number of an alias. The Deriver derives two kinds of key
+the Discovery Scanner looks up the account number of an alias. The Derivation Tool derives two kinds of key
 ([Hedera](#hedera)):
 
 - Ed25519, the keys of HashPack and Hedera's SDK: the public key in DER, `302a300506032b6570032100`
@@ -1698,7 +1698,7 @@ Ed25519 seed and the public key), as the near-seed-phrase library writes them;
 Advanced mode adds the seed in hex.
 
 A named account such as name.near may hold the same key as an access key, but only the network
-knows which do, so the Deriver shows the implicit account only ([NEAR](#near)). Neither form has a
+knows which do, so the Derivation Tool shows the implicit account only ([NEAR](#near)). Neither form has a
 checksum. **The `ed25519:` secret key is the full private key.**
 
 <a id="format-descriptor"></a>
@@ -1706,7 +1706,7 @@ checksum. **The `ed25519:` secret key is the full private key.**
 ### Output descriptor and account export
 
 An output descriptor ([BIP380](#bip380-to-bip394-output-script-descriptors)) names the scripts a
-wallet watches. The Deriver's [account export](../apps/key-derivation/docs/HELP.md#account-export)
+wallet watches. The Derivation Tool's [account export](derivation-tool/HELP.md#account-export)
 gives one per branch of a Bitcoin or Dash account, such as
 `wpkh([fingerprint/84h/0h/0h]xpub…/0/*)#checksum`: the script pkh (BIP44), sh(wpkh) (BIP49), wpkh
 (BIP84) or tr (BIP86); in brackets the master [fingerprint](#key-fingerprint) and the account path,
@@ -1722,7 +1722,7 @@ labelled account xpub, such as `dash-core-xpub:xpub…`.
 The public descriptor is watch-only data that reveals every address of the account; the private
 export holds the account xprv and is marked PRIVATE in its file name.
 **A private descriptor spends the whole account.** The Inspector's
-[descriptor decoder](../apps/psbt-inspector/docs/HELP.md#decode-script-or-descriptor) reads
+[descriptor decoder](psbt-inspector/HELP.md#decode-script-or-descriptor) reads
 descriptors and checks their checksum.
 
 <a id="concept-private-key"></a>
@@ -1735,12 +1735,12 @@ so holding the key means holding the funds. Its form depends on the [curve](#ell
 also write as 64 bytes with the public key appended; a 64-byte kL ‖ kR and a chain code in
 Cardano's xsk forms.
 
-Of Zcash's shielded spending keys the Deriver shows Sapling's extended spending key and keeps
+Of Zcash's shielded spending keys the Derivation Tool shows Sapling's extended spending key and keeps
 Orchard's inside its WebAssembly module. One key can be written as [hex](#hex),
 [WIF](#wif-wallet-import-format), a Stellar secret seed or other forms and stays the same key.
 
 **A private key that leaves the device it was derived on can be copied without a trace. Anyone holding a copy can move the funds at any time, and nothing can reverse that.**
-The Deriver computes keys locally and marks every private field as secret.
+The Derivation Tool computes keys locally and marks every private field as secret.
 
 A copy in the clipboard, a screenshot, a cloud note or a chat is exposed to whatever reads those
 places, and the browser cannot guarantee that its memory is erased after use. Derive private keys
@@ -1760,7 +1760,7 @@ address, and TON and Cardano hash it.
 
 A [secp256k1](#secp256k1) public key has three encodings: compressed (33 bytes), which Bitcoin,
 Dash and the other UTXO coins hash; uncompressed (65 bytes), whose coordinates Ethereum hashes with
-Keccak-256, so the Deriver shows it for Ethereum, Ethereum Classic, Avalanche's C-Chain, BNB Smart
+Keccak-256, so the Derivation Tool shows it for Ethereum, Ethereum Classic, Avalanche's C-Chain, BNB Smart
 Chain and Polygon; and x-only (32 bytes, [BIP340](#bip340-schnorr-signatures)), which Taproot uses
 for the internal and output keys.
 
@@ -1787,28 +1787,28 @@ make links harder to draw but do not prevent them: spending several of your
 outputs together still links them.
 
 A restored wallet stops looking after the
-[gap limit](../apps/discovery-scanner/docs/HELP.md#gap-limit-and-large-scans) of unused addresses,
+[gap limit](discovery-scanner/HELP.md#gap-limit-and-large-scans) of unused addresses,
 20 in BIP44. It can therefore miss funds paid more than 20 places past the last used address, funds
 on the change chain if it checks only receive addresses, funds in a later account (BIP44 discovery
 stops at the first account with no transactions), and funds under another
 derivation type or passphrase.
 
-In the Deriver, raise
-[Number of results](../apps/key-derivation/docs/HELP.md#start-index-and-number-of-results) or the
-[Start index](../apps/key-derivation/docs/HELP.md#start-index-and-number-of-results), tick
-[Also generate change addresses](../apps/key-derivation/docs/HELP.md#also-generate-change-addresses),
+In the Derivation Tool, raise
+[Number of results](derivation-tool/HELP.md#start-index-and-number-of-results) or the
+[Start index](derivation-tool/HELP.md#start-index-and-number-of-results), tick
+[Also generate change addresses](derivation-tool/HELP.md#also-generate-change-addresses),
 and try other accounts and tabs; the Discovery Scanner runs this search
 against public blockchain data.
 
 The change option belongs to the UTXO coins and adds a
-[Change addresses tab](../apps/key-derivation/docs/HELP.md#receive-change-and-coinjoin-result-tabs);
+[Change addresses tab](derivation-tool/HELP.md#receive-change-and-coinjoin-result-tabs);
 on the Dash multisig cosigner tabs its rows are cosigner keys for shared change scripts, and
 Bitcoin's account export always includes both branches.
 
 Account-based coins such as Ethereum, Tron, XRP, Cosmos, Solana, Stellar, NEAR, Hedera and TON have
 no change: a payment lowers the balance and nothing comes back, so an account usually keeps one
 address, and their
-[Address branch](../apps/key-derivation/docs/HELP.md#branch-address-branch-and-role)
+[Address branch](derivation-tool/HELP.md#branch-address-branch-and-role)
 is not a change chain.
 
 Cardano's [role](#cardano-roles-cip-1852) takes the place of the branch, and Zcash's shielded tab
@@ -1839,8 +1839,8 @@ Telegram wallet hashes the words itself ([TON phrase](#ton-phrase-ton-crypto)).
 The chain code is 32 bytes of extra secret entropy that each derivation step carries along; without
 it no child can be computed.
 
-For BIP32 trees the Deriver's
-[account and root details](../apps/key-derivation/docs/HELP.md#account-and-root-details) show the
+For BIP32 trees the Derivation Tool's
+[account and root details](derivation-tool/HELP.md#account-and-root-details) show the
 master key (m) and the account key (such as m/84'/0'/0') as [extended keys](#extended-keys).
 
 The master xprv is equivalent to the seed for every BIP32 coin, purpose and coin type, though not
@@ -1849,7 +1849,7 @@ address of a BIP44, BIP49, BIP84 or BIP86 account, whose first three levels are 
 
 The account xprv controls every address of one account and nothing else. The account xpub derives
 those addresses without a private key, for watch-only wallets, the Scanner's
-[public key search](../apps/discovery-scanner/docs/HELP.md#public-key-search) and accounting
+[public key search](discovery-scanner/HELP.md#public-key-search) and accounting
 software; it cannot spend, but it reveals the account's whole history, and any service given it can
 link the addresses together.
 
@@ -1884,21 +1884,21 @@ Tron, an SPL mint on Solana, a jetton master on TON, a NEP-141 contract on NEAR,
 Service token, or an asset that an issuer account issues on Stellar and the XRP Ledger.
 
 A token has no keys or addresses of its own: the holder's address holds it, and the keys of the
-network's coin move it. That is why the Deriver's [USDT](#usdt-tether) and [USDC](#usdc) entries
+network's coin move it. That is why the Derivation Tool's [USDT](#usdt-tether) and [USDC](#usdc) entries
 show the addresses of each network's coin, and why one phrase holds USDT on Tron and on Ethereum at
 two different addresses.
 
 A token transfer is a transaction of its network, so its fee is paid in the network's coin, never
 in the token, and an address that holds only tokens cannot send them until it also holds a little
 of that coin
-([fees of a token transfer](../apps/key-derivation/docs/HELP.md#fees-of-a-token-transfer)).
+([fees of a token transfer](derivation-tool/HELP.md#fees-of-a-token-transfer)).
 
 The same token on two networks is two separate assets: a transfer never crosses to another network,
 even where the address is the same, as on the EVM networks. Bridged copies such as USDT0 or
 Binance-Peg USDT are further tokens backed by originals locked elsewhere, and
 only their bridge redeems them.
 
-The Deriver offers the networks where the issuer mints the token itself, and one copy, Binance-Peg
+The Derivation Tool offers the networks where the issuer mints the token itself, and one copy, Binance-Peg
 USDT and USDC on BNB Smart Chain, labelled as Binance's in the picker, the results and the
 connected tools. Recognise a token by its contract, mint, token ID or issuer, never by its symbol,
 which anyone can copy.
@@ -1908,7 +1908,7 @@ which anyone can copy.
 ### TON address
 
 A TON wallet address is the hash of the wallet contract's initial state, so one key has a different
-address for each contract version; the Deriver computes the W5, v4R2 and v3R2 addresses on the
+address for each contract version; the Derivation Tool computes the W5, v4R2 and v3R2 addresses on the
 basechain ([wallet contracts](#ton-wallet-contracts-w5-v4r2-v3r2)).
 
 The user-friendly form ([TON documentation](https://docs.ton.org/foundations/addresses/formats)) is
@@ -1931,7 +1931,7 @@ Ethereum address uses: 34 characters starting with T. Advanced mode shows the 21
 starting 41, which Tron's APIs also accept but which has no checksum.
 
 One secp256k1 key thus controls a Tron address and an Ethereum address with the same 20 bytes, but
-only at the path used: the Deriver uses Tron's coin type 195 ([Tron](#tron)), so its keys differ
+only at the path used: the Derivation Tool uses Tron's coin type 195 ([Tron](#tron)), so its keys differ
 from the Ethereum rows of the same phrase. The private key is shown in [hex](#hex).
 
 Tron message signatures are recoverable secp256k1 signatures with low S.
@@ -1941,9 +1941,9 @@ Tron message signatures are recoverable secp256k1 signatures with low S.
 ### WIF (Wallet Import Format)
 
 WIF writes a secp256k1 private key for the UTXO coins: a version byte, the 32-byte key and a 0x01
-byte if the wallet uses the compressed public key, in [Base58Check](#base58check). The Deriver
+byte if the wallet uses the compressed public key, in [Base58Check](#base58check). The Derivation Tool
 always writes the compressed form (52 characters); the Inspector's
-[BIP38 decryption](../apps/psbt-inspector/docs/HELP.md#bip38-keys) also writes the uncompressed
+[BIP38 decryption](psbt-inspector/HELP.md#bip38-keys) also writes the uncompressed
 form (51 characters) when the encrypted key says so.
 
 | Coin and network                     | Version byte | Compressed WIF starts with | Uncompressed starts with |
@@ -1973,15 +1973,15 @@ An XRP Ledger classic address is Base58Check in the XRP Ledger's own alphabet
 Bitcoin's 4-byte double SHA-256 checksum.
 
 Every address starts with r and has 25 to 35 characters
-([XRPL documentation](https://xrpl.org/docs/concepts/accounts/addresses)). The Deriver shows the
+([XRPL documentation](https://xrpl.org/docs/concepts/accounts/addresses)). The Derivation Tool shows the
 private key in [hex](#hex) ([XRP](#xrp)).
 
-An XRP family seed (s…) is a different secret, derived another way: the Deriver does not produce
+An XRP family seed (s…) is a different secret, derived another way: the Derivation Tool does not produce
 one, and the public inputs refuse a pasted family seed. An account exists on the ledger only after
 it has received the base reserve.
 
 Exchanges often add a destination tag to one shared address; a personal address
-from the Deriver needs none.
+from the Derivation Tool needs none.
 
 <a id="format-zcash"></a>
 
@@ -2011,13 +2011,13 @@ cannot pay an Orchard-only u1 address.
 
 ## The recovery phrase
 
-Every key the Deriver shows, and every address the Scanner's seed phrase search checks, comes from
+Every key the Derivation Tool shows, and every address the Scanner's seed phrase search checks, comes from
 a BIP39 recovery phrase. BIP39 turns random bits into words with a checksum, then the words into
 the 64-byte seed that [Seed, master key and account keys](#seed-master-key-and-account-keys) starts
 from.
 
-[Generate & Derive](../apps/key-derivation/docs/HELP.md#generate--derive) reads and generates
-phrases, and its [Seed Diagnostic](../apps/key-derivation/docs/HELP.md#seed-diagnostic) shows most
+[Generate & Derive](derivation-tool/HELP.md#generate--derive) reads and generates
+phrases, and its [Seed Diagnostic](derivation-tool/HELP.md#seed-diagnostic) shows most
 of the values below for a phrase you type.
 
 The rules are those of [BIP39](https://github.com/bitcoin/bips/blob/master/bip-0039.mediawiki); the
@@ -2036,12 +2036,12 @@ It is not a password to a wallet stored elsewhere: no server keeps a copy and no
 replace it, so a lost phrase stays lost and a copied phrase gives the copier your wallet.
 
 A PIN or app password protects one device only, and an optional
-[BIP39 passphrase](../apps/key-derivation/docs/HELP.md#bip39-passphrase) is a second secret that
+[BIP39 passphrase](derivation-tool/HELP.md#bip39-passphrase) is a second secret that
 selects another wallet from the same words.
 
 Phrases generated for the
-[Telegram wallet](../apps/key-derivation/docs/HELP.md#generate-a-phrase-the-telegram-wallet-accepts)
-or with a [chosen word](../apps/key-derivation/docs/HELP.md#generate-with-a-chosen-word) are still
+[Telegram wallet](derivation-tool/HELP.md#generate-a-phrase-the-telegram-wallet-accepts)
+or with a [chosen word](derivation-tool/HELP.md#generate-with-a-chosen-word) are still
 ordinary BIP39 phrases; the Dash Community Edition has no Telegram option.
 
 **Anyone who has the phrase controls the wallet. Never send it to anyone, and never enter it in an online form or chat that asks for it.**
@@ -2050,7 +2050,7 @@ ordinary BIP39 phrases; the Dash Community Edition has no Telegram option.
 
 ### From random bits to words
 
-A phrase starts as ENT bits of entropy, which the Deriver draws with the browser's
+A phrase starts as ENT bits of entropy, which the Derivation Tool draws with the browser's
 `crypto.getRandomValues()`. BIP39 adds a checksum of CS = ENT / 32 bits, the first CS bits of
 SHA-256 of the entropy.
 
@@ -2071,7 +2071,7 @@ eleven groups of zeros give `abandon`, and the last group, seven zeros and the c
 (SHA-256 begins `0x37`), gives index 3, `about`.
 
 The 24-word vector of 32 zero bytes ends in index 102, `art` (checksum byte `0x66`). The Seed
-Diagnostic's [Mnemonic construction details](../apps/key-derivation/docs/HELP.md#seed-diagnostic)
+Diagnostic's [Mnemonic construction details](derivation-tool/HELP.md#seed-diagnostic)
 show these steps for your own phrase.
 
 <a id="concept-last-word"></a>
@@ -2087,12 +2087,12 @@ A phrase made by picking every word yourself is therefore usually refused: the l
 checksum only about once in 16 tries for 12 words and once in 256 for 24. Hand-picked words also
 lack the randomness the phrase depends on.
 
-The Deriver's [chosen word](../apps/key-derivation/docs/HELP.md#generate-with-a-chosen-word) option
+The Derivation Tool's [chosen word](derivation-tool/HELP.md#generate-with-a-chosen-word) option
 fixes one word you want, draws the rest at random and computes the checksum; its costs
 are set out there.
 
 The same arithmetic tells how many phrases remain when a word is lost, which MnemoCode's
-[Forgotten words](../apps/key-derivation/docs/HELP.md#forgotten-words) search uses.
+[Forgotten words](derivation-tool/HELP.md#forgotten-words) search uses.
 
 <a id="concept-wordlist"></a>
 
@@ -2103,9 +2103,9 @@ BIP39's English list has 2,048 words of 3 to 8 letters, sorted from `abandon` (i
 easily confused pairs such as `build` and `built` or `woman` and `women` only one is on the list. A
 short word can begin a longer one (`act` and `action`), so `act` is typed in full.
 
-The Deriver's phrase field needs whole words: it ignores letter case, extra spaces and full-width
+The Derivation Tool's phrase field needs whole words: it ignores letter case, extra spaces and full-width
 letters but does not complete `aban`. The
-[MHFE](../apps/key-derivation/docs/HELP.md#mhfe-encrypted-backup) panel accepts the unique
+[MHFE](derivation-tool/HELP.md#mhfe-encrypted-backup) panel accepts the unique
 four-letter beginnings, as MHFE's own tool does, and shows the full words it read so you can check
 them against your backup.
 
@@ -2133,7 +2133,7 @@ Both are normalised to Unicode NFKD
 ([Unicode Standard Annex #15](https://www.unicode.org/reports/tr15/)) and encoded as UTF-8; the
 tools use their own NFKD tables from Unicode 18.0.0 rather than the browser's `normalize()`, so the
 seed does not depend on the browser, and the
-[BIP39 passphrase](../apps/key-derivation/docs/HELP.md#bip39-passphrase) field explains which
+[BIP39 passphrase](derivation-tool/HELP.md#bip39-passphrase) field explains which
 characters this affects.
 
 With the public phrase above and the passphrase `TREZOR`, BIP39's test vector gives a seed
@@ -2163,7 +2163,7 @@ produce and are enough today.
 
 A 24-word phrase adds margin against an attack on the phrase itself, such as far more computing
 power than exists now, but cannot make the keys stronger than the curve. The
-[MHFE wallet check](../apps/key-derivation/docs/HELP.md#generate-with-the-mhfe-wallet-check) and
+[MHFE wallet check](derivation-tool/HELP.md#generate-with-the-mhfe-wallet-check) and
 the Telegram phrase need 24 words.
 
 <a id="concept-phrase-mistakes"></a>
@@ -2175,12 +2175,12 @@ nothing. Three mistakes matter: a misspelled word that is not on the list, a wor
 another list word (`build` misread for `bulk`, or one word copied twice and another left out), and
 two words swapped.
 
-For a misspelled word the Deriver names its position and, while the phrase is shown, suggests up to
+For a misspelled word the Derivation Tool names its position and, while the phrase is shown, suggests up to
 five list words within two added, removed or changed letters.
 
 Only the checksum catches the other two, and not always: a random wrong phrase still passes 1 time
 in 2^CS, from 1 in 16 for 12 words through 1 in 32, 64 and 128 to 1 in 256 for 24. When the
-checksum fails, the Deriver derives nothing and says "The BIP39 checksum of this phrase is invalid:
+checksum fails, the Derivation Tool derives nothing and says "The BIP39 checksum of this phrase is invalid:
 check its words and their order."
 
 When it passes, the phrase gives a real wallet, just not yours: no error, only addresses with no
@@ -2200,8 +2200,8 @@ among them. Each names the tools that offer the coin, its networks, coin type an
 address form with a link to the format, and, for the Discovery Scanner and the Activity Viewer, the
 provider that answers a lookup and its limits.
 
-The Deriver's tabs for the coin
-([Derivation type](../apps/key-derivation/docs/HELP.md#derivation-type)) follow as subsections and
+The Derivation Tool's tabs for the coin
+([Derivation type](derivation-tool/HELP.md#derivation-type)) follow as subsections and
 name the wallets they match. Every coin here is in the Multi-Chain Edition; the Dash Community
 Edition offers Dash only, in every tool.
 
@@ -2215,14 +2215,14 @@ stake addresses or, for Dash identities, public-key hashes.
 
 Unless a section says otherwise, no API key is needed, and the Scanner checks each layout the
 section names until 20 unused addresses follow the last used one
-([gap limit](../apps/discovery-scanner/docs/HELP.md#gap-limit-and-large-scans)).
+([gap limit](discovery-scanner/HELP.md#gap-limit-and-large-scans)).
 
 <a id="coin-arbitrum"></a>
 
 ### Arbitrum One
 
 The Discovery Scanner (seed, watch-only and custom paths) and the Activity Viewer read Arbitrum One
-mainnet, chain ID 42161. Its accounts are [Ethereum](#ethereum)'s, so the Deriver's Ethereum rows
+mainnet, chain ID 42161. Its accounts are [Ethereum](#ethereum)'s, so the Derivation Tool's Ethereum rows
 are your Arbitrum addresses too, and the Scanner checks Ethereum's three layouts.
 
 Balances and nonces come from PublicNode's JSON-RPC endpoint `arbitrum-one-rpc.publicnode.com`,
@@ -2233,12 +2233,12 @@ network has no history provider.
 
 ### Avalanche
 
-The Deriver offers all three Avalanche chains on mainnet. The Deriver's tabs are C-Chain · coin
+The Derivation Tool offers all three Avalanche chains on mainnet. The Derivation Tool's tabs are C-Chain · coin
 type 60, selected first, and X-Chain and P-Chain at coin type 9000
 ([SLIP-44](#slip-44-registered-coin-types) AVAX), all with [secp256k1](#secp256k1) keys.
 
 Core, the Avalanche Wallet and the Ledger Avalanche app use these two roots and no others. Fuji,
-the testnet, uses the same paths and keys, so the Deriver shows its forms beside the mainnet ones
+the testnet, uses the same paths and keys, so the Derivation Tool shows its forms beside the mainnet ones
 instead of a Network choice.
 
 The connected tools read Avalanche C-Chain mainnet, chain ID 43114, native asset AVAX. Its accounts
@@ -2278,7 +2278,7 @@ Current Core gives account a the path `m/44'/9000'/a'/0/i`. Earlier Core version
 Avalanche Wallet used account 0 only: Core's account i is index i there, and the Avalanche Wallet
 kept change addresses on branch 1.
 
-The address search and the [Wallet Matcher](../apps/key-derivation/docs/HELP.md#wallet-matcher)
+The address search and the [Wallet Matcher](derivation-tool/HELP.md#wallet-matcher)
 take an address with or without its `X-` or `P-` prefix. Avalanche's own message format for these
 chains is not offered.
 
@@ -2297,7 +2297,7 @@ Ethereum section describes. Transaction history is not available for Base in the
 
 ### Bitcoin
 
-Bitcoin is in all four tools, each with mainnet and testnet: the Deriver, the Discovery Scanner
+Bitcoin is in all four tools, each with mainnet and testnet: the Derivation Tool, the Discovery Scanner
 (seed, watch-only and custom paths), the Activity Viewer and the PSBT & Multisig Inspector.
 
 Keys are [secp256k1](#secp256k1) keys in a [BIP32](#bip32-hierarchical-deterministic-wallets) tree
@@ -2305,9 +2305,9 @@ at `m/purpose'/coin_type'/account'/branch/index`, coin type 0 on mainnet and 1 o
 keys are `xpub`/`xprv` on mainnet and `tpub`/`tprv` on testnet, private keys
 [WIF](#wif-wallet-import-format).
 
-The Deriver has one tab per address type and selects Taproot first;
-[Silent Payments](../apps/key-derivation/docs/HELP.md#silent-payments) and the
-[multisig wallet](../apps/key-derivation/docs/HELP.md#multisig-wallet-from-recovery-phrases) also
+The Derivation Tool has one tab per address type and selects Taproot first;
+[Silent Payments](derivation-tool/HELP.md#silent-payments) and the
+[multisig wallet](derivation-tool/HELP.md#multisig-wallet-from-recovery-phrases) also
 work with Bitcoin.
 
 Balances are read in batches of at most 100 addresses: on mainnet from Blockchain.com's balance
@@ -2363,7 +2363,7 @@ also be a multisig script, which this tab does not derive.
 #### Bitcoin Taproot (BIP86)
 
 Path `m/86'/coin_type'/account'/branch/index` ([BIP86](#bip86-single-key-taproot-accounts)), the
-tab the Deriver selects first. The child key is the internal key of a P2TR output
+tab the Derivation Tool selects first. The child key is the internal key of a P2TR output
 ([BIP341](#bip341-taproot)) with no script path, tweaked by its own hash; the address is the x-only
 output key in Bech32m ([BIP350](#bip173-and-bip350-bech32-and-bech32m)), beginning `bc1p` (testnet
 `tb1p`), and the descriptor form is `tr()`.
@@ -2375,8 +2375,8 @@ keys has different outputs.
 
 ### Bitcoin Cash
 
-The Deriver offers Bitcoin Cash on mainnet, and the
-[PSBT & Multisig Inspector](../apps/psbt-inspector/docs/HELP.md#psbt--multisig-inspector) handles
+The Derivation Tool offers Bitcoin Cash on mainnet, and the
+[PSBT & Multisig Inspector](psbt-inspector/HELP.md#psbt--multisig-inspector) handles
 its PSBTs, scripts, multisig policies, messages and BIP38 keys on mainnet, testnet (Chipnet shares
 its prefixes) and regtest.
 
@@ -2386,7 +2386,7 @@ are P2PKH in [CashAddr](#cashaddr) form (`bitcoincash:q…`); Advanced mode adds
 Base58Check form of the same key hash (`1…`), which Bitcoin Cash wallets still accept.
 
 Message signing follows Electron Cash and Trezor. The coin split from Bitcoin in 2017 and wallets
-differ in the coin type they kept, so the Deriver has two tabs.
+differ in the coin type they kept, so the Derivation Tool has two tabs.
 
 <a id="coin-bitcoin-cash-coin-type-0"></a>
 
@@ -2404,7 +2404,7 @@ when coin type 145 shows nothing.
 
 #### Bitcoin Cash coin type 145 (BIP44)
 
-Path `m/44'/145'/account'/branch/index`, the tab the Deriver selects first. 145 is Bitcoin Cash's
+Path `m/44'/145'/account'/branch/index`, the tab the Derivation Tool selects first. 145 is Bitcoin Cash's
 own [SLIP-44](#slip-44-registered-coin-types) coin type under
 [BIP44](#bip44-multi-account-hierarchy)'s layout, and Bitcoin Cash wallets created
 after the fork use this path.
@@ -2418,7 +2418,7 @@ for a wallet made as a Bitcoin Cash wallet; if its addresses do not appear here,
 
 ### BNB Smart Chain
 
-The Deriver offers BNB Smart Chain mainnet, chain ID 56, native coin BNB, as one tab, BIP44 · coin
+The Derivation Tool offers BNB Smart Chain mainnet, chain ID 56, native coin BNB, as one tab, BIP44 · coin
 type 60. It is an EVM chain, and its wallets (MetaMask, Trust Wallet and others) derive it at
 Ethereum's path `m/44'/60'/account'/branch/index` with an Address branch field, so its `0x…`
 address is your Ethereum address; message signing offers `personal_sign`
@@ -2436,7 +2436,7 @@ history is read for this network.
 
 ### Cardano
 
-The Deriver, the Discovery Scanner (seed scan) and the Activity Viewer offer Cardano mainnet. Keys
+The Derivation Tool, the Discovery Scanner (seed scan) and the Activity Viewer offer Cardano mainnet. Keys
 are [Ed25519](#ed25519) keys derived by BIP32-Ed25519 below a
 [CIP-3](#cip-3-cardano-wallet-key-generation) master key, on
 [CIP-1852](#cip-11-and-cip-1852-cardano-hd-wallets-and-the-stake-key)'s path
@@ -2446,13 +2446,13 @@ Every tab gives a base address (`addr1q…`), an enterprise address (`addr1v…`
 (`stake1u…`), and shows keys with CIP-5 prefixes such as `stake_xvk`
 ([Cardano addresses and keys](#cardano-addresses-and-keys)).
 
-The Deriver has one tab per master key and a
-[Role](../apps/key-derivation/docs/HELP.md#branch-address-branch-and-role) field. A BIP39
+The Derivation Tool has one tab per master key and a
+[Role](derivation-tool/HELP.md#branch-address-branch-and-role) field. A BIP39
 passphrase changes all Cardano keys; Yoroi, Lace and Trust Wallet use none.
 
 Both connected tools read Demeter's Blockfrost-compatible API at
 `cardano-mainnet.blockfrost-m1.dmtr.host`, only with your own key
-([Your Demeter API key](../apps/discovery-scanner/docs/HELP.md#demeter-api-key-scanner)).
+([Your Demeter API key](discovery-scanner/HELP.md#demeter-api-key-scanner)).
 
 Requests go one at a time, at least 210 ms apart (the Free tier allows 5 a second); after an HTTP
 429 the page waits as asked, at most 60 seconds, then retries once. Lists are read 100 entries per
@@ -2470,7 +2470,7 @@ The master key is [CIP-3](#cip-3-cardano-wallet-key-generation)'s Icarus key, ma
 phrase's BIP39 entropy rather than the BIP39 seed; the path and the address forms below it are
 those described under Cardano.
 
-Yoroi, Lace, Daedalus (Shelley wallets), Trust Wallet and Trezor use this key, and the Deriver
+Yoroi, Lace, Daedalus (Shelley wallets), Trust Wallet and Trezor use this key, and the Derivation Tool
 selects this tab first. It is the right tab unless the wallet is a Ledger or BitBox02 device, or a
 24-word Trezor wallet made with older firmware.
 
@@ -2516,7 +2516,7 @@ to 5 (CIP-105's DRep and committee keys) are not derived.
 
 ### Cosmos
 
-The Deriver, the Scanner (seed scan) and the Viewer offer Cosmos Hub mainnet. Keys are
+The Derivation Tool, the Scanner (seed scan) and the Viewer offer Cosmos Hub mainnet. Keys are
 [secp256k1](#secp256k1) keys at `m/44'/118'/account'/branch/index` (coin type 118), as Keplr and
 the Cosmos SDK derive them; the Address branch field offers 0 (the common path) and 1.
 
@@ -2533,7 +2533,7 @@ index `m/44'/118'/i'/0/0`.
 
 ### Dash
 
-Dash is in both editions and all four tools, each with mainnet and testnet: the Deriver, the
+Dash is in both editions and all four tools, each with mainnet and testnet: the Derivation Tool, the
 Discovery Scanner (seed, watch-only and custom paths), the Activity Viewer and the PSBT & Multisig
 Inspector. The coin type is 5 on mainnet and 1 on testnet.
 
@@ -2572,7 +2572,7 @@ kept for compatibility and rarely used.
 
 Addresses are ordinary Core P2PKH (`X…`), no Bech32, and Dash Core v24's descriptor wallets add an
 inactive descriptor for this chain. It is part of the Core tab
-([CoinJoin](../apps/key-derivation/docs/HELP.md#show-dash-mobile-coinjoin--dip9-addresses)); you
+([CoinJoin](derivation-tool/HELP.md#show-dash-mobile-coinjoin--dip9-addresses)); you
 need it when a mobile wallet mixed coins with CoinJoin.
 
 <a id="coin-dash-core"></a>
@@ -2580,7 +2580,7 @@ need it when a mobile wallet mixed coins with CoinJoin.
 #### Dash Core (BIP44)
 
 Path `m/44'/coin_type'/account'/branch/index` ([BIP44](#bip44-multi-account-hierarchy)), coin type
-5 on mainnet and 1 on testnet, the tab the Deriver selects first. Each key gives a P2PKH address
+5 on mainnet and 1 on testnet, the tab the Derivation Tool selects first. Each key gives a P2PKH address
 (`X…`, testnet `y…`) and a WIF private key (version 204, testnet 239).
 
 Dash Core's descriptor wallets and the current Dash mobile wallets keep their ordinary addresses
@@ -2624,11 +2624,11 @@ Platform never consumed, for example after a failed registration.
 
 Path `m/account'/branch/index`, account 0 by default: the historical path of the Dash Wallet app
 and DashSync before they moved to BIP44, defined by no standard. Addresses are Core P2PKH (`X…`,
-testnet `y…`), and the tab's [Account export](../apps/key-derivation/docs/HELP.md#account-export)
+testnet `y…`), and the tab's [Account export](derivation-tool/HELP.md#account-export)
 gives the account's descriptors, which the Discovery Scanner reads.
 
 The tab is hidden by default
-([Show legacy mobile Core addresses](../apps/key-derivation/docs/HELP.md#show-legacy-mobile-core-addresses)).
+([Show legacy mobile Core addresses](derivation-tool/HELP.md#show-legacy-mobile-core-addresses)).
 Pick it only to recover coins from an old mobile wallet whose addresses do not
 appear under Core BIP44.
 
@@ -2673,7 +2673,7 @@ convention that Trezor uses. The tab gives one cosigner's material: the origin-t
 and index, and private keys hidden until revealed.
 
 It shows no addresses, because one cosigner's key is not the shared wallet; the
-[Multisig wallet](../apps/key-derivation/docs/HELP.md#multisig-wallet-from-recovery-phrases) tool
+[Multisig wallet](derivation-tool/HELP.md#multisig-wallet-from-recovery-phrases) tool
 combines 2 to 15 cosigners into `7…` and `dash1s…` addresses.
 
 [BIP48](#bip48-multi-script-multisig-hierarchy) defines only script types 1' and 2', so confirm
@@ -2729,11 +2729,11 @@ What you paid the contact lies on the contact's chain and cannot be derived from
 
 ### Dogecoin
 
-The Deriver offers Dogecoin on mainnet, and the
-[PSBT & Multisig Inspector](../apps/psbt-inspector/docs/HELP.md#psbt--multisig-inspector) handles
+The Derivation Tool offers Dogecoin on mainnet, and the
+[PSBT & Multisig Inspector](psbt-inspector/HELP.md#psbt--multisig-inspector) handles
 its PSBTs, scripts, multisig policies, messages and BIP38 keys on mainnet and testnet.
 
-The Deriver's single tab, BIP44, derives [secp256k1](#secp256k1) keys at
+The Derivation Tool's single tab, BIP44, derives [secp256k1](#secp256k1) keys at
 `m/44'/3'/account'/branch/index` (coin type 3) and gives the `D…` P2PKH addresses
 ([Base58Check](#base58check) version 30, as in Dogecoin Core's chain parameters) of wallets that
 derive Dogecoin from a BIP39 phrase.
@@ -2746,17 +2746,17 @@ Dogecoin Core's `signmessage`.
 
 ### Ethereum
 
-The Deriver derives Ethereum keys without a network; the Discovery Scanner (seed, watch-only and
+The Derivation Tool derives Ethereum keys without a network; the Discovery Scanner (seed, watch-only and
 custom paths) and the Activity Viewer read mainnet (chain ID 1) and the Sepolia
 testnet (chain ID 11155111).
 
-Keys are [secp256k1](#secp256k1) keys at `m/44'/60'/account'/branch/index`; the Deriver's single
+Keys are [secp256k1](#secp256k1) keys at `m/44'/60'/account'/branch/index`; the Derivation Tool's single
 tab, EOA · BIP44, has an Address branch field with 0 (the common path) and 1. The
 [EIP-55](#eip-55-checksummed-ethereum-addresses) `0x…` address is yours on every EVM network:
 Arbitrum One, Avalanche C-Chain, Base, BNB Smart Chain, Gnosis, OP Mainnet and Polygon share these
 keys, layouts and lookups, and their sections give only what differs.
 
-The Deriver also lists [Avalanche](#avalanche), [BNB Smart Chain](#bnb-smart-chain) and
+The Derivation Tool also lists [Avalanche](#avalanche), [BNB Smart Chain](#bnb-smart-chain) and
 [Polygon](#polygon) as coins of their own, with the same addresses.
 
 The Scanner checks three layouts: standard BIP44 `m/44'/60'/a'/0/i` (MetaMask, Trezor), Ledger Live
@@ -2777,8 +2777,8 @@ itself has no status there, so the history is partial.
 
 ### Ethereum Classic
 
-The Deriver, the Scanner (seed, watch-only and custom paths) and the Viewer offer Ethereum Classic
-mainnet, chain ID 61, asset ETC, which the connected tools list under "EVM networks". The Deriver's
+The Derivation Tool, the Scanner (seed, watch-only and custom paths) and the Viewer offer Ethereum Classic
+mainnet, chain ID 61, asset ETC, which the connected tools list under "EVM networks". The Derivation Tool's
 tab BIP44 · coin type 61 derives [secp256k1](#secp256k1) keys at `m/44'/61'/account'/branch/index`
 with an Address branch field; addresses have Ethereum's
 [EIP-55](#eip-55-checksummed-ethereum-addresses) form.
@@ -2788,7 +2788,7 @@ addresses of the same phrase.
 
 The Scanner checks, in order, coin type 61's address index and Ledger Live account index, Ledger's
 legacy path `m/44'/60'/160720'/0'/i` (Ledger Live's `etcM` mode and MyEtherWallet's Ledger path,
-which the Deriver does not show), then Ethereum's three layouts at coin type 60.
+which the Derivation Tool does not show), then Ethereum's three layouts at coin type 60.
 
 Balances and nonces come from HebeBlock's JSON-RPC `etc.etcdesktop.com` (100 addresses per batch,
 chain ID checked first), history from Blockscout `etc.blockscout.com` (at most 20 pages of 50
@@ -2799,7 +2799,7 @@ entries). Internal transfers count as on Ethereum.
 ### Gnosis
 
 The Scanner (seed, watch-only and custom paths) and the Viewer read Gnosis Chain mainnet, chain ID
-100, native asset xDAI. Its accounts are [Ethereum](#ethereum)'s, so the Deriver's Ethereum rows
+100, native asset xDAI. Its accounts are [Ethereum](#ethereum)'s, so the Derivation Tool's Ethereum rows
 are the Gnosis addresses of the same phrase, and the Scanner's seed scan
 checks Ethereum's three layouts.
 
@@ -2810,9 +2810,9 @@ Ethereum section describes. Transaction history is not read for Gnosis.
 
 ### Hedera
 
-The Deriver, the Scanner (seed scan) and the Viewer offer Hedera mainnet, with one Deriver tab for
+The Derivation Tool, the Scanner (seed scan) and the Viewer offer Hedera mainnet, with one Derivation Tool tab for
 each kind of key the Hiero (Hedera) SDK derives. The network numbers an account `0.0.N` when it
-creates it, so no account number can be derived from a phrase; the Deriver shows the key's alias
+creates it, so no account number can be derived from a phrase; the Derivation Tool shows the key's alias
 instead ([HIP-32](https://hips.hedera.com/hip/hip-32),
 [Hedera keys and account alias](#hedera-keys-and-account-alias)).
 
@@ -2824,7 +2824,7 @@ key alone controls (one page of at most 100), and an ECDSA key's alias also the 
 of its EVM address alias.
 
 Balances count tinybars (10^8 per HBAR); tokens and unpaid staking rewards are not read, apart from
-USDC under [its own entry](../apps/activity-viewer/docs/HELP.md#stablecoin-address-viewer). The
+USDC under [its own entry](activity-viewer/HELP.md#stablecoin-address-viewer). The
 Viewer also takes `0.0.N` numbers with or without their checksum.
 
 An account behind a key list or threshold key is not found from the seed.
@@ -2856,7 +2856,7 @@ Path `m/44'/3030'/0'/0'/i'`, every level hardened, by
 
 Each row shows the account alias (`0.0.` followed by the DER public key), the public key in DER and
 the private key in the SDK's PKCS#8 DER form (raw 32-byte hex in Advanced mode). HashPack and
-Hedera's own wallets use these keys, and the Deriver selects this tab first.
+Hedera's own wallets use these keys, and the Derivation Tool selects this tab first.
 
 Pick it unless your wallet says its account key is ECDSA.
 
@@ -2864,7 +2864,7 @@ Pick it unless your wallet says its account key is ECDSA.
 
 ### Injective
 
-The Deriver, the Scanner (seed scan) and the Viewer offer Injective mainnet. Keys are
+The Derivation Tool, the Scanner (seed scan) and the Viewer offer Injective mainnet. Keys are
 [secp256k1](#secp256k1) keys at Ethereum's coin type 60, `m/44'/60'/account'/branch/index`, as
 Injective's wallets derive its eth_secp256k1 keys; the `inj1…` address and the `0x…` address of
 Advanced mode name one account, controlled by the same key
@@ -2884,8 +2884,8 @@ an `inj1…` or `0x…` address.
 
 ### Litecoin
 
-The Deriver offers Litecoin on mainnet, and the
-[PSBT & Multisig Inspector](../apps/psbt-inspector/docs/HELP.md#psbt--multisig-inspector) handles
+The Derivation Tool offers Litecoin on mainnet, and the
+[PSBT & Multisig Inspector](psbt-inspector/HELP.md#psbt--multisig-inspector) handles
 its PSBTs, scripts, multisig policies, messages and BIP38 keys on mainnet, testnet and regtest.
 
 Keys are [secp256k1](#secp256k1) BIP32 keys at `m/purpose'/2'/account'/branch/index` under coin
@@ -2912,7 +2912,7 @@ SegWit types are cheaper.
 
 #### Litecoin Native SegWit (BIP84)
 
-Path `m/84'/2'/account'/branch/index` ([BIP84](#bip84-native-segwit-accounts)), the tab the Deriver
+Path `m/84'/2'/account'/branch/index` ([BIP84](#bip84-native-segwit-accounts)), the tab the Derivation Tool
 selects first. Each key pays to P2WPKH, written in [Bech32](#bip173-and-bip350-bech32-and-bech32m)
 with Litecoin's prefix `ltc`, so addresses begin with `ltc1q`.
 
@@ -2935,7 +2935,7 @@ both forms pay the same script.
 
 ### NEAR
 
-The Deriver, the Scanner (seed scan) and the Viewer offer NEAR mainnet. Keys are
+The Derivation Tool, the Scanner (seed scan) and the Viewer offer NEAR mainnet. Keys are
 [Ed25519](#ed25519) keys by [SLIP-10](#slip-10-key-derivation-on-other-curves), every level
 hardened, on two tabs: `m/44'/397'/i'`, where i = 0 is the path of
 the `near-seed-phrase` library, and Ledger.
@@ -2969,7 +2969,7 @@ wallet must check, so for an unknown phrase compare both tabs.
 ### OP Mainnet
 
 The Scanner (seed, watch-only and custom paths) and the Viewer read OP Mainnet, chain ID 10, native
-asset ETH, under the coin id `optimism`. Its accounts are [Ethereum](#ethereum)'s, so the Deriver's
+asset ETH, under the coin id `optimism`. Its accounts are [Ethereum](#ethereum)'s, so the Derivation Tool's
 Ethereum rows show your OP Mainnet addresses, and the Scanner checks Ethereum's three layouts.
 
 Balances and nonces come from PublicNode's JSON-RPC at `optimism-rpc.publicnode.com`, whose chain
@@ -2979,7 +2979,7 @@ ID a lookup checks against 10 first. OP Mainnet has no history provider in these
 
 ### Polygon
 
-The Deriver offers Polygon PoS mainnet, chain ID 137, as one tab, BIP44 · coin type 60. Polygon's
+The Derivation Tool offers Polygon PoS mainnet, chain ID 137, as one tab, BIP44 · coin type 60. Polygon's
 own coin is POL, which replaced MATIC as its fee coin in September 2024. It is an EVM chain whose
 wallets derive it at Ethereum's path `m/44'/60'/account'/branch/index` with an Address branch
 field, so its `0x…` address is your Ethereum address; message signing offers `personal_sign`
@@ -2996,7 +2996,7 @@ history is not read for Polygon.
 
 ### Solana
 
-The Deriver, the Scanner (seed scan) and the Viewer offer Solana mainnet. Keys are
+The Derivation Tool, the Scanner (seed scan) and the Viewer offer Solana mainnet. Keys are
 [Ed25519](#ed25519) keys by [SLIP-10](#slip-10-key-derivation-on-other-curves), every level
 hardened, under Solana's coin type 501, on two tabs for the two common layouts.
 
@@ -3009,7 +3009,7 @@ PublicNode's JSON-RPC `solana-rpc.publicnode.com` gets one batch per lookup, of 
 which tells an emptied, used address from an unused one as far as the node keeps signatures.
 
 Balances count lamports (10^9 per SOL); tokens, stake and history are not read, apart from USDT and
-USDC under [their own entries](../apps/activity-viewer/docs/HELP.md#stablecoin-address-viewer). The
+USDC under [their own entries](activity-viewer/HELP.md#stablecoin-address-viewer). The
 Scanner checks both layouts.
 
 <a id="coin-solana-ledger"></a>
@@ -3027,7 +3027,7 @@ know which wallet made an account, compare the addresses of both tabs with the o
 
 #### Solana Phantom and Solflare
 
-Path `m/44'/501'/i'/0'`, every level hardened, the tab the Deriver selects first. The row index i
+Path `m/44'/501'/i'/0'`, every level hardened, the tab the Derivation Tool selects first. The row index i
 is the account: Phantom, Solflare and Backpack show account i at this path, and `solana-keygen`
 reaches the same key with `?key=i/0`. The address is the base58 public key. Use this tab for a
 phrase created in or restored into one of these wallets; if the expected address
@@ -3037,7 +3037,7 @@ is missing, try the Ledger tab.
 
 ### Stellar
 
-The Deriver, the Scanner (seed scan) and the Viewer offer Stellar mainnet. The single tab,
+The Derivation Tool, the Scanner (seed scan) and the Viewer offer Stellar mainnet. The single tab,
 SEP-0005, derives [Ed25519](#ed25519) keys by SLIP-10 at `m/44'/148'/i'`, every level hardened, as
 [SEP-5](#sep-5-stellar-key-derivation) defines for every Stellar wallet that derives from a BIP39
 phrase; 148 is Stellar's coin type and i the row index.
@@ -3049,14 +3049,14 @@ The account ID begins with `G` and the secret seed with `S`
 Horizon at `horizon.stellar.org` answers `GET /accounts/{G…}` for each address, one request at a
 time, 20 per batch. Balances are read exactly in stroops (10^7 per XLM), including any reserve the
 network keeps locked; tokens and history are not read, apart from USDC under
-[its own entry](../apps/activity-viewer/docs/HELP.md#stablecoin-address-viewer).
+[its own entry](activity-viewer/HELP.md#stablecoin-address-viewer).
 The Scanner checks `m/44'/148'/i'`.
 
 <a id="coin-ton"></a>
 
 ### TON
 
-The Deriver, the Scanner (seed scan) and the Viewer offer TON on the mainnet basechain. Keys are
+The Derivation Tool, the Scanner (seed scan) and the Viewer offer TON on the mainnet basechain. Keys are
 [Ed25519](#ed25519), and the three tabs differ in how the key is made from the words. A key has one
 address per wallet contract (W5, v4R2, v3R2), each shown non-bounceable (`UQ…`) with the bounceable
 form (`EQ…`) in Advanced mode ([TON address](#ton-address)); the secret key is shown as 64-byte hex
@@ -3100,7 +3100,7 @@ derive, so its address differs from all three. The Scanner cannot reach this key
 from a BIP39 seed.
 
 See also
-[Generate a phrase the Telegram wallet accepts](../apps/key-derivation/docs/HELP.md#generate-a-phrase-the-telegram-wallet-accepts).
+[Generate a phrase the Telegram wallet accepts](derivation-tool/HELP.md#generate-a-phrase-the-telegram-wallet-accepts).
 
 <a id="coin-ton-trust-wallet"></a>
 
@@ -3111,7 +3111,7 @@ from the BIP39 seed; 607 is TON's [SLIP-44](#slip-44-registered-coin-types) coin
 is Trust Wallet's entry in
 [wallet-core's registry](https://github.com/trustwallet/wallet-core/blob/master/registry.json).
 
-Any BIP39 phrase has these keys, so the Deriver selects this tab first. Rows show the v4R2 address
+Any BIP39 phrase has these keys, so the Derivation Tool selects this tab first. Rows show the v4R2 address
 first, Trust Wallet's default, then W5 and v3R2. Pick it for a TON wallet kept in Trust Wallet, or
 for any BIP39 phrase whose TON funds do not appear under the Ledger tab.
 
@@ -3123,7 +3123,7 @@ A TON address is the hash of the wallet contract's initial state, its code and i
 the public key, so one key has a different address for each contract version
 ([TON address](#ton-address)).
 
-The Deriver builds three: v3R2 and v4R2 with the subwallet ID 698983191 on the basechain, and W5
+The Derivation Tool builds three: v3R2 and v4R2 with the subwallet ID 698983191 on the basechain, and W5
 (wallet v5) with the mainnet wallet ID 2147483409. The code hashes come from ton-org/ton, Ledger's
 TON app and the [wallet-contract-v5](https://github.com/ton-blockchain/wallet-contract-v5) build.
 
@@ -3133,7 +3133,7 @@ A wallet shows the contract it deployed or holds funds in.
 
 ### Tron
 
-The Deriver, the Scanner (seed scan) and the Viewer offer Tron mainnet. The single tab, BIP44,
+The Derivation Tool, the Scanner (seed scan) and the Viewer offer Tron mainnet. The single tab, BIP44,
 derives [secp256k1](#secp256k1) keys at `m/44'/195'/account'/branch/index` (coin type 195) with an
 Address branch field, 0 being the common path, and gives the `T…` accounts of Tron wallets
 ([Tron address](#tron-address)).
@@ -3144,7 +3144,7 @@ Message signing follows TronLink and the Ledger Tron app
 TronGrid at `api.trongrid.io` answers `GET /v1/accounts/{T…}` for each address, one request at a
 time, 20 per batch; an account exists once it was activated. The balance counts sun (10^6 per TRX);
 frozen (staked) TRX, tokens and history are not read, apart from USDT under
-[its own entry](../apps/activity-viewer/docs/HELP.md#stablecoin-address-viewer).
+[its own entry](activity-viewer/HELP.md#stablecoin-address-viewer).
 
 The Scanner checks the BIP44 address index and Ledger Live's account index `m/44'/195'/i'/0/0`.
 
@@ -3154,19 +3154,19 @@ The Scanner checks the BIP44 address index and Ledger Live's account index `m/44
 
 Circle issues USDC and lists its networks and contracts at
 [developers.circle.com](https://developers.circle.com/stablecoins/usdc-contract-addresses). The
-Deriver offers it on Ethereum, Arbitrum One, OP Mainnet, Base, Polygon, Avalanche C-Chain, Solana,
+Derivation Tool offers it on Ethereum, Arbitrum One, OP Mainnet, Base, Polygon, Avalanche C-Chain, Solana,
 Stellar, NEAR, Hedera, the XRP Ledger and Injective, where Circle mints it, and then Binance's copy
 on BNB Smart Chain; the Activity Viewer reads its
-[balances and history](../apps/activity-viewer/docs/HELP.md#stablecoin-address-viewer), and the
+[balances and history](activity-viewer/HELP.md#stablecoin-address-viewer), and the
 Discovery Scanner its balances
-[in scans](../apps/discovery-scanner/docs/HELP.md#usdt-and-usdc-in-a-scan).
+[in scans](discovery-scanner/HELP.md#usdt-and-usdc-in-a-scan).
 
 USDC has no keys or addresses of its own ([Tokens and coins](#tokens-and-coins)), so once its
-[Network](../apps/key-derivation/docs/HELP.md#network-of-a-stablecoin) is chosen the Deriver shows
+[Network](derivation-tool/HELP.md#network-of-a-stablecoin) is chosen the Derivation Tool shows
 the tabs and rows of that network's coin.
 
 Each result names the token, its network and identifier, the
-[fee](../apps/key-derivation/docs/HELP.md#fees-of-a-token-transfer) and anything the network needs
+[fee](derivation-tool/HELP.md#fees-of-a-token-transfer) and anything the network needs
 before the address can hold the token.
 
 Message signing, the address search, exports and copies work as for that coin; the payment QR code
@@ -3206,7 +3206,7 @@ there against USDC it holds, and only Binance redeems it
 ([Binance Academy, B-Tokens](https://www.binance.com/en/academy/glossary/b-tokens)). It has 18
 decimals, not 6, so one USDC is 10^18 units.
 
-The picker, the results and the connected tools show this, and the Deriver's note warns: "Not
+The picker, the results and the connected tools show this, and the Derivation Tool's note warns: "Not
 issued by Circle: Binance mints it against tokens it holds, and only Binance redeems it." The
 Viewer and the Scanner read its balance only; no provider without an API key
 serves its transfer history.
@@ -3221,7 +3221,7 @@ token), and the USDC on Cosmos Hub is Noble's, carried over IBC. Linea, ZKsync E
 EVM networks that Circle lists are not among the tools' EVM networks yet, though an Ethereum 0x
 address is valid on them.
 
-Networks Circle lists whose coin the Deriver does not derive, such as Algorand, Aptos, Noble, Sui
+Networks Circle lists whose coin the Derivation Tool does not derive, such as Algorand, Aptos, Noble, Sui
 or Starknet, are not offered either.
 
 <a id="coin-usdt"></a>
@@ -3229,16 +3229,16 @@ or Starknet, are not offered either.
 ### USDT (Tether)
 
 Tether issues USDT and lists its networks and contracts at
-[tether.to](https://tether.to/en/supported-protocols). The Deriver offers it on Ethereum, Avalanche
+[tether.to](https://tether.to/en/supported-protocols). The Derivation Tool offers it on Ethereum, Avalanche
 C-Chain, Tron, Solana, NEAR and TON, where Tether mints it, and then Binance's copy on BNB Smart
 Chain; the Activity Viewer reads its
-[balances and history](../apps/activity-viewer/docs/HELP.md#stablecoin-address-viewer), and the
+[balances and history](activity-viewer/HELP.md#stablecoin-address-viewer), and the
 Discovery Scanner its balances
-[in scans](../apps/discovery-scanner/docs/HELP.md#usdt-and-usdc-in-a-scan).
+[in scans](discovery-scanner/HELP.md#usdt-and-usdc-in-a-scan).
 
 Like USDC it has no keys or addresses of its own ([Tokens and coins](#tokens-and-coins)), and the
-Deriver handles it as the [USDC](#usdc) section describes: after the
-[Network](../apps/key-derivation/docs/HELP.md#network-of-a-stablecoin) choice the tabs are the
+Derivation Tool handles it as the [USDC](#usdc) section describes: after the
+[Network](derivation-tool/HELP.md#network-of-a-stablecoin) choice the tabs are the
 network coin's, such as Phantom and Ledger on Solana, or the Telegram wallet,
 Trust Wallet and Ledger on TON.
 
@@ -3263,23 +3263,23 @@ mints Binance-Peg USDT there against USDT it holds, and only Binance redeems it
 ([Binance Academy, B-Tokens](https://www.binance.com/en/academy/glossary/b-tokens)); the contract
 calls itself "Tether USD", so the name proves nothing.
 
-It has 18 decimals, not 6. The Deriver's note warns: "Not issued by Tether: Binance mints it
+It has 18 decimals, not 6. The Derivation Tool's note warns: "Not issued by Tether: Binance mints it
 against tokens it holds, and only Binance redeems it." The Viewer and the Scanner
 read its balance only.
 
 Some networks are left out. USDT0 on Arbitrum One, OP Mainnet and Polygon is a bridged token,
-minted against USDT locked on Ethereum; Tether does not list it, so the Deriver does not offer it.
+minted against USDT locked on Ethereum; Tether does not list it, so the Derivation Tool does not offer it.
 Tether no longer issues or redeems USDT on Kusama, Bitcoin Cash SLP, Omni, EOS and Algorand.
 
 Kava, Celo and Kaia are EVM networks that Tether lists but the tools do not support yet, though an
-Ethereum 0x address is valid on them. Networks Tether lists whose coin the Deriver does not derive,
+Ethereum 0x address is valid on them. Networks Tether lists whose coin the Derivation Tool does not derive,
 such as Liquid, Polkadot Asset Hub, Tezos and Aptos, are not offered either.
 
 <a id="coin-xrp"></a>
 
 ### XRP
 
-The Deriver, the Scanner (seed scan) and the Viewer offer XRP Ledger mainnet. Keys are
+The Derivation Tool, the Scanner (seed scan) and the Viewer offer XRP Ledger mainnet. Keys are
 [secp256k1](#secp256k1) keys at `m/44'/144'/account'/branch/index` (coin type 144) with an Address
 branch field; Ledger Live counts its XRP accounts with the Account field.
 
@@ -3292,14 +3292,14 @@ latest validated ledger, one request at a time, 20 per batch, since rippled has 
 
 Balances count drops (10^6 per XRP), including the locked reserve; tokens and history are not read,
 apart from USDC under
-[its own entry](../apps/activity-viewer/docs/HELP.md#stablecoin-address-viewer). The Scanner checks
+[its own entry](activity-viewer/HELP.md#stablecoin-address-viewer). The Scanner checks
 the BIP44 address index and Ledger Live's account index.
 
 <a id="coin-zcash"></a>
 
 ### Zcash
 
-Only the Deriver offers Zcash, on mainnet, with two kinds of keys under coin type 133
+Only the Derivation Tool offers Zcash, on mainnet, with two kinds of keys under coin type 133
 ([Zcash address and key forms](#zcash-address-and-key-forms)). Transparent keys are
 [secp256k1](#secp256k1) BIP32 keys with `t1…` P2PKH addresses.
 
@@ -3309,9 +3309,9 @@ Shielded keys follow [ZIP-32](#zip-32-shielded-hd-wallets): Orchard on the
 
 They give `zs1…` Sapling addresses, [ZIP-316](#zip-316-unified-addresses-and-viewing-keys) unified
 addresses (`u1…`) and the viewing keys `uview…`, `uivk…` and `zxviews…`. Viewing keys show every
-payment of the account, so the Deriver hides them like the spending key.
+payment of the account, so the Derivation Tool hides them like the spending key.
 
-The [Wallet Matcher](../apps/key-derivation/docs/HELP.md#wallet-matcher) can
+The [Wallet Matcher](derivation-tool/HELP.md#wallet-matcher) can
 check Zcash addresses of both kinds.
 
 <a id="coin-zcash-shielded"></a>
@@ -3336,7 +3336,7 @@ it. ZIP-32 asks for at least 256 bits of entropy, as a 24-word phrase has.
 #### Zcash transparent (BIP44)
 
 Path `m/44'/133'/account'/branch/index` ([BIP44](#bip44-multi-account-hierarchy)), the tab the
-Deriver selects first. Each key gives a P2PKH address in [Base58Check](#base58check) with the
+Derivation Tool selects first. Each key gives a P2PKH address in [Base58Check](#base58check) with the
 version bytes 0x1C 0xB8, so addresses begin with `t1`; private keys are WIF with version 0x80, and
 extended keys use Bitcoin's `xpub`/`xprv` versions.
 

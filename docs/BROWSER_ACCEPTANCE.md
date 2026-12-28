@@ -33,7 +33,7 @@ In both editions, check the **Release passport**, startup result, keyboard navig
 layouts, clipboard fallback and downloads. Multi-Chain defaults to Bitcoin where available.
 Dash Community must expose only Dash workflows.
 
-### Deriver
+### Derivation Tool
 
 - Generate a phrase, reveal and hide it, then clear it. Check that derivation makes no HTTP
   requests.

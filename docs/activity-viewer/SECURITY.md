@@ -2,7 +2,7 @@
 
 ## What goes online
 
-A [provider](../../docs/PROVIDERS.md) sees the public identifiers you request, your IP address and
+A [provider](../PROVIDERS.md) sees the public identifiers you request, your IP address and
 request timing. A token lookup can query several networks that accept the same address. A batch can
 link accounts. The Demeter key goes only to Demeter.
 
@@ -32,5 +32,5 @@ WebRTC from its own environment. Viewing keys stay in the frame.
   can prevent a complete history. A proof of Platform state covers only the requested state.
 - An Orchard scan needs the complete range from position zero through two proof-verified empty
   terminal reads. Its result also depends on the viewing key's capabilities.
-- Treat [reports](docs/EXPORT_SCHEMA.md) as private. A report can tie identities, payments and
+- Treat [reports](EXPORT_SCHEMA.md) as private. A report can tie identities, payments and
   addresses together even though it excludes the viewing key.

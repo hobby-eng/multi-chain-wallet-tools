@@ -1,8 +1,8 @@
 # Data providers and API versions
 
-[Activity Viewer](../apps/activity-viewer/docs/GUIDE.md) · [Discovery Scanner](../apps/discovery-scanner/docs/GUIDE.md) · [Supported coins](../README.md#supported-coins-and-networks)
+[Activity Viewer](activity-viewer/GUIDE.md) · [Discovery Scanner](discovery-scanner/GUIDE.md) · [Supported coins](../README.md#supported-coins-and-networks)
 
-The Viewer and Scanner send read requests to the services below. The standalone Deriver and
+The Viewer and Scanner send read requests to the services below. The standalone Derivation Tool and
 Inspector make no provider requests. A provider can associate addresses by IP address and timing.
 A timeout, a partial response or missing history leaves an open question about the wallet.
 
@@ -69,7 +69,7 @@ for mainnet. The Viewer reads token transfers where listed. The Scanner checks t
   The Scanner can check prior use without downloading a complete transaction list.
 - **Dash.** The SDK chooses evonodes at runtime. Proofs for current Platform state don't establish
   the completeness of the Explorer's history. The tools check Orchard data locally.
-  [Proof and history limits](../apps/activity-viewer/docs/EXPORT_SCHEMA.md)
+  [Proof and history limits](activity-viewer/EXPORT_SCHEMA.md)
 - **EVM.** The tools check `eth_chainId` and request balances and nonces at a specific block.
   A separate indexer may report transactions at a different height.
 - **Avalanche.** X-Chain and P-Chain balances exclude AVAX in transit between chains.

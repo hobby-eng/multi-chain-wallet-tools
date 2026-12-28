@@ -1,6 +1,6 @@
 # PSBT & Multisig Inspector field reference
 
-[Overview](../README.md) · [User guide](GUIDE.md) · [Standards, key formats and coins](../../../docs/HELP.md)
+[PSBT Inspector README](README.md) · [User guide](GUIDE.md) · [Standards, key formats and coins](../HELP.md)
 
 ## Contents
 
@@ -34,14 +34,14 @@ timelocks, a hashlock or several paths, such as "two of three keys now, or one r
 key after a year".
 
 It creates no PSBT and signs nothing
-([multisig](../../key-derivation/docs/HELP.md#multisig-wallet-from-recovery-phrases) itself is
-explained with the Deriver). The policy is written as Miniscript, compiled with BitcoinerLab
+([multisig](../derivation-tool/HELP.md#multisig-wallet-from-recovery-phrases) itself is
+explained with the Derivation Tool). The policy is written as Miniscript, compiled with BitcoinerLab
 Miniscript and checked against the wrapper's consensus limits and Bitcoin Core's Miniscript rules;
 the result is the address, a watch-only descriptor, the script, a safety analysis
 and what wallets must support.
 
 The address alone cannot rebuild the policy. Back up the script, the keys in their exact order and
-the locks, and for HD cosigners every master [fingerprint](../../../docs/HELP.md#key-fingerprint),
+the locks, and for HD cosigners every master [fingerprint](../HELP.md#key-fingerprint),
 account xpub and the derivation convention.
 
 Many wallets cannot sign custom branches automatically, so test a spend of every path with a small
@@ -75,9 +75,9 @@ and Legacy P2SH, and Bitcoin Cash, Dash and Dogecoin only **Legacy P2SH**.
   limits; the page keeps 520 bytes on every coin.
 - **Taproot P2TR · Tapscript policy**: one script leaf behind an unspendable "nothing up my sleeve"
   internal key, so no key-path signature can bypass the policy
-  ([BIP341](../../../docs/HELP.md#bip341-taproot)); keys become x-only and multisig uses `multi_a`.
+  ([BIP341](../HELP.md#bip341-taproot)); keys become x-only and multisig uses `multi_a`.
 - **Taproot P2TR · MuSig2 key path**: one aggregate key
-  ([BIP327](../../../docs/HELP.md#bip327-musig2)) that all participants sign together. With no
+  ([BIP327](../HELP.md#bip327-musig2)) that all participants sign together. With no
   script it is N-of-N only, without timelock, and every signer needs the MuSig2 nonce and
   partial-signature protocol.
 
@@ -122,7 +122,7 @@ recovery of each path before funding.
 #### Key order (Inspector)
 
 The order of the public keys is part of the script, so another order gives another address.
-**BIP67 sorted order** ([BIP67](../../../docs/HELP.md#bip67-sorted-multisig-keys)), the default,
+**BIP67 sorted order** ([BIP67](../HELP.md#bip67-sorted-multisig-keys)), the default,
 sorts the keys by their bytes, so every cosigner gets the same address however
 the keys were listed.
 
@@ -147,7 +147,7 @@ fixes it at 1; MuSig2 sets it to the number of participants, because all must si
 #### Additional condition (timelocks)
 
 A timelock delays a spending path
-([BIP65, BIP68 and BIP112](../../../docs/HELP.md#bip65-bip68-and-bip112-timelocks)).
+([BIP65, BIP68 and BIP112](../HELP.md#bip65-bip68-and-bip112-timelocks)).
 
 - An **absolute** lock (`after(n)`) opens at a block height (**Spend after block height**, below
   500,000,000) or a time (**Spend after Unix time**, 500,000,000 or more, in seconds), the same for
@@ -169,7 +169,7 @@ hours, days or 30-day months) applies to relative time.
 #### Compressed public keys
 
 The keys of the immediate path, one per line, 1 to 20: 33-byte compressed secp256k1
-[public keys](../../../docs/HELP.md#public-key) in hex, starting with `02` or `03`. Each must be a
+[public keys](../HELP.md#public-key) in hex, starting with `02` or `03`. Each must be a
 valid point, and none may repeat.
 
 An account xpub is refused here; the [multisig wallet](#multisig-wallet-from-public-keys) takes
@@ -315,7 +315,7 @@ to find earlier payments.
 Script hex. It shows spending conditions for recognised multisig, single-key,
 hashlock and timelock patterns.
 
-For an [output descriptor](../../../docs/HELP.md#bip380-to-bip394-output-script-descriptors), the
+For an [output descriptor](../HELP.md#bip380-to-bip394-output-script-descriptors), the
 policy tree shows the keys, preimages and locks that each branch requires. Check the wrapper,
 checksum and wildcard (`*`). When compilation succeeds, compare the script and address at the
 selected branch and index.
@@ -377,7 +377,7 @@ A ranged descriptor stands for many addresses: `<0;1>` in a key path gives two b
 receive and change, and a trailing `*` a range of indexes. To decode one output,
 **Descriptor multipath branch** picks **First / receive** or **Second / change**, and
 **Descriptor wildcard index** replaces `*` with 0 to 2,147,483,647, the last unhardened
-[BIP32](../../../docs/HELP.md#bip32-hierarchical-deterministic-wallets) index.
+[BIP32](../HELP.md#bip32-hierarchical-deterministic-wallets) index.
 
 Script, address and the Miniscript safety analysis follow that choice, since the analysis reads the
 keys derived there; the policy still describes the whole descriptor. A **Repeated public key** row
@@ -419,7 +419,7 @@ and for a descriptor its spending-path cards, policy tree and structure.
 ### BIP38 keys
 
 Two sub-tabs, Encrypt first. **Encrypt** makes
-[BIP38](../../../docs/HELP.md#bip38-passphrase-protected-private-key) encrypted keys, the `6P…`
+[BIP38](../HELP.md#bip38-passphrase-protected-private-key) encrypted keys, the `6P…`
 strings of paper wallets and some exports, from private keys under a password; **Decrypt** recovers
 the private keys from such strings.
 
@@ -461,7 +461,7 @@ empties the fields and results of both sub-tabs and puts their settings back.
 
 One card per key, with **Verified P2PKH address** (for Bitcoin Cash its CashAddr, with the
 **Legacy address** that BIP38 hashed below it), **Public-key encoding** (compressed or
-uncompressed), **Private key · WIF** ([format](../../../docs/HELP.md#wif-wallet-import-format)) and
+uncompressed), **Private key · WIF** ([format](../HELP.md#wif-wallet-import-format)) and
 **Private key · hexadecimal**, each with a copy button; the private keys stay hidden until
 **Show private keys**.
 
@@ -490,7 +490,7 @@ Losing the password loses the key.
 <a id="inspector-bip38-plain-keys"></a>
 
 **Private keys · WIF or hexadecimal · one per line** takes up to 200 keys, masked until **Show**. A
-[WIF](../../../docs/HELP.md#wif-wallet-import-format) key must carry the WIF version of the coin
+[WIF](../HELP.md#wif-wallet-import-format) key must carry the WIF version of the coin
 and network chosen, and its last byte says whether its public key is compressed; the encrypted key
 keeps that choice, so it gives the same address.
 
@@ -513,8 +513,8 @@ another form, a WIF of another coin or network, or "could not be encrypted".
 ### Inspect PSBT
 
 Decodes a partially signed transaction
-([BIP174](../../../docs/HELP.md#bip174-and-bip370-partially-signed-transactions); version 2,
-[BIP370](../../../docs/HELP.md#bip174-and-bip370-partially-signed-transactions), carries the
+([BIP174](../HELP.md#bip174-and-bip370-partially-signed-transactions); version 2,
+[BIP370](../HELP.md#bip174-and-bip370-partially-signed-transactions), carries the
 transaction in separate fields) so you see what a signer is about to sign.
 
 PSBTs of Bitcoin Cash, Dash, Dogecoin and Litecoin are read in version 0 only, each with the fields
@@ -545,7 +545,7 @@ each coin's PSBT can hold:
 - **Bitcoin Cash**: [Bitcoin Cash Node](https://gitlab.com/bitcoin-cash-node/bitcoin-cash-node)'s
   format, whose input UTXO record (type `0x00`) is the previous output alone, its amount and
   script, not the whole previous transaction, so the page cannot bind it to the input it funds. No
-  SegWit or Taproot. Addresses show in [CashAddr](../../../docs/HELP.md#cashaddr) with the legacy
+  SegWit or Taproot. Addresses show in [CashAddr](../HELP.md#cashaddr) with the legacy
   form beside them, signatures must carry `SIGHASH_FORKID` (`0x40`), and a partial signature may be
   Schnorr. An output with CashTokens shows its token category, NFT and fungible amount on a
   **Tokens** row, and its address from the script after the token data. A 32-byte P2SH output
@@ -578,7 +578,7 @@ matches the current fields.
 The chain parser, PSBT version, input and output counts, how many input values were supplied, the
 signing state (unsigned, partly signed or finalised), whether every input has UTXO information, how
 many inputs, and outputs where any, carry
-[BIP32](../../../docs/HELP.md#bip32-hierarchical-deterministic-wallets) key origins for the
+[BIP32](../HELP.md#bip32-hierarchical-deterministic-wallets) key origins for the
 signers, and how many unknown or pass-through records were kept.
 
 Unknown records open the raw maps automatically.
@@ -637,7 +637,7 @@ verified" alone keeps a block folded, as signatures are never verified offline.
 #### Signing commitments and transaction mutability
 
 Per input: whether it is signed, the protocol (ECDSA for legacy and SegWit v0, Schnorr for Taproot,
-[BIP341](../../../docs/HELP.md#bip341-taproot)), the sighash type (`SIGHASH_DEFAULT`, `ALL`,
+[BIP341](../HELP.md#bip341-taproot)), the sighash type (`SIGHASH_DEFAULT`, `ALL`,
 `NONE`, `SINGLE`, with or without `ANYONECANPAY`) and what the signature commits to (this input,
 the other inputs and sequences, the outputs, the input amount), plus replace-by-fee signalling,
 locktime and relative locktime.
@@ -699,8 +699,8 @@ Has SIGHASH_SINGLE, with any undefined bits named apart.
 ### Multisig wallet from public keys
 
 Builds a watch-only multisig wallet from cosigners' public material
-([multisig](../../key-derivation/docs/HELP.md#multisig-wallet-from-recovery-phrases) itself is
-explained with the Deriver).
+([multisig](../derivation-tool/HELP.md#multisig-wallet-from-recovery-phrases) itself is
+explained with the Derivation Tool).
 
 One compressed child public key per cosigner gives one address; account xpubs or Dash Core signer
 descriptors give receive and change ranges with descriptors and import commands. It serves Bitcoin,
@@ -715,9 +715,9 @@ All cosigners must use the same keys, order, wrapper and derivation family, or a
 compare receive and change addresses with each before funding. Public keys do not contain or
 recover private keys.
 
-For Dash the page follows the [Purpose48](../../../docs/HELP.md#dash-multisig-purpose48) P2SH paths
+For Dash the page follows the [Purpose48](../HELP.md#dash-multisig-purpose48) P2SH paths
 `m/48'/5'/account'/0'` (testnet `m/48'/1'/account'/0'`), or combines
-[Dash Core signer](../../../docs/HELP.md#dash-multisig-core-pkh-signer) `pkh(…/0/*)` descriptors
+[Dash Core signer](../HELP.md#dash-multisig-core-pkh-signer) `pkh(…/0/*)` descriptors
 from `listdescriptors` into `sh(sortedmulti(…))`.
 
 The Dash Community Edition builds P2SH only.
@@ -747,7 +747,7 @@ agreed branch and index.
 
 If every line is an xpub or tpub (optionally with its key origin `[fingerprint/path]`) or a
 checksummed public signer descriptor, it derives a ranged wallet. Never paste a private descriptor.
-See [extended keys](../../../docs/HELP.md#extended-keys).
+See [extended keys](../HELP.md#extended-keys).
 
 <a id="inspector-wallet-results"></a>
 
@@ -792,9 +792,9 @@ and leaves **Import JSON** out: keep the descriptors, redeem scripts and key ori
 ### Release passport (Inspector)
 
 Identifies the build; the
-[Deriver's passport](../../key-derivation/docs/HELP.md#release-passport-deriver) explains its rows.
+[Derivation Tool's passport](../derivation-tool/HELP.md#release-passport-derivation-tool) explains its rows.
 The Inspector's runtime row reads "offline main thread", and every workflow stays blocked until the
-build's features pass their known-answer tests; [SELF_TESTS.md](../../../docs/SELF_TESTS.md) lists
+build's features pass their known-answer tests; [SELF_TESTS.md](../SELF_TESTS.md) lists
 the checks.
 
 Below the grid, folded lines hold the full self-test's results and the embedded libraries with
@@ -830,12 +830,12 @@ check is the last row, in red, and the table then opens by itself.
 ### Verify message
 
 Checks that whoever controls an address signed this exact text
-([message signing](../../key-derivation/docs/HELP.md#message-signing-and-verification)); no private
+([message signing](../derivation-tool/HELP.md#message-signing-and-verification)); no private
 key is asked for. For Bitcoin, the pinned btcutil verifier and its Script engine check
-[BIP322](../../../docs/HELP.md#bip322-generic-signed-messages) legacy, simple, full and
+[BIP322](../HELP.md#bip322-generic-signed-messages) legacy, simple, full and
 proof-of-funds signatures; a `smp`, `ful` or `pof` prefix names the format, and unprefixed simple
 signatures from before BIP322 was final are accepted. 65-byte compact signatures
-([BIP137](../../../docs/HELP.md#bip137-compact-message-signatures)) are checked for P2PKH only, as
+([BIP137](../HELP.md#bip137-compact-message-signatures)) are checked for P2PKH only, as
 BIP322 allows; on a P2SH, SegWit or Taproot address a compact signature, Electrum's or Trezor's
 alike, gets "Compact signature format not accepted for this address type" instead of
 a VALID or INVALID result.
@@ -890,7 +890,7 @@ keys has no such line. The Dash Community Edition names only the Dash part descr
 or Scure BTC Signer.
 
 [Inspect PSBT](#inspect-psbt) reads Bitcoin PSBTs of version 0
-([BIP174](../../../docs/HELP.md#bip174-and-bip370-partially-signed-transactions)) and version 2
+([BIP174](../HELP.md#bip174-and-bip370-partially-signed-transactions)) and version 2
 (BIP370), naming the Taproot fields of BIP371 and the MuSig2 fields of BIP373, and version 0 PSBTs
 of Bitcoin Cash, Dash, Dogecoin and Litecoin in the formats of Bitcoin Cash Node, Dash Core,
 libdogecoin and Litecoin Core ([what each holds](#coin-and-network-inspect-psbt)).
@@ -928,7 +928,7 @@ choose. Descriptors with private keys are not supported.
 
 The passport lists Scure BTC Signer (`@scure/btc-signer`) among its libraries. Despite the name,
 the Inspector uses only its public-key routines: MuSig2 key sorting and aggregation
-([BIP327](../../../docs/HELP.md#bip327-musig2)) and Taproot output keys with their tweaks.
+([BIP327](../HELP.md#bip327-musig2)) and Taproot output keys with their tweaks.
 
 With them it computes and cross-checks the addresses of `musig(…)` descriptors, their
 [BIP328](https://github.com/bitcoin/bips/blob/master/bip-0328.mediawiki) aggregate keys and the

@@ -54,17 +54,8 @@ describe("the documented capabilities", () => {
       await PublicActivityReport.create({ ...state, results: [] }, "csv")
     ).blob.text();
     expect(csv.split(/\r?\n/u)[0]).toBe(header.map((name) => `"${name}"`).join(","));
-    const guide = read("apps/activity-viewer/docs/EXPORT_SCHEMA.md");
-    for (const column of [
-      "nonce",
-      "account_ids",
-      "assets",
-      "included_in",
-      "token_network",
-      "token_id",
-      "deleted_account_ids",
-    ]) {
-      expect(header).toContain(column);
+    const guide = read("docs/activity-viewer/EXPORT_SCHEMA.md");
+    for (const column of header) {
       expect(guide).toContain(`\`${column}\``);
     }
     expect(guide).not.toMatch(/\blast column\b/u);
@@ -81,8 +72,8 @@ describe("the documented capabilities", () => {
   it("name no EVM network the table leaves out", () => {
     expect(Object.keys(EVM_NETWORKS)).not.toContain("hyperevm");
     for (const path of [
-      "apps/key-derivation/README.md",
-      "apps/key-derivation/docs/GUIDE.md",
+      "docs/derivation-tool/README.md",
+      "docs/derivation-tool/GUIDE.md",
       "README.md",
     ])
       expect(read(path)).not.toMatch(/HyperEVM/u);
@@ -172,7 +163,7 @@ describe("the documented capabilities", () => {
     expect(leaving.map(({ id }) => id)).toEqual(Object.keys(PATH_SECTIONS));
     for (const [id, anchor] of Object.entries(PATH_SECTIONS))
       expect(guide, id).toContain(
-        `(../../../docs/HELP.md#${githubSlug(help.get(anchor)?.heading ?? anchor)})`,
+        `(../HELP.md#${githubSlug(help.get(anchor)?.heading ?? anchor)})`,
       );
     // Change against an Address branch or a Role: the guide names the coins of every branch level.
     for (const { id, group } of coins.filter(
@@ -203,9 +194,9 @@ describe("the documented capabilities", () => {
     expect(pattern).toContain("chosen in **Shamir shares** makes one pattern per share");
     const documents = [
       ...HELP_PATHS,
-      "apps/key-derivation/README.md",
+      "docs/derivation-tool/README.md",
       "README.md",
-      "apps/key-derivation/docs/GUIDE.md",
+      "docs/derivation-tool/GUIDE.md",
     ].map(read);
     // Codex32's section has a "Create records" button of its own.
     for (const text of [page, ...documents])
@@ -214,7 +205,7 @@ describe("the documented capabilities", () => {
 
   // AUD-044-DOC003: only an export that holds a private value waits for Show private keys.
   it("say which selected-row exports need the private keys shown", () => {
-    const guide = read("apps/key-derivation/docs/GUIDE.md");
+    const guide = read("docs/derivation-tool/GUIDE.md");
     const paragraph = guide.split("\n\n").find((text) => text.includes("Copy addresses"));
     expect(paragraph).toContain(
       "**Copy addresses** and **Copy public keys** work while they stay hidden",
@@ -230,7 +221,7 @@ describe("the documented capabilities", () => {
 
   it("name the Deriver's watch-only exports as the page shows them", () => {
     const help = helpByAnchor();
-    const guide = read("apps/key-derivation/docs/GUIDE.md");
+    const guide = read("docs/derivation-tool/GUIDE.md");
     // The Account export button and its dialog's formats and commands, as the template writes them.
     const page = read("apps/key-derivation/src/index.html");
     const start = page.indexOf('<div id="account-descriptor-export"');
@@ -266,7 +257,7 @@ describe("the documented capabilities", () => {
       "Copy public scan key",
       "Copy multisig cosigner xpub",
     ])
-      for (const text of [allHelp, guide, read("apps/key-derivation/README.md")])
+      for (const text of [allHelp, guide, read("docs/derivation-tool/README.md")])
         expect(text).not.toContain(label);
   });
 });

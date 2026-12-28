@@ -1,4 +1,4 @@
-// The links inside docs/HELP.md work on GitHub and in plain Markdown previewers: each leads to the
+// The links inside each field reference work on GitHub and in plain Markdown previewers: each leads to the
 // anchor GitHub gives a heading, or to an anchor line `<a id>` that the code references (the
 // target of a tool's "More" link). No two headings share an anchor, and the contents list every
 // chapter and its sections in order.
@@ -55,9 +55,7 @@ for (const { path, markdown: DOCUMENT } of documents)
           (line) =>
             line.trim() !== "" &&
             !/^<(?:\/?details>|summary>.*<\/summary>|a id="[a-z0-9-]+"><\/a>)/u.test(line),
-        )
-        // The methods under "Backup and recovery methods" are listed too.
-        .filter((line) => !line.startsWith("    - "));
+        );
       expect(listed).toEqual(expected);
     });
   });

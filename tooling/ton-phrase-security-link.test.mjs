@@ -1,5 +1,5 @@
 // The "?" of "Generate a phrase the Telegram wallet accepts" leads, by its one "More" link, to the
-// option's section of apps/key-derivation/docs/HELP.md, which links the security note on such a phrase protected with
+// option's section of docs/derivation-tool/HELP.md, which links the security note on such a phrase protected with
 // MHFE: that link must land on a heading that exists, and the option and its "?" are in every
 // build with TON and in no build without it.
 import { readFileSync } from "node:fs";
@@ -19,7 +19,7 @@ const TEMPLATE = readFileSync(resolve(ROOT, "apps/key-derivation/src/index.html"
 
 /** The security note: its path from the repository root, and the id GitHub gives its heading. */
 const NOTE = {
-  path: "apps/key-derivation/SECURITY.md",
+  path: "docs/derivation-tool/SECURITY.md",
   anchor: "a-phrase-the-telegram-wallet-accepts-protected-with-mhfe",
 };
 
@@ -49,12 +49,10 @@ describe("the Telegram option's way to its security note", () => {
     expect(notes).toContain("\n## A phrase the Telegram wallet accepts, protected with MHFE\n");
   });
 
-  it("is linked from the option's section of apps/key-derivation/docs/HELP.md", () => {
-    const help = helpSections(
-      readFileSync(resolve(ROOT, "apps/key-derivation/docs/HELP.md"), "utf8"),
-    );
+  it("is linked from the option's section of docs/derivation-tool/HELP.md", () => {
+    const help = helpSections(readFileSync(resolve(ROOT, "docs/derivation-tool/HELP.md"), "utf8"));
     const section = help.find(({ anchor }) => anchor === "deriver-ton-phrase");
-    expect(section?.text).toContain(`](../SECURITY.md#${NOTE.anchor})`);
+    expect(section?.text).toContain(`](SECURITY.md#${NOTE.anchor})`);
   });
 
   it("is reached from the option's help in the Multi-Chain Deriver, whose one link is More", () => {

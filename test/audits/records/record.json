@@ -6492,7 +6492,7 @@
       "stage": "documentation-layout",
       "path": "docs/audits/0.1.4.md",
       "sha256Before": "4b4f595f59f1a58be3f2a3049cb853ce7625bc8a79663ddf2c314979e191b553",
-      "sha256After": "2f7f02391fae5722b4b5889eb407854e57d86048f2240554671133dc6356d70a",
+      "sha256After": "7f613b5aefcb42542da6a240a4134746e8c1b76b0219f4ff9e7b16f783eb1261",
       "edits": [
         {
           "line": 2,
@@ -6518,6 +6518,11 @@
           "line": 302,
           "before": "- **Working tree:** Dirty working tree: 46 modified tracked files and 55 untracked files.\n\nIdentifiers and record structure were normalized on 2026-09-18; this is not a new audit execution. Unknown historical fields remain explicitly unrecorded. Status reflects this report and its recorded addenda, not a fresh assessment of current code. See [the standard](AUDIT_STANDARD.md) and [the legacy ID mapping](LEGACY_FINDING_IDS.md).",
           "after": "- **Working tree:** Dirty working tree: 46 modified tracked files and 55 untracked files."
+        },
+        {
+          "line": 604,
+          "before": "**Location:** [Inspector README:11](../../apps/psbt-inspector/README.md#L11).",
+          "after": "**Location:** Inspector README, line 11 in the reviewed snapshot."
         },
         {
           "line": 765,
@@ -6730,6 +6735,29 @@
           "line": 28,
           "before": "This folder was `docs/audits/AUD-023-harnesses/` until the reports were collected by version ([report-versions](../../../report-versions/README.md)); the commands above use its new path.",
           "after": "[Restore the original report and scripts](../../../../../test/audits/README.md) if a check uses the former paths."
+        }
+      ]
+    },
+    {
+      "stage": "documentation-layout",
+      "path": "docs/audits/harnesses/0.1.5/AUD-023/build-doc-links.py",
+      "sha256Before": "ec526dee319e5d54ad2ce225bb2fd851fa45d0be70f606dea1477251423d56f3",
+      "sha256After": "2442d931619b5d149daed95cac795f038b60042c782bc201ff51b44b9855e34b",
+      "edits": [
+        {
+          "line": 7,
+          "before": "DOCS = [\"README.md\", \"RELEASING.md\", \"THIRD_PARTY_NOTICES.md\", \"docs/BUILD_MODULES.md\",",
+          "after": "DOCS = [\"README.md\", \"docs/RELEASING.md\", \"docs/THIRD_PARTY_NOTICES.md\", \"docs/BUILD_MODULES.md\","
+        },
+        {
+          "line": 9,
+          "before": "        \"apps/key-derivation/README.md\", \"apps/activity-viewer/README.md\",",
+          "after": "        \"docs/derivation-tool/README.md\", \"docs/activity-viewer/README.md\","
+        },
+        {
+          "line": 10,
+          "before": "        \"apps/discovery-scanner/README.md\", \"apps/psbt-inspector/README.md\"]",
+          "after": "        \"docs/discovery-scanner/README.md\", \"docs/psbt-inspector/README.md\"]"
         }
       ]
     },

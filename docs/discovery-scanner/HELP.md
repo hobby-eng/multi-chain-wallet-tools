@@ -1,6 +1,6 @@
 # Discovery Scanner field reference
 
-[Overview](../README.md) · [User guide](GUIDE.md) · [Standards, key formats and coins](../../../docs/HELP.md)
+[Discovery Scanner README](README.md) · [User guide](GUIDE.md) · [Standards, key formats and coins](../HELP.md)
 
 ## Contents
 
@@ -22,7 +22,7 @@
 The selected input mode determines which search controls appear. **Public keys** uses a watch-only
 source. **Recovery phrase** unlocks seed-based discovery and, where included, custom paths. A
 selective build may omit either mode. Check the
-[supported networks](../../../README.md#supported-coins-and-networks) for the available sources.
+[supported networks](../../README.md#supported-coins-and-networks) for the available sources.
 
 Check [what the Scanner sends](#what-stays-local-and-what-the-scanner-sends) before starting. The
 [input guide](GUIDE.md#match-passphrases-to-phrases) explains how to pair each
@@ -36,8 +36,8 @@ candidate with its own passphrase.
 covers, besides the coin's standard profiles. It is offered for Bitcoin, Dash and the EVM networks,
 but not in the [search across selected coins](#search-across-selected-coins).
 
-A mistyped path finds nothing, and an empty result covers only that one path. The Key Derivation
-tool takes no custom paths, so it cannot open a finding made here.
+An empty result covers only the path you entered. Check each path component for typing errors.
+The Derivation Tool cannot open a result that requires a custom path.
 
 <a id="scanner-custom-path-range"></a>
 
@@ -66,7 +66,7 @@ Dash (coin type 1 on testnet), `m/44'/60'/0'/0/{index}` for Ethereum.
 
 The address made from each key: Legacy P2PKH, Nested SegWit P2SH-P2WPKH, Native SegWit P2WPKH or
 Taproot BIP86 P2TR for Bitcoin, Dash Core P2PKH for Dash, the
-[EIP-55](../../../docs/HELP.md#eip-55-checksummed-ethereum-addresses) EOA address for an EVM
+[EIP-55](../HELP.md#eip-55-checksummed-ethereum-addresses) EOA address for an EVM
 network. Pick the type the wallet showed.
 
 <a id="scanner-custom-path-count"></a>
@@ -143,7 +143,7 @@ phrase. It reaches only what the key derives: an account xpub its receive and ch
 branch xpub its chain, a public key its own addresses.
 
 Other hardened accounts need the private parent
-([hardened derivation](../../../docs/HELP.md#hardened-and-normal-derivation)), and a Bitcoin
+([hardened derivation](../HELP.md#hardened-and-normal-derivation)), and a Bitcoin
 wallet's Legacy, SegWit and Taproot accounts each have their own xpub. The
 [seed phrase search](#seed-phrase-search) reaches further.
 
@@ -152,10 +152,10 @@ wallet's Legacy, SegWit and Taproot accounts each have their own xpub. The
 #### Public key or batch
 
 One key per line, coin detected locally. Bitcoin: `xpub`, `ypub`, `zpub` or testnet forms
-([SLIP-132](../../../docs/HELP.md#slip-132-extended-key-version-bytes)), a bare xpub tried as
+([SLIP-132](../HELP.md#slip-132-extended-key-version-bytes)), a bare xpub tried as
 candidate account formats, or a checksummed descriptor with key origin such as
 `wpkh([fingerprint/84'/0'/0']xpub…/0/*)`
-([BIP380](../../../docs/HELP.md#bip380-to-bip394-output-script-descriptors)).
+([BIP380](../HELP.md#bip380-to-bip394-output-script-descriptors)).
 
 Dash: an account or Platform xpub, a checksummed public Dash Core `pkh(…/0/*)` or `/1/*` descriptor
 (BIP44, legacy mobile or DIP9 CoinJoin origin), an identity public key, or an Orchard full,
@@ -185,7 +185,7 @@ tabs.
 #### Coin (Scanner)
 
 The coin whose wallets are derived, in the Multi-Chain Edition; the Dash Community Edition has no
-Coin field and scans [Dash](../../../docs/HELP.md#dash). EVM and account networks are grouped
+Coin field and scans [Dash](../HELP.md#dash). EVM and account networks are grouped
 apart. The **Public keys** tab offers only Bitcoin, Dash and the EVM networks.
 
 <a id="scanner-network"></a>
@@ -207,7 +207,7 @@ for keys that encode none.
 The first account number `a`, default 0, at the hardened account level of standard paths such as
 `m/44'/0'/a'/…`. Layouts with accounts at the address level, such as Ledger Live's
 `m/44'/60'/i'/0/0`, start counting at `a`. See
-[derivation paths](../../../docs/HELP.md#derivation-path).
+[derivation paths](../HELP.md#derivation-path).
 
 <a id="scanner-reveal-input"></a>
 
@@ -231,10 +231,10 @@ to rescan with other settings.
 ### Release passport (Scanner)
 
 Identifies the build; the
-[Deriver's passport](../../key-derivation/docs/HELP.md#release-passport-deriver) explains its rows.
+[Derivation Tool's passport](../derivation-tool/HELP.md#release-passport-derivation-tool) explains its rows.
 The Scanner adds the isolation check of the Secret Vault and Network Worker, and scanning stays
 disabled until the derivation and secret-egress self-tests pass;
-[SELF_TESTS.md](../../../docs/SELF_TESTS.md) lists the checks.
+[SELF_TESTS.md](../SELF_TESTS.md) lists the checks.
 
 <a id="scanner-passport-full-self-test"></a>
 
@@ -285,7 +285,7 @@ keeps the addresses it had checked, says **Cancelled** or **Stopped** and marks 
 
 During a scan, choose **Cancel** first. **Clear all** then removes phrases, passphrases, public
 keys, the API key, candidate lists, scan results and prepared exports. Look for confirmation below
-the workflow steps. Close the tab when finished. See [memory limits](../../../docs/SECURITY_AUDIT.md#residual-risks-and-limitations).
+the workflow steps. Close the tab when finished. See [memory limits](../SECURITY_AUDIT.md#residual-risks-and-limitations).
 
 <a id="scanner-progress"></a>
 
@@ -299,15 +299,65 @@ elapsed. Errors show in the red box above; a status line says what the page is d
 
 ### Scan coverage
 
-The second panel sets what is checked and how far: component boxes for Dash, the coin's own path
-profiles otherwise, and an optional custom derivation path with its range. Each Dash part has its
-own box and its own help, and a part left unticked is not scanned; the path profiles of any other
-coin are all scanned, and one **?** describes them.
+Choose a coin to see which paths the scan checks. Changing the accounts, branches or custom path
+updates the request estimate. Scans can continue beyond that estimate when they find used addresses.
 
-Its estimate counts the minimum address batches, each custom path's own batches, the 20-address
-gaps after used addresses, the identity proof calls (from the empty-gap limit, where a scan that
-finds none stops, to the maximum attempts) and the parallel requests, and changes with every box
-and with the custom path's range.
+Check the [receive and change minimums](#receive-and-change-minimums) if the wallet left a long
+gap between addresses. A minimum tells the Scanner how far to look even when it finds nothing.
+The [gap limit](#gap-limit-and-large-scans) determines how far to continue after a match.
+
+<a id="scanner-coin-note"></a>
+
+#### What a coin's scan covers
+
+Open **?** beside **Scan coverage** to see the selected coin's paths, providers and exclusions.
+Bitcoin checks BIP44, BIP49, BIP84 and BIP86 families. EVM networks include the standard MetaMask
+path, Ledger Live accounts and the legacy Ledger/MEW path. For Dash, each component has its own
+checkbox and help text. A cleared checkbox excludes that component.
+For a wallet with a nonstandard path, compare your records with the
+[custom path settings](#custom-derivation-path) before expanding the search.
+
+<a id="scanner-stablecoins"></a>
+
+#### USDT and USDC in a scan
+
+In builds with USDT or USDC, mainnet scans also read each checked address's token balance: seed and
+public-key scans on EVM networks (BNB Chain with Binance's copies, which the section's note names
+as such), seed scans on Tron, Solana, NEAR, TON, Hedera, Stellar, the XRP Ledger and Injective.
+
+The network's own provider
+([as in the Viewer](../activity-viewer/HELP.md#stablecoin-address-viewer)) answers the
+Network Worker's `token.balances` request, one more request per address batch (per address where
+read singly), counted in the estimate. History is not read.
+
+An address with the token, or with its token account, trust line, association or storage
+registration, counts as used for the [gap limit](#gap-limit-and-large-scans), so a wallet that only
+received stablecoins is scanned past its first addresses.
+
+Where only current balances show (EVM networks, Tron, Injective), an address that sent all its
+tokens counts as used only through its own transactions (nonce, or Tron account), and one emptied
+by a gasless transfer someone else paid for may not count.
+
+Holders are listed even without the network's coin, with token balance and identifier, under a
+**USDT located** or **USDC located** total that JSON fields and the CSV `metadata` column carry.
+The note names the fee coin ([tokens and coins](../HELP.md#tokens-and-coins)).
+
+A Hedera account that two keys reach is listed under both, and counts once in the located total:
+take that total, not the sum of the CSV rows.
+
+<a id="scanner-cardano-key"></a>
+
+#### Demeter API key (Scanner)
+
+For Cardano, enter your [Demeter key](../PROVIDERS.md#cardano-access). A key is 16 to
+128 letters, digits, `-` or `_`; phrase-, seed- or key-like text is refused before sending.
+**Show** reveals it.
+
+The key goes only to `cardano-mainnet.blockfrost-m1.dmtr.host` in the `project_id` header,
+redirects are refused, and it is never saved, exported or shown; **Clear all** or a reload removes
+it. Demeter can link the stake addresses of every checked account, and the addresses of used ones,
+to each other and your account. Requests run one at a time, at least 210 ms apart, under the free
+tier's 5 per second.
 
 <a id="scanner-dash-core"></a>
 
@@ -318,17 +368,18 @@ type 1 on testnet), as far as the [Core minimums](#receive-and-change-minimums) 
 Dash wallet keeps its coins here, so leave the box ticked unless the wallet is known
 to use other paths.
 
-The vault derives the addresses, and DashScan receives them in batches of up to 100. See
-[Core BIP44](../../../docs/HELP.md#dash-core-bip44).
+The vault derives the addresses, and DashScan receives them in batches of 100 or fewer. See
+[Core BIP44](../HELP.md#dash-core-bip44).
 
 <a id="scanner-platform-addresses"></a>
 
 #### Platform addresses
 
-[DIP17](../../../docs/HELP.md#dip17-and-dip18-dash-platform-payment-keys-and-addresses) and
-[DIP18](../../../docs/HELP.md#dip17-and-dip18-dash-platform-payment-keys-and-addresses) payment
+[DIP17](../HELP.md#dip17-and-dip18-dash-platform-payment-keys-and-addresses) and
+[DIP18](../HELP.md#dip17-and-dip18-dash-platform-payment-keys-and-addresses) payment
 addresses on the receive chain `m/9'/5'/17'/a'/0'/i` and the change chain `…/1'/i`, with balances
-proved by DAPI evonodes and history from Platform Explorer.
+proved by DAPI evonodes and history from Platform Explorer. The Scanner checks addresses in
+batches of 100 or fewer.
 
 **Platform minimum per receive/change chain** (`platform-address-count`, default 100) sets each
 chain's minimum. A wallet that never used Dash Platform has nothing here; untick the box to save
@@ -338,8 +389,10 @@ the proof requests.
 
 #### Platform identities
 
+At most 2 Identity proof requests run at once. The Scanner counts empty results in index order.
+
 Identities registered with keys of this phrase
-([DIP13](../../../docs/HELP.md#dip13-identities-in-hd-wallets)). For each identity index the vault
+([DIP13](../HELP.md#dip13-identities-in-hd-wallets)). For each identity index the vault
 derives the first authentication key, `m/9'/5'/5'/0'/0'/identity_index'/key_index'`, sends only its
 HASH160 and asks DAPI, with a proof, for an identity that holds it.
 
@@ -352,7 +405,7 @@ at most **Identity maximum attempts** (default 100).
 #### Orchard pool
 
 Scans the whole Orchard shielded pool for notes of the account `m/32'/5'/a'`
-([ZIP-32](../../../docs/HELP.md#zip-32-shielded-hd-wallets)), 2,048 encrypted notes a page, which
+([ZIP-32](../HELP.md#zip-32-shielded-hd-wallets)), 2,048 encrypted notes a page, which
 the vault decrypts with the account's viewing key. It stops after two empty answers in a
 row or at 4,096 pages.
 
@@ -368,14 +421,14 @@ layout), each checked to **Legacy mobile per branch** (default 100). Wallets wit
 pools are not covered and still need `wallet.dat` or exported private keys.
 
 Tick it only for a wallet restored from such a backup, since it adds two more chains of lookups.
-See [legacy mobile](../../../docs/HELP.md#dash-legacy-mobile-core).
+See [legacy mobile](../HELP.md#dash-legacy-mobile-core).
 
 <a id="scanner-coinjoin"></a>
 
 #### Dash Mobile CoinJoin (DIP9)
 
 The CoinJoin chains of Dash mobile wallets
-([DIP9](../../../docs/HELP.md#dip9-feature-derivation-paths)), external `m/9'/5'/4'/a'/0/i` and
+([DIP9](../HELP.md#dip9-feature-derivation-paths)), external `m/9'/5'/4'/a'/0/i` and
 internal `…/1/i`, as the path line under the boxes shows for the selected network and account.
 
 **CoinJoin external minimum** (default 100) and **CoinJoin internal minimum** (default 20) size
@@ -405,60 +458,6 @@ registration and its inputs. **Registration funding keys to compare** (default 1
 It needs **Platform identities** and adds one transaction lookup for each identity found, so leave
 it off unless you need to trace where an identity's credits came from.
 
-<a id="scanner-coin-note"></a>
-
-#### What a coin's scan covers
-
-For a coin other than Dash, the "?" beside the **Scan coverage** heading says what a phrase scan of
-the chosen coin checks: its path profiles (the BIP44, BIP49, BIP84 and BIP86 families for Bitcoin;
-the standard MetaMask path, Ledger Live accounts and the legacy Ledger/MEW path for EVM networks),
-the 20-address gap, what is left out (other tokens, contract wallets, staking, history where not
-read) and which providers receive the addresses.
-
-Dash has its component boxes instead, each with its own "?".
-
-<a id="scanner-stablecoins"></a>
-
-#### USDT and USDC in a scan
-
-In builds with USDT or USDC, mainnet scans also read each checked address's token balance: seed and
-public-key scans on EVM networks (BNB Chain with Binance's copies, which the section's note names
-as such), seed scans on Tron, Solana, NEAR, TON, Hedera, Stellar, the XRP Ledger and Injective.
-
-The network's own provider
-([as in the Viewer](../../activity-viewer/docs/HELP.md#stablecoin-address-viewer)) answers the
-Network Worker's `token.balances` request, one more request per address batch (per address where
-read singly), counted in the estimate. History is not read.
-
-An address with the token, or with its token account, trust line, association or storage
-registration, counts as used for the [gap limit](#gap-limit-and-large-scans), so a wallet that only
-received stablecoins is scanned past its first addresses.
-
-Where only current balances show (EVM networks, Tron, Injective), an address that sent all its
-tokens counts as used only through its own transactions (nonce, or Tron account), and one emptied
-by a gasless transfer someone else paid for may not count.
-
-Holders are listed even without the network's coin, with token balance and identifier, under a
-**USDT located** or **USDC located** total that JSON fields and the CSV `metadata` column carry.
-The note names the fee coin ([tokens and coins](../../../docs/HELP.md#tokens-and-coins)).
-
-A Hedera account that two keys reach is listed under both, and counts once in the located total:
-take that total, not the sum of the CSV rows.
-
-<a id="scanner-cardano-key"></a>
-
-#### Demeter API key (Scanner)
-
-For Cardano, enter your [Demeter key](../../../docs/PROVIDERS.md#cardano-access). A key is 16 to
-128 letters, digits, `-` or `_`; phrase-, seed- or key-like text is refused before sending.
-**Show** reveals it.
-
-The key goes only to `cardano-mainnet.blockfrost-m1.dmtr.host` in the `project_id` header,
-redirects are refused, and it is never saved, exported or shown; **Clear all** or a reload removes
-it. Demeter can link the stake addresses of every checked account, and the addresses of used ones,
-to each other and your account. Requests run one at a time, at least 210 ms apart, under the free
-tier's 5 per second.
-
 <a id="scanner-receive-change-minimum"></a>
 
 #### Receive and change minimums
@@ -469,7 +468,7 @@ the coin: **Core receive minimum** and **Core change minimum** for Dash,
 **… address minimum** for account networks.
 
 Cardano reads stake accounts and ignores them. See
-[receive and change addresses](../../../docs/HELP.md#receive-and-change-addresses).
+[receive and change addresses](../HELP.md#receive-and-change-addresses).
 
 <a id="scanner-watch-only-minimum"></a>
 
@@ -515,14 +514,14 @@ its full gap could not be checked.
 
 The **Recovery phrase** tab ("Broad wallet search") is the widest search: a phrase reaches every
 hardened account and standard layout of the coin. The vault turns each phrase and passphrase into a
-seed ([BIP39](../../../docs/HELP.md#bip39-recovery-phrases)), derives keys for every path profile
-of the coin ([BIP32](../../../docs/HELP.md#bip32-hierarchical-deterministic-wallets),
-[BIP44](../../../docs/HELP.md#bip44-multi-account-hierarchy) and the coin's own schemes) and passes
+seed ([BIP39](../HELP.md#bip39-recovery-phrases)), derives keys for every path profile
+of the coin ([BIP32](../HELP.md#bip32-hierarchical-deterministic-wallets),
+[BIP44](../HELP.md#bip44-multi-account-hierarchy) and the coin's own schemes) and passes
 only addresses to the Network Worker.
 
 The page has network access even though the vault does not, so use a computer you would trust with
 the wallet. To look at a known address without the phrase, use the
-[Activity Viewer](../../activity-viewer/docs/HELP.md#activity-viewer).
+[Activity Viewer](../activity-viewer/HELP.md#activity-viewer).
 
 <a id="scanner-seed-mode"></a>
 
@@ -563,7 +562,7 @@ checksum before any scan. The field stays masked until you press [Show input](#s
 The extra word or sentence some wallets add, sometimes called the 25th word; leave it blank if none
 was used. A different passphrase gives a different wallet, so an empty result under a wrong one
 says nothing about the real wallet. See
-[from words to the seed](../../../docs/HELP.md#from-words-to-the-seed).
+[from words to the seed](../HELP.md#from-words-to-the-seed).
 
 <a id="scanner-batch-phrases"></a>
 
@@ -588,12 +587,12 @@ request limit first.
 
 #### Import a MnemoCode candidate list
 
-An encrypted list from the Deriver is called `candidates.age`. A plaintext `candidates.mncl` file
+An encrypted list from the Derivation Tool is called `candidates.age`. A plaintext `candidates.mncl` file
 exposes every phrase. The Scanner preserves
-[MnemoCode](../../key-derivation/docs/HELP.md#mnemocode) numbering and checks the list without
+[MnemoCode](../derivation-tool/HELP.md#mnemocode) numbering and checks the list without
 displaying the phrases.
 
-- **Show the Scanner key** provides a one-time age recipient key. Give this key to the Deriver or
+- **Show the Scanner key** provides a one-time age recipient key. Give this key to the Derivation Tool or
   MnemoCode before saving the file. Keep the Scanner page open until it has read the file. Closing
   it loses the key.
 - For password encryption, enter the **List passphrase**. The scrypt step needs about 256 MiB.
@@ -608,6 +607,6 @@ The **Secret Vault** derives addresses inside a network-blocked frame. The Netwo
 public queries, including addresses, stake addresses, identity key hashes, Orchard position ranges
 or transaction hashes. Your Demeter key is also needed for Cardano requests.
 
-The [provider directory](../../../docs/PROVIDERS.md) lists destinations and versions. Each service
+The [provider directory](../PROVIDERS.md) lists destinations and versions. Each service
 can associate the addresses in a batch with your IP address and request times. See
-[request validation and cancellation](../SECURITY.md#request-limits-and-cancellation).
+[request validation and cancellation](SECURITY.md#request-limits-and-cancellation).

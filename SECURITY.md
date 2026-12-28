@@ -14,12 +14,12 @@ Fixes target the current source. Downloaded files don't update themselves.
 
 ## Secret isolation and network access
 
-| Tool                                          | What to keep in mind                                                                              |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| [Deriver](apps/key-derivation/SECURITY.md)    | Disconnect before entering secrets. Protect backups and private exports like the original wallet. |
-| [Inspector](apps/psbt-inspector/SECURITY.md)  | Work offline. Compare payment details and any change output with your own wallet.                 |
-| [Viewer](apps/activity-viewer/SECURITY.md)    | Use public input or a supported viewing key. A viewing key can reveal private activity.           |
-| [Scanner](apps/discovery-scanner/SECURITY.md) | Prefer a public account export. A connected computer can see any phrase you enter.                |
+| Tool                                                | What to keep in mind                                                                              |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| [Derivation Tool](docs/derivation-tool/SECURITY.md) | Disconnect before entering secrets. Protect backups and private exports like the original wallet. |
+| [Inspector](docs/psbt-inspector/SECURITY.md)        | Work offline. Compare payment details and any change output with your own wallet.                 |
+| [Viewer](docs/activity-viewer/SECURITY.md)          | Use public input or a supported viewing key. A viewing key can reveal private activity.           |
+| [Scanner](docs/discovery-scanner/SECURITY.md)       | Prefer a public account export. A connected computer can see any phrase you enter.                |
 
 ## Limits and verification evidence
 

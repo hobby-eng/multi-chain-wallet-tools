@@ -5,12 +5,12 @@
 Choose the tool that needs the least sensitive input. If a public address answers your question,
 keep the phrase on the offline computer. For a wider search, transfer a watch-only export.
 
-| Tool                                                              | Where it runs | What you need to protect                                                 |
-| ----------------------------------------------------------------- | ------------- | ------------------------------------------------------------------------ |
-| [Wallet Key Derivation Tool](../apps/key-derivation/SECURITY.md)  | Offline       | Recovery phrases, passphrases, private keys and backups                  |
-| [PSBT & Multisig Inspector](../apps/psbt-inspector/SECURITY.md)   | Offline       | Unsigned transactions, cosigner paths, BIP38 keys and passwords          |
-| [Wallet Activity Viewer](../apps/activity-viewer/SECURITY.md)     | Online        | Address associations, viewing keys and API credentials                   |
-| [Wallet Discovery Scanner](../apps/discovery-scanner/SECURITY.md) | Online        | Wallet inputs on the device and the public identifiers sent to providers |
+| Tool                                                      | Where it runs | What you need to protect                                                 |
+| --------------------------------------------------------- | ------------- | ------------------------------------------------------------------------ |
+| [Derivation Tool](derivation-tool/SECURITY.md)            | Offline       | Recovery phrases, passphrases, private keys and backups                  |
+| [PSBT & Multisig Inspector](psbt-inspector/SECURITY.md)   | Offline       | Unsigned transactions, cosigner paths, BIP38 keys and passwords          |
+| [Wallet Activity Viewer](activity-viewer/SECURITY.md)     | Online        | Address associations, viewing keys and API credentials                   |
+| [Wallet Discovery Scanner](discovery-scanner/SECURITY.md) | Online        | Wallet inputs on the device and the public identifiers sent to providers |
 
 ## What the checks cover
 
@@ -44,7 +44,7 @@ retain data. A compromised host can also change an address after it appears on s
 
 The four Rust/WASM modules built here wipe freed allocations. A panic with `panic=abort` skips Rust
 destructors. Dependency and stack copies can survive. The Dash module clears 128 KiB below the
-derivation call on normal return. It returns a spending key for display in the Deriver. The Scanner
+derivation call on normal return. It returns a spending key for display in the Derivation Tool. The Scanner
 keeps only the viewing key inside its vault. The Zcash module keeps its Orchard spending key in
 WASM.
 

@@ -46,7 +46,7 @@ export const PRODUCT_FACTS = Object.freeze({
     "Dash Orchard",
   ]),
   tools: Object.freeze([
-    "Wallet Key Derivation Tool",
+    "Derivation Tool",
     "Wallet Activity Viewer",
     "Wallet Discovery Scanner",
     "PSBT & Multisig Inspector",

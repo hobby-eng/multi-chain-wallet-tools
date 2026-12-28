@@ -4,14 +4,14 @@
 
 ## Choose a tool
 
-| Tool overview                                            | User guide                                                     | Fields and errors                                         | Implementation                                                        |
-| -------------------------------------------------------- | -------------------------------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------- |
-| [Deriver](../apps/key-derivation/README.md)              | [Work with seed phrases](../apps/key-derivation/docs/GUIDE.md) | [Field reference](../apps/key-derivation/docs/HELP.md)    | [Key derivation](../apps/key-derivation/README.md#how-it-works)       |
-| [Activity Viewer](../apps/activity-viewer/README.md)     | [Check activity](../apps/activity-viewer/docs/GUIDE.md)        | [Field reference](../apps/activity-viewer/docs/HELP.md)   | [Lookup and history](../apps/activity-viewer/README.md#how-it-works)  |
-| [Discovery Scanner](../apps/discovery-scanner/README.md) | [Find used addresses](../apps/discovery-scanner/docs/GUIDE.md) | [Field reference](../apps/discovery-scanner/docs/HELP.md) | [Request isolation](../apps/discovery-scanner/README.md#how-it-works) |
-| [PSBT Inspector](../apps/psbt-inspector/README.md)       | [Inspect a transaction](../apps/psbt-inspector/docs/GUIDE.md)  | [Field reference](../apps/psbt-inspector/docs/HELP.md)    | [Transaction parsing](../apps/psbt-inspector/README.md#how-it-works)  |
+| Tool overview                                           | User guide                                         | Fields and errors                            | Implementation                                                |
+| ------------------------------------------------------- | -------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------- |
+| [Derivation Tool README](derivation-tool/README.md)     | [Work with seed phrases](derivation-tool/GUIDE.md) | [Field reference](derivation-tool/HELP.md)   | [Key derivation](derivation-tool/README.md#how-it-works)      |
+| [Activity Viewer README](activity-viewer/README.md)     | [Check activity](activity-viewer/GUIDE.md)         | [Field reference](activity-viewer/HELP.md)   | [Lookup and history](activity-viewer/README.md#how-it-works)  |
+| [Discovery Scanner README](discovery-scanner/README.md) | [Find used addresses](discovery-scanner/GUIDE.md)  | [Field reference](discovery-scanner/HELP.md) | [Request isolation](discovery-scanner/README.md#how-it-works) |
+| [PSBT Inspector README](psbt-inspector/README.md)       | [Inspect a transaction](psbt-inspector/GUIDE.md)   | [Field reference](psbt-inspector/HELP.md)    | [Transaction parsing](psbt-inspector/README.md#how-it-works)  |
 
-[Compare backup methods](../apps/key-derivation/README.md#backup-methods) · [Data flow and trust boundaries](ARCHITECTURE.md#data-flow-and-trust-boundaries)
+[Compare backup methods](derivation-tool/README.md#backup-methods) · [Data flow and trust boundaries](ARCHITECTURE.md#data-flow-and-trust-boundaries)
 
 ## Shared reference
 

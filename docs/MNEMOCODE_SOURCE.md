@@ -1,6 +1,6 @@
 # MnemoCode source
 
-The Deriver's `mnemocode` and `mnemocode-cards` build features and the candidate-list import of the
+The Derivation Tool's `mnemocode` and `mnemocode-cards` build features and the candidate-list import of the
 Discovery Scanner contain no implementation of MnemoCode's rules, with one exception: the invented
 card identities that a decoy's Generate copies (see "What this project adds").
 
@@ -16,20 +16,20 @@ so that a page embeds only the modules it uses:
 
 | Profile                         | Used by                                | Holds                                                                                                                         |
 | ------------------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `multi-chain/key-derivation`    | The Multi-Chain Deriver                | Every module (phrase, wallet, QR, candidates, SSKR, recovery, cards, embroidery, files), the 13 card designs and the 12 coins |
-| `dash-community/key-derivation` | The Dash Community Deriver             | Every module, the 13 card designs and Dash only                                                                               |
+| `multi-chain/key-derivation`    | The Multi-Chain Derivation Tool        | Every module (phrase, wallet, QR, candidates, SSKR, recovery, cards, embroidery, files), the 13 card designs and the 12 coins |
+| `dash-community/key-derivation` | The Dash Community Derivation Tool     | Every module, the 13 card designs and Dash only                                                                               |
 | `multi-chain/discovery-scanner` | The Discovery Scanner of both editions | Candidate lists only, with no coin                                                                                            |
 
 Each profile folder holds `mnemocode.wasm`, the wasm-bindgen glue `mnemocode.js`, its types
 `mnemocode.d.ts` and `modules.json` (the version, modules, units and file hashes).
 `tooling/mnemocode-wasm-plugin.mjs` resolves `@ckd/mnemocode-wasm/*` to the page's own profile when
-a page is built; `tsconfig.json` maps the same names to the multi-chain Deriver's types, which hold
+a page is built; `tsconfig.json` maps the same names to the multi-chain Derivation Tool's types, which hold
 every module, for type checking and tests.
 
 A selective build (`--coins`, `--features`) still embeds the whole file of its page: the file is
 one upstream unit. The composition gates check what this project's own modules reach;
-`--exclude mnemocode` removes MnemoCode from the Deriver entirely, and `--exclude mnemocode-cards`
-removes the card and heir-sheet controls, while the Deriver's file keeps MnemoCode's card module.
+`--exclude mnemocode` removes MnemoCode from the Derivation Tool entirely, and `--exclude mnemocode-cards`
+removes the card and heir-sheet controls, while the Derivation Tool's file keeps MnemoCode's card module.
 
 ## What this project adds
 
@@ -207,7 +207,7 @@ The sheet for heirs is also made for a pattern and for share patterns (`HeirPage
 
 ## Photos and MP3 files
 
-MnemoCode holds no steganography since 0.2.0, so the Deriver offers no photo or MP3 hiding. The
+MnemoCode holds no steganography since 0.2.0, so the Derivation Tool offers no photo or MP3 hiding. The
 page takes it again with a MnemoCode build that holds it.
 
 ## QR codes with a hidden record
@@ -251,7 +251,7 @@ takes nothing the image gives, and otherwise in a note under the field
 
 ## In the Discovery Scanner
 
-The Scanner's `seed-discovery` feature opens the candidate lists that MnemoCode and the Deriver
+The Scanner's `seed-discovery` feature opens the candidate lists that MnemoCode and the Derivation Tool
 save (`apps/discovery-scanner/src/candidate-list-import.ts`) with the Scanner's MnemoCode file.
 
 The Secret Vault forbids workers (`worker-src 'none'`), so a list encrypted with a passphrase is
@@ -335,7 +335,7 @@ The refusals that name MnemoCode's own names of modes and forms (`repair.form`, 
 `record.repair-mode`) are shown in the page's words, with the last word's refusals and those of
 shares without a digest (`PAGE_REFUSALS`); the others read as MnemoCode words them.
 
-MnemoCode's self-test row "Repair words" runs in its phrase and recovery parts, which the Deriver
+MnemoCode's self-test row "Repair words" runs in its phrase and recovery parts, which the Derivation Tool
 runs at startup and in the full self-test.
 
 ## The Original Seedshift's last word

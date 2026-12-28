@@ -1,6 +1,6 @@
-# Deriver security
+# Derivation Tool security
 
-[Offline setup](../../docs/GETTING_STARTED.md) · [Memory and host limits](../../docs/SECURITY_AUDIT.md#residual-risks-and-limitations)
+[Offline setup](../GETTING_STARTED.md) · [Memory and host limits](../SECURITY_AUDIT.md#residual-risks-and-limitations)
 
 ## What happens on this computer
 
@@ -15,7 +15,7 @@ Closing the launcher leaves any open tab and its contents in the browser. Close 
 ## What remains after a change
 
 - **Visibility.** A tab switch or loss of focus hides secret text. Clipboard history and exported
-  files remain outside the Deriver's control.
+  files remain outside the Derivation Tool's control.
 - **Addresses.** Receive and change results have separate selections and exports. A public key or
   address can reveal wallet associations. Confirm large requests of 10,000 or more results.
 - **Known-address search.** Editing the wallet or range or using **Clear** stops the search worker
@@ -56,7 +56,7 @@ With the MHFE wallet check, a chosen word or a word never to use also takes the 
 MHFE's proof of the check, whether or not anyone knows the word: see
 [The wallet check and its proof](#the-wallet-check-and-its-proof).
 
-<!-- The "?" of the Telegram option on the Deriver page links to this heading
+<!-- The "?" of the Telegram option on the Derivation Tool page links to this heading
 (TON_PHRASE_SECURITY_NOTE in tooling/key-derivation-features.mjs), and
 tooling/ton-phrase-security-link.test.mjs checks that it exists: keep the heading as it is. -->
 

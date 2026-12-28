@@ -5,10 +5,10 @@
 #   python3 docs/audits/harnesses/0.1.5/AUD-023/build-doc-links.py
 import os, re, sys
 
-DOCS = ["README.md", "RELEASING.md", "THIRD_PARTY_NOTICES.md", "docs/BUILD_MODULES.md",
+DOCS = ["README.md", "docs/RELEASING.md", "docs/THIRD_PARTY_NOTICES.md", "docs/BUILD_MODULES.md",
         "docs/ROADMAP.md", "docs/MNEMOCODE_SOURCE.md", "docs/distributions/dash-community/README.md",
-        "apps/key-derivation/README.md", "apps/activity-viewer/README.md",
-        "apps/discovery-scanner/README.md", "apps/psbt-inspector/README.md"]
+        "docs/derivation-tool/README.md", "docs/activity-viewer/README.md",
+        "docs/discovery-scanner/README.md", "docs/psbt-inspector/README.md"]
 
 def slugs(path):
     out, seen = set(), {}

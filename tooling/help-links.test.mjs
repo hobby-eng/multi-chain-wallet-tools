@@ -59,7 +59,7 @@ describe("the links of the help marks to docs/HELP.md", () => {
   it("rejects an existing section linked to the wrong file", () => {
     const section = "deriver-bip85-derive";
     expect(HELP.urlFor(section)).toBe(
-      HELP.url.replace("/docs/HELP.md", "/apps/key-derivation/docs/HELP.md"),
+      HELP.url.replace("/docs/HELP.md", "/docs/derivation-tool/HELP.md"),
     );
     expect(() =>
       HELP.scan(`<a href="${HELP.url}#${section}" ${OPENED_APART}>More</a>`, "#", "test"),
@@ -78,7 +78,7 @@ describe("the links of the help marks to docs/HELP.md", () => {
             .map(([, url]) => url)
             .filter(
               (url) =>
-                !url.includes("/docs/HELP.md#") &&
+                !url.includes("/HELP.md#") &&
                 ![MHFE_README, MHFE_HOW_IT_WORKS].some(({ url: document }) =>
                   url.startsWith(`${document}#`),
                 ),

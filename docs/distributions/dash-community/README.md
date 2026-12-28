@@ -5,7 +5,7 @@
 [![Build provenance: GitHub attestations](https://img.shields.io/badge/build%20provenance-GitHub%20attestations-2ea44f)](https://github.com/hobby-eng/dash-wallet-tools/attestations)
 
 Dash Community includes Dash Core, Dash Platform payments, Dash Platform Identity, Dash Purpose48
-P2SH multisig cosigner keys and Dash Orchard. Use the Deriver and Inspector offline. The Viewer and
+P2SH multisig cosigner keys and Dash Orchard. Use the Derivation Tool and Inspector offline. The Viewer and
 Scanner contact public services.
 
 Keep recovery phrases and private keys on a trusted offline computer. For online lookups, prefer
@@ -15,27 +15,27 @@ public addresses or a watch-only export.
 
 ## Documentation map
 
-| Tool                                                                                                                                     | What you can do                                                       |
-| ---------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| [Key Derivation Tool](https://github.com/hobby-eng/multi-chain-wallet-tools/blob/{{SOURCE_SHA}}/apps/key-derivation/docs/GUIDE.md)       | Derive Dash keys, reproduce an address or restore a backup            |
-| [Activity Viewer](https://github.com/hobby-eng/multi-chain-wallet-tools/blob/{{SOURCE_SHA}}/apps/activity-viewer/docs/GUIDE.md)          | Check Core payments, Platform records, identities or Orchard activity |
-| [Discovery Scanner](https://github.com/hobby-eng/multi-chain-wallet-tools/blob/{{SOURCE_SHA}}/apps/discovery-scanner/docs/GUIDE.md)      | Look for used addresses across accounts and branches                  |
-| [PSBT & Multisig Inspector](https://github.com/hobby-eng/multi-chain-wallet-tools/blob/{{SOURCE_SHA}}/apps/psbt-inspector/docs/GUIDE.md) | Review a Dash Core transaction or check a multisig address            |
+| Tool                                                                                                                                | What you can do                                                       |
+| ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| [Derivation Tool](https://github.com/hobby-eng/multi-chain-wallet-tools/blob/{{SOURCE_SHA}}/docs/derivation-tool/GUIDE.md)          | Derive Dash keys, reproduce an address or restore a backup            |
+| [Activity Viewer](https://github.com/hobby-eng/multi-chain-wallet-tools/blob/{{SOURCE_SHA}}/docs/activity-viewer/GUIDE.md)          | Check Core payments, Platform records, identities or Orchard activity |
+| [Discovery Scanner](https://github.com/hobby-eng/multi-chain-wallet-tools/blob/{{SOURCE_SHA}}/docs/discovery-scanner/GUIDE.md)      | Look for used addresses across accounts and branches                  |
+| [PSBT & Multisig Inspector](https://github.com/hobby-eng/multi-chain-wallet-tools/blob/{{SOURCE_SHA}}/docs/psbt-inspector/GUIDE.md) | Review a Dash Core transaction or check a multisig address            |
 
 [Derivation paths](https://github.com/hobby-eng/multi-chain-wallet-tools/blob/{{SOURCE_SHA}}/docs/DERIVATION_PATHS.md) · [Multisig](https://github.com/hobby-eng/multi-chain-wallet-tools/blob/{{SOURCE_SHA}}/docs/reference/MULTISIG.md)
 
 ## Backups
 
-The Deriver includes **MnemoCode 0.3.0** (MNC1, or MNC2 with repair words), MHFE and several ways
+The Derivation Tool includes **MnemoCode 0.3.0** (MNC1, or MNC2 with repair words), MHFE and several ways
 to split a backup into shares.
-[Compare backup methods](https://github.com/hobby-eng/multi-chain-wallet-tools/blob/{{SOURCE_SHA}}/apps/key-derivation/README.md#backup-methods)
+[Compare backup methods](https://github.com/hobby-eng/multi-chain-wallet-tools/blob/{{SOURCE_SHA}}/docs/derivation-tool/README.md#backup-methods)
 before choosing one.
 
 ## Verify a download
 
 Download the files and `SHA256SUMS` from the same release.
 [Check the hashes](https://github.com/hobby-eng/multi-chain-wallet-tools/blob/{{SOURCE_SHA}}/docs/GETTING_STARTED.md#verify-the-download)
-and verify the build against this repository. For the HTML Deriver run
+and verify the build against this repository. For the HTML Derivation Tool run
 
 ```sh
 gh attestation verify Dash_Community_Key_Derivation_Tool.html -R hobby-eng/dash-wallet-tools

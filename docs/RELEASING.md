@@ -50,7 +50,7 @@ sync and then the Dash release workflow. Retire the old pins and check both repo
 - [ ] Record [live provider checks](VERIFICATION.md#live-provider-checks) separately. Resolve
       failures or incomplete runs before release.
 - [ ] Push the commit to a draft branch. Run the release workflow manually there. This rehearsal
-      publishes nothing. Check the fuzz jobs and all five Deriver Desktop targets, including both
+      publishes nothing. Check the fuzz jobs and all five Derivation Tool Desktop targets, including both
       Linux architectures, Windows x86-64 and both Mac architectures.
 - [ ] Confirm the working tree is clean and `HEAD` still matches the successful run.
 

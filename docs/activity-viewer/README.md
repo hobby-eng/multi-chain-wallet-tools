@@ -7,7 +7,7 @@ available, payments and token transfers. Each result identifies its network and 
 This tool connects to public providers. Never enter a recovery phrase or spending key. If a
 startup self-test fails, lookups stay disabled.
 
-[Viewer guide](docs/GUIDE.md) · [Field reference](docs/HELP.md) · [Providers and API versions](../../docs/PROVIDERS.md) · [How it works](#how-it-works) · [Security](SECURITY.md)
+[Viewer guide](GUIDE.md) · [Field reference](HELP.md) · [Providers and API versions](../PROVIDERS.md) · [How it works](#how-it-works) · [Security](SECURITY.md)
 
 1. **Check one address or a batch.** Each row includes the network and lookup status. A confirmed
    zero balance can coexist with past payments. A failed request leaves the balance unknown.
@@ -15,20 +15,19 @@ startup self-test fails, lookups stay disabled.
    inputs and outputs. A balance-only response leaves earlier activity unknown.
 3. **Identify tokens.** Check the network and token identifier before adding USDC or USDT amounts.
    Two assets with the same ticker can have different contracts.
-4. **Read network-specific records.** A Cardano stake address can cover several payment addresses.
-   For Dash, the Viewer also accepts transaction IDs, identities, names, masternodes and Orchard
-   viewing keys. [Input formats](docs/GUIDE.md#record-types-and-prefixes) distinguish these
-   records.
+4. **Check what an address covers.** A Cardano stake address can cover several payment addresses.
+   A Hedera key can identify multiple accounts. For records such as a transaction ID or a
+   Platform identity, check the [accepted inputs](GUIDE.md#record-types-and-prefixes).
 5. **Export the results.** Use CSV or Excel for a spreadsheet and JSON for nested records.
    Check which rows overlap and which histories are partial before calculating totals.
 
-[Report fields and units](docs/EXPORT_SCHEMA.md)
+[Report fields and units](EXPORT_SCHEMA.md)
 
 ## How it works
 
 **Known address → provider lookup → balance and available history.**
 
-The page sends a public address or identifier to a [provider](../../docs/PROVIDERS.md). The
+The page sends a public address or identifier to a [provider](../PROVIDERS.md). The
 provider can see the address and the connection's IP address. The Viewer checks the reply before
 displaying it. A service that reports only a balance can't tell you whether an
 empty address once held funds.
@@ -39,10 +38,10 @@ of the page checks those records with the viewing key. The key stays on the comp
 <details>
 <summary>Activity Viewer source code</summary>
 
-The [public address interface](src/external-activity.ts) uses the
+The [public address interface](../../apps/activity-viewer/src/external-activity.ts) uses the
 [provider clients](../../packages/public-data-providers/src). The
-[Dash controller](src/controller.ts)
+[Dash controller](../../apps/activity-viewer/src/controller.ts)
 coordinates [Dash requests](../../packages/dash-network/src) and the
-[isolated Orchard frame](src/orchard-boundary-frame.ts).
+[isolated Orchard frame](../../apps/activity-viewer/src/orchard-boundary-frame.ts).
 
 </details>

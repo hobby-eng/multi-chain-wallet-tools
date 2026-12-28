@@ -1,6 +1,6 @@
 # Selective build modules
 
-[Command examples](#command-line-composition) · [Deriver](#key-derivation) · [Viewer](#activity-viewer) · [Scanner](#discovery-scanner) · [Inspector](#psbt-inspector)
+[Command examples](#command-line-composition) · [Derivation Tool](#derivation-tool) · [Viewer](#activity-viewer) · [Scanner](#discovery-scanner) · [Inspector](#psbt-inspector)
 
 Run `pnpm build:html` for both full editions. To build a smaller page, choose a profile and a tool,
 then select coins and features. Custom builds go under `dist/custom-builds/` by default. See
@@ -8,7 +8,7 @@ then select coins and features. Custom builds go under `dist/custom-builds/` by 
 
 ## Security composition rules
 
-- The Deriver and Inspector block network connections. Selecting fewer features keeps that
+- The Derivation Tool and Inspector block network connections. Selecting fewer features keeps that
   restriction.
 - The Scanner keeps an opaque, network-disabled iframe in both modes. Watch-only builds omit the
   seed worker and `secret-vault`.
@@ -43,13 +43,6 @@ lists below give the IDs for the command line.
 In a Multi-Chain build, `--coins dash` keeps the Multi-Chain interface. Use
 `--profile dash-community` for the Dash edition.
 
-| Application       | Dash modules included by `--coins dash`                                                                                                                                      |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Key Derivation    | Core, Purpose48 and Core-pkh multisig cosigners, legacy mobile, CoinJoin, Platform payments, Identity, Identity funding, DashPay, Masternode and Orchard derivation adapters |
-| Activity Viewer   | Core address activity plus separate Platform address, Identity and Orchard query runtimes                                                                                    |
-| Discovery Scanner | Seed/watch adapters for the enabled source modes and the complete supported Core, Platform, Identity and Orchard discovery scopes                                            |
-| PSBT Inspector    | Dash Core parsing/formatting within every selected Inspector workflow that supports Dash; Platform and Orchard are not PSBT protocols                                        |
-
 ### Stablecoins
 
 When you specify `usdt` or `usdc`, include at least one network that supports it. Removing every
@@ -61,10 +54,10 @@ keys of its network.
 | `usdt` | `ethereum`, `avalanche`, `tron`, `solana`, `near`, `ton`, `bnb-chain`                                                                      |
 | `usdc` | `ethereum`, `arbitrum`, `optimism`, `base`, `polygon`, `avalanche`, `solana`, `stellar`, `near`, `hedera`, `xrp`, `injective`, `bnb-chain` |
 
-The Deriver groups Arbitrum One, Base and OP Mainnet under Ethereum. Its BNB Smart Chain ID is
+The Derivation Tool groups Arbitrum One, Base and OP Mainnet under Ethereum. Its BNB Smart Chain ID is
 `bnb-smart-chain`. See the [token table](../tooling/stablecoins.mjs) for the mapping.
 
-## Key Derivation
+## Derivation Tool
 
 Coins: `bitcoin`, `dash`, `ethereum`, `litecoin`, `dogecoin`, `bitcoin-cash`, `zcash`, `xrp`, `tron`, `ethereum-classic`, `avalanche`, `bnb-smart-chain`, `polygon`, `cosmos`, `injective`, `solana`, `stellar`, `near`, `hedera`, `ton`, `cardano`, `usdt`, `usdc`. Choose `derive` as the base feature. The other entries add controls and the implementations they need.
 
@@ -86,7 +79,7 @@ Coins: `bitcoin`, `dash`, `ethereum`, `litecoin`, `dogecoin`, `bitcoin-cash`, `z
 | `sskr`             | Split and restore grouped SSKR shares. Requires `mnemocode`.                                          |
 | `gordian-envelope` | Read and write Seed Envelopes with password, recipient or share-based access.                         |
 
-See [backup methods](../apps/key-derivation/README.md#backup-methods) for the differences between
+See [backup methods](derivation-tool/README.md#backup-methods) for the differences between
 formats. Some QR options require MnemoCode as well as the format's own module.
 
 ## Activity Viewer
@@ -137,12 +130,12 @@ list the features explicitly.
 # Complete canonical builds for both editions
 pnpm build:html
 
-# General-design Deriver with Bitcoin and Dash, without any backup format
+# General-design Derivation Tool with Bitcoin and Dash, without any backup format
 # (MnemoCode's cards and SSKR shares leave with MnemoCode)
 pnpm build:html -- --profile multi-chain --tool key-derivation \
   --coins bitcoin,dash --exclude seedqr,mnemocode,mhfe,slip39,codex32,gordian-envelope
 
-# Bitcoin Deriver with only derivation, MnemoCode with its SSKR shares, and Gordian Seed Envelope
+# Bitcoin Derivation Tool with only derivation, MnemoCode with its SSKR shares, and Gordian Seed Envelope
 pnpm build:html -- --profile multi-chain --tool key-derivation \
   --coins bitcoin --features derive,mnemocode,sskr,gordian-envelope
 
@@ -167,8 +160,8 @@ pnpm build:html -- --profile multi-chain --tool psbt-inspector \
   --coins bitcoin --features psbt-decoder,descriptor-decoder
 ```
 
-The executable Deriver, `<page name>_Desktop-<platform>` next to the page (such as
-`Wallet_Key_Derivation_Tool_Desktop-linux-x86_64`), is built from a canonical Deriver page after
+The executable Derivation Tool, `<page name>_Desktop-<platform>` next to the page (such as
+`Wallet_Key_Derivation_Tool_Desktop-linux-x86_64`), is built from a canonical Derivation Tool page after
 the HTML build:
 `node tooling/build-key-derivation-launchers.mjs [--profile dash-community] [--platforms host|container|<list>]`.
 Selective builds have no executable version.

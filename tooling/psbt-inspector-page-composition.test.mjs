@@ -293,7 +293,7 @@ describe('the Policy shape\'s "?" warns where the policy is chosen', () => {
 
 describe("the scope's details are written in the Inspector reference", () => {
   const sections = helpSections(
-    readFileSync(new URL("../apps/psbt-inspector/docs/HELP.md", import.meta.url), "utf8"),
+    readFileSync(new URL("../docs/psbt-inspector/HELP.md", import.meta.url), "utf8"),
   );
   /** The text of the section `anchor`, its lines joined. */
   const text = (anchor) =>

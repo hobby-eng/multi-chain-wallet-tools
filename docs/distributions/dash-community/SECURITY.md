@@ -15,7 +15,7 @@ or private wallet exports.
 
 | Tool                      | Network and data                                                                            |
 | ------------------------- | ------------------------------------------------------------------------------------------- |
-| Key Derivation Tool       | The HTML page works offline. Keep phrases, keys, shares and backup cards private.           |
+| Derivation Tool           | The HTML page works offline. Keep phrases, keys, shares and backup cards private.           |
 | PSBT & Multisig Inspector | Offline transaction and policy review. BIP38 operations handle private keys.                |
 | Activity Viewer           | The page sends public queries. A sandbox checks Orchard notes locally with the viewing key. |
 | Discovery Scanner         | A network-disabled frame derives addresses. A worker sends public lookups to providers.     |
@@ -32,7 +32,7 @@ Providers can link lookups. Prefer public descriptors and keep spending keys on 
 A compromised browser or a modified file can defeat the isolation. Clipboard history, screenshots
 and saved exports can survive a reset.
 
-The executable Deriver serves its embedded page only on this computer for MHFE fast mode.
+The executable Derivation Tool serves its embedded page only on this computer for MHFE fast mode.
 {{DESKTOP_VERSION_NOTE}} Closing the executable leaves any open browser tab running.
 
 [Security model](https://github.com/hobby-eng/multi-chain-wallet-tools/blob/{{SOURCE_SHA}}/docs/SECURITY_AUDIT.md) · [Download verification](https://github.com/hobby-eng/multi-chain-wallet-tools/blob/{{SOURCE_SHA}}/docs/GETTING_STARTED.md#verify-the-download)
