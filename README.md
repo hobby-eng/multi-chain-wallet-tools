@@ -45,29 +45,19 @@ between applications.
    also rebuild a multisig wallet from its cosigners' keys and spending policy.
 5. **Sign and verify messages.** Choose a supported address to sign with its private key.
    The Derivation Tool checks the signature locally before displaying it.
-6. **Encrypt a seed phrase with [MHFE](https://github.com/hobby-eng/mhfe).** The author of
-   Multi-Chain Wallet Tools developed this experimental encryption method. With MHFE, you can
-   stamp a password-protected backup on a steel plate. A 24-word phrase produces 24 words, and
-   shorter phrases can keep their original length. The
-   [MHFE specification](https://github.com/hobby-eng/mhfe-spec) describes both formats.
-7. **Choose who can open an encrypted backup.** A
-   [Gordian Seed Envelope](docs/derivation-tool/HELP.md#gordian-seed-envelope) can store the
-   seed and its BIP39 passphrase together. You can allow access with a password, a recipient's
-   private key or enough SSKR shares.
-8. **Split a backup across locations.** [SLIP-39](docs/derivation-tool/HELP.md#slip-39-shares)
-   can encrypt the secret with a passphrase before splitting it into word shares.
-   [SSKR](docs/derivation-tool/HELP.md#sskr-shares) supports groups with separate recovery
-   thresholds. [Codex32](docs/derivation-tool/HELP.md#codex32-shares) adds error correction
-   to a single record or a set of shares.
-9. **Protect keys and recovery files.**
+6. **Protect a seed phrase.** Encrypt it with [MHFE](https://github.com/hobby-eng/mhfe) or a [Gordian Seed Envelope](docs/derivation-tool/HELP.md#gordian-seed-envelope), or split it into shares with [SLIP-39](docs/derivation-tool/HELP.md#slip-39-shares), [SSKR](docs/derivation-tool/HELP.md#sskr-shares) or [Codex32](docs/derivation-tool/HELP.md#codex32-shares).
+   SLIP-39 also supports passphrase encryption. The author of Multi-Chain Wallet Tools developed
+   MHFE and published its [full specification](https://github.com/hobby-eng/mhfe-spec). MHFE can
+   encrypt a phrase into the same number of words so the backup still fits on a steel plate.
+   [**MnemoCode 0.3.0**](https://github.com/hobby-eng/mnemocode) can disguise the words as numbers,
+   Unicode codes or colours, or hide them in the legend of a cross-stitch pattern. Someone who
+   sees the pattern may never recognise it as a wallet backup. This disguise alone offers no
+   encryption.
+7. **Protect keys and recovery files.**
    [BIP38](docs/derivation-tool/HELP.md#bip38-encryption-of-private-keys) encrypts individual
    private keys for supported address types. You can also encrypt a
    [list of candidate phrases](docs/derivation-tool/HELP.md#save-the-candidates-for-the-discovery-scanner)
    with **age** using a passphrase or the Scanner's one-time public key.
-10. **Mask, print or scan a phrase.** [**MnemoCode 0.3.0**](https://github.com/hobby-eng/mnemocode)
-    makes printable cards from numbers, colours or symbols. Its **Seedshift** option uses dates
-    to obscure the words. Anyone with the dates can reverse the masking. The Derivation Tool also reads
-    and writes SeedQR and CompactSeedQR.
 
 [Derivation Tool README](docs/derivation-tool/README.md) · [Backup methods](docs/derivation-tool/README.md#backup-methods) · [Derivation paths](docs/DERIVATION_PATHS.md)
 

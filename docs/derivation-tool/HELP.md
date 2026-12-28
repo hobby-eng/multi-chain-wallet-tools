@@ -4171,8 +4171,8 @@ wallet's BIP39 passphrase must be kept separately.
 
 "Compact UR · best for QR" writes each share as a short `ur:sskr/…` string. "Bytewords · full
 words" writes the same standard share as four-letter Bytewords with a CRC-32 checksum, easier to
-copy by hand. Decode reads both, mixed. Both carry the same standard SSKR share data, so the choice
-affects only how a share is written down or scanned: Compact UR for QR codes, Bytewords for paper.
+copy by hand. **Decode** accepts both formats in the same set. Each carries the same SSKR share
+data. Use Compact UR for QR images and Bytewords for a paper copy.
 
 <a id="deriver-sskr-group-threshold"></a>
 

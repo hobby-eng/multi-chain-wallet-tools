@@ -65,14 +65,14 @@ original words. The encrypted backup itself is a list of words you can stamp on 
   MHFE encrypts the words only. A wallet's BIP39 passphrase is a separate secret.
 
 **Alternative ways to record words.** [MnemoCode](https://github.com/hobby-eng/mnemocode)
-can turn words into numbers, colours, symbols and printable patterns. A different notation
-can make a backup less obvious to a casual reader. Anyone who knows the encoding may be able
-to read it. Use encryption when the backup must stay private.
+can encode each word as a number, a Unicode code or a colour. For a less conspicuous backup,
+you can embed the codes in the legend of a cross-stitch pattern. Keep the legend intact.
+Changing the notation or masking it with dates leaves the underlying phrase unencrypted.
 
 | Goal                                              | Method                                                 | What you need to recover                                                                                           |
 | ------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| Scan a paper copy                                 | [SeedQR or CompactSeedQR](HELP.md#seedqr)              | The QR code and a compatible reader. Keep the image private.                                                       |
-| Make codes or printed cards                       | [MnemoCode](HELP.md#mnemocode)                         | The codes and any masking information. See Original Seedshift below.                                               |
+| Save a phrase as a QR image                       | [SeedQR or CompactSeedQR](HELP.md#seedqr)              | A QR image file or its decoded data. Keep both private.                                                            |
+| Disguise the words                                | [MnemoCode](HELP.md#mnemocode)                         | The codes and any masking information. See Original Seedshift below.                                               |
 | Encrypt a phrase under a password                 | [MHFE](HELP.md#mhfe-encrypted-backup)                  | The encrypted words, password and original settings.                                                               |
 | Record text with an error-correcting checksum     | [Codex32](HELP.md#codex32-shares)                      | One intact record or enough matching shares for the chosen threshold                                               |
 | Split the phrase's entropy into word shares       | [SLIP-39](HELP.md#slip-39-shares)                      | Enough shares from the same set and any share passphrase. Restore the original BIP39 words in the Derivation Tool. |
