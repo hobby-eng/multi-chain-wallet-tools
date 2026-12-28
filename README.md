@@ -7,22 +7,11 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Build provenance: GitHub attestations](https://img.shields.io/badge/build%20provenance-GitHub%20attestations-2ea44f)](https://github.com/hobby-eng/multi-chain-wallet-tools/attestations)
 
-Multi-Chain Wallet Tools is a **Swiss Army knife for BIP39 seed phrases**. Each of the four tools
-runs in your browser from a single HTML file.
-
-**Derivation Tool** generates seed phrases, derives keys and addresses across multiple blockchains,
-creates BIP85 child wallets and encrypts backups offline. If your backup is missing words, you
-can compare candidate phrases against a known address.
-
-**Activity Viewer** looks up addresses you already know. It queries blockchain data providers
-for balances and, where available, transaction history and token transfers.
-
-**Discovery Scanner** finds used addresses across wallet accounts. It derives addresses locally
-from seed phrases or public account keys, then checks them online. You can scan one seed phrase
-or a batch of phrases, each with its own BIP39 passphrase.
-
-**PSBT & Multisig Inspector** analyses partially signed transactions and multisig policies offline.
-It shows recipient addresses, payment amounts, available fee information and signing requirements.
+Multi-Chain Wallet Tools is a **Swiss Army knife for BIP39 seed phrases**. You can generate,
+encrypt and recover phrases, derive keys and addresses across multiple blockchains, create BIP85
+child wallets and review PSBTs and multisig policies offline. The two online tools help you find
+used addresses, check balances and review transaction history. Each of the four tools runs in
+your browser from a single HTML file.
 
 ## Documentation map
 
