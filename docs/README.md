@@ -1,12 +1,12 @@
 # Multi-Chain Wallet Tools documentation
 
-[Project overview](../README.md) · [Getting started](GETTING_STARTED.md)
+[Getting started](GETTING_STARTED.md) · [Project overview](../README.md)
 
 ## Choose a tool
 
 | Tool overview                                            | User guide                                                     | Fields and errors                                         | Implementation                                                        |
 | -------------------------------------------------------- | -------------------------------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------- |
-| [Deriver](../apps/key-derivation/README.md)              | [Recover a wallet](../apps/key-derivation/docs/GUIDE.md)       | [Field reference](../apps/key-derivation/docs/HELP.md)    | [Key derivation](../apps/key-derivation/README.md#how-it-works)       |
+| [Deriver](../apps/key-derivation/README.md)              | [Work with seed phrases](../apps/key-derivation/docs/GUIDE.md) | [Field reference](../apps/key-derivation/docs/HELP.md)    | [Key derivation](../apps/key-derivation/README.md#how-it-works)       |
 | [Activity Viewer](../apps/activity-viewer/README.md)     | [Check activity](../apps/activity-viewer/docs/GUIDE.md)        | [Field reference](../apps/activity-viewer/docs/HELP.md)   | [Lookup and history](../apps/activity-viewer/README.md#how-it-works)  |
 | [Discovery Scanner](../apps/discovery-scanner/README.md) | [Find used addresses](../apps/discovery-scanner/docs/GUIDE.md) | [Field reference](../apps/discovery-scanner/docs/HELP.md) | [Request isolation](../apps/discovery-scanner/README.md#how-it-works) |
 | [PSBT Inspector](../apps/psbt-inspector/README.md)       | [Inspect a transaction](../apps/psbt-inspector/docs/GUIDE.md)  | [Field reference](../apps/psbt-inspector/docs/HELP.md)    | [Transaction parsing](../apps/psbt-inspector/README.md#how-it-works)  |

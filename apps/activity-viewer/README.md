@@ -3,9 +3,8 @@
 The Viewer looks up a known address, a list of addresses or a Dash record. It shows balances and,
 where available, payments and token transfers. Each result identifies its network and data source.
 
-> [!WARNING]
-> This tool connects to public providers. Never enter a recovery phrase or spending key.
-> If a startup self-test fails, lookups stay disabled.
+This tool connects to public providers. Never enter a recovery phrase or spending key. If a
+startup self-test fails, lookups stay disabled.
 
 [Viewer guide](docs/GUIDE.md) · [Field reference](docs/HELP.md) · [Providers and API versions](../../docs/PROVIDERS.md) · [How it works](#how-it-works) · [Security](SECURITY.md)
 

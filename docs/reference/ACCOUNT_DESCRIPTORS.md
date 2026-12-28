@@ -23,8 +23,9 @@ The raw file contains two checksummed descriptors. The receive branch ends in `/
 branch ends in `/1/*`. The wildcard covers future indexes, including those beyond
 the rows on screen.
 
-> [!WARNING]
-> **Public descriptors** contain an `xpub` or `tpub`. They reveal account activity. **Private descriptors** contain an unencrypted `xprv` or `tprv` and allow spending. The checksum detects typing errors. It cannot protect a private key.
+**Public descriptors** contain an `xpub` or `tpub`. They reveal account activity. **Private
+descriptors** contain an unencrypted `xprv` or `tprv` and allow spending. The checksum detects
+typing errors. It cannot protect a private key.
 
 ## Non-default accounts
 

@@ -16,8 +16,9 @@ you already know the address, use the [Activity Viewer](../../activity-viewer/do
 | Several candidate phrases        | **Recovery phrase → Batch**. Use matching lines in the two boxes.                                       |
 | MnemoCode candidate file         | Import the encrypted `candidates.age` file. The Deriver's `candidates.mncl` contains plaintext phrases. |
 
-> [!WARNING]
-> The Scanner runs on a connected computer. It derives addresses locally, but the computer still sees every secret you enter. A provider can link the addresses it receives. Use [public exports](../../../docs/reference/ACCOUNT_DESCRIPTORS.md) whenever possible.
+The Scanner runs on a connected computer. It derives addresses locally, but the computer still
+sees every secret you enter. A provider can link the addresses it receives. Use [public
+exports](../../../docs/reference/ACCOUNT_DESCRIPTORS.md) whenever possible.
 
 ### Match passphrases to phrases
 

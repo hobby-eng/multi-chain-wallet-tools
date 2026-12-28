@@ -8,10 +8,10 @@ Dash Community includes Dash Core, Dash Platform payments, Dash Platform Identit
 P2SH multisig cosigner keys and Dash Orchard. Use the Deriver and Inspector offline. The Viewer and
 Scanner contact public services.
 
-> [!WARNING]
-> Keep recovery phrases and private keys on a trusted offline computer. For online lookups, prefer public addresses or a watch-only export.
+Keep recovery phrases and private keys on a trusted offline computer. For online lookups, prefer
+public addresses or a watch-only export.
 
-[Documentation](https://github.com/hobby-eng/multi-chain-wallet-tools/blob/{{SOURCE_SHA}}/docs/README.md) · [Getting started](https://github.com/hobby-eng/multi-chain-wallet-tools/blob/{{SOURCE_SHA}}/docs/GETTING_STARTED.md) · [Downloads](https://github.com/hobby-eng/dash-wallet-tools/releases)
+[Getting started](https://github.com/hobby-eng/multi-chain-wallet-tools/blob/{{SOURCE_SHA}}/docs/GETTING_STARTED.md) · [Documentation](https://github.com/hobby-eng/multi-chain-wallet-tools/blob/{{SOURCE_SHA}}/docs/README.md) · [Downloads](https://github.com/hobby-eng/dash-wallet-tools/releases)
 
 ## Documentation map
 

@@ -6,8 +6,8 @@ The Inspector reads partially signed transactions offline. It can show what the 
 about a payment. It cannot check that an input is still unspent, sign the
 transaction or broadcast it.
 
-> [!WARNING]
-> This is a review build. Use test data or valueless wallets. Confirm the policy and recovery procedure in the wallets that will actually sign.
+This is a review build. Use test data or valueless wallets. Confirm the policy and recovery
+procedure in the wallets that will actually sign.
 
 ## Check a payment
 

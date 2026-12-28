@@ -4,10 +4,9 @@ The Scanner finds used addresses when you know the wallet but have lost the acco
 or address index. It can search several networks and include addresses whose balance
 has fallen to zero.
 
-> [!WARNING]
-> This tool runs online. Prefer public account keys or descriptors. A sandbox derives addresses
-> locally and a separate worker makes the requests. Providers can link addresses you scan together.
-> A failed startup self-test blocks scanning.
+This tool runs online. Prefer public account keys or descriptors. A sandbox derives addresses
+locally and a separate worker makes the requests. Providers can link addresses you scan together.
+A failed startup self-test blocks scanning.
 
 [Scanner guide](docs/GUIDE.md) · [Field reference](docs/HELP.md) · [Providers and API versions](../../docs/PROVIDERS.md) · [How it works](#how-it-works) · [Security](SECURITY.md)
 

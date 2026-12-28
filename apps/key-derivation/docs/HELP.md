@@ -225,7 +225,7 @@ lower-case hex. Whoever reads it controls the child wallet. It stays concealed u
 (then "Hide secret") or the derivation panel's "Show private keys" reveals it; Clear, a new source
 or a reset of the page's shared reveal state conceals it again.
 
-**⚠ A child secret is a full wallet secret, and the parent phrase and passphrase derive it again: the parent backup protects every child.**
+**A child secret is a full wallet secret, and the parent phrase and passphrase derive it again: the parent backup protects every child.**
 
 <a id="deriver-bip85-recovery-source-menu"></a>
 
@@ -491,7 +491,7 @@ and Save PNG; Show reveals the text and the QR code together. "Copy all" copies 
 per line, only while all are shown. New inputs empty the cards, so no old set
 stays beside new fields.
 
-**⚠ Clipboard contents and on-screen QR codes can be read by other programs or cameras. Prefer writing shares by hand on an offline computer.**
+**Clipboard contents and on-screen QR codes can be read by other programs or cameras. Prefer writing shares by hand on an offline computer.**
 
 <a id="deriver-slip39-qr-form"></a>
 
@@ -816,7 +816,7 @@ shown text is erased.
 
 Close the tab when done.
 
-**⚠ Keep the original backup until a rehearsal in [Check](#mhfe-check), from the container you wrote down, matches your wallet.**
+**Keep the original backup until a rehearsal in [Check](#mhfe-check), from the container you wrote down, matches your wallet.**
 
 <a id="deriver-mhfe-self-check-status"></a>
 
@@ -1310,7 +1310,7 @@ Puts the same phrase into a new container with a new password, new settings or b
 [`mhfe rekey`](https://github.com/hobby-eng/mhfe#mhfe-rekey) does: recovery, confirmation,
 encryption and check, 36 rounds. The format stays the same.
 
-**⚠ The old container still opens the wallet with the old password until every copy of it is destroyed. Other passwords of the old container open different wallets on the new one: keep the old container and those passwords until you have moved their funds.**
+**The old container still opens the wallet with the old password until every copy of it is destroyed. Other passwords of the old container open different wallets on the new one: keep the old container and those passwords until you have moved their funds.**
 
 <a id="deriver-mhfe-rekey-old"></a>
 
@@ -1362,7 +1362,7 @@ opens no hidden wallets.
 What can stay hidden:
 [hidden wallets and decoys](https://github.com/hobby-eng/mhfe/blob/main/docs/HOW-IT-WORKS.md#hidden-wallets-and-decoys).
 
-**⚠ Fund a hidden wallet only from sources linked neither to you nor to the main wallet. Change password or new settings change every hidden wallet. Run the Self-test with the published vectors on this computer before funding one.**
+**Fund a hidden wallet only from sources linked neither to you nor to the main wallet. Change password or new settings change every hidden wallet. Run the Self-test with the published vectors on this computer before funding one.**
 
 <a id="deriver-mhfe-wallets-main-passphrase"></a>
 
@@ -1536,7 +1536,7 @@ network behaviour. Shares also need the `sskr` feature, cards and the heirs' she
 
 Both editions include the panel.
 
-**⚠ Representations and date shifts are obfuscation, not encryption, and not authenticated: a backup can reveal the wallet. A wrong date can give another valid phrase without any error, so keep every date separately in exact `DD-MM-YYYY` form, with a fingerprint or address of the original wallet.**
+**Representations and date shifts are obfuscation, not encryption, and not authenticated: a backup can reveal the wallet. A wrong date can give another valid phrase without any error, so keep every date separately in exact `DD-MM-YYYY` form, with a fingerprint or address of the original wallet.**
 
 <a id="deriver-mnemocode-encode"></a>
 
@@ -1720,7 +1720,7 @@ Card files keep the codes in XMP metadata, which Decode, Re-encode and Restore r
 or scan is not read. Builds without the feature lack card and heirs controls; MnemoCode's file
 keeps its card module.
 
-**⚠ The cards are not Shamir shares: every real card is needed, and without Seedshift anyone who knows MnemoCode reads the phrase from them.**
+**The cards are not Shamir shares: every real card is needed, and without Seedshift anyone who knows MnemoCode reads the phrase from them.**
 Print at actual size. See
 [Cards and QR codes](https://github.com/hobby-eng/mnemocode#cards-and-qr-codes).
 
@@ -2030,7 +2030,7 @@ encrypted to its one-time `age1…` key or with a passphrase of at least 12 char
 factor 2^18, about 256 MiB and a few seconds), or under Advanced unencrypted
 after a second confirmation.
 
-**⚠ The file holds real seed phrases, your wallet's own if the recovery is right, with any BIP39 passphrase given. Keep an unencrypted list only on this offline computer and delete it after use.**
+**The file holds real seed phrases, your wallet's own if the recovery is right, with any BIP39 passphrase given. Keep an unencrypted list only on this offline computer and delete it after use.**
 
 <a id="deriver-mnemocode-search-settings"></a>
 
@@ -2409,7 +2409,7 @@ That passphrase cannot be verified: a wrong or missing one restores another vali
 without an error, so compare the fingerprint. Sets do not combine even for the same phrase, and the
 BIP39 passphrase is not included.
 
-**⚠ This panel and a Trezor read the same shares as different wallets. Restore this panel's shares with this tool and use the phrase; restore a wallet created on a Trezor with the Trezor's own recovery.**
+**This panel and a Trezor read the same shares as different wallets. Restore this panel's shares with this tool and use the phrase; restore a wallet created on a Trezor with the Trezor's own recovery.**
 
 The panel turns the master secret back into BIP39 words, whose seed comes from PBKDF2 over the
 words and the BIP39 passphrase. A Trezor uses the decrypted master secret directly as its BIP32
@@ -2989,7 +2989,7 @@ group and role, all as secret as the phrase.
 
 #### BIP39 passphrase
 
-**⚠ If you forget the passphrase, you lose access to the coins. Nobody can recover it, not this tool, not a wallet maker.**
+**If you forget the passphrase, you lose access to the coins. Nobody can recover it, not this tool, not a wallet maker.**
 
 The BIP39 passphrase, sometimes called the 25th word, is an optional second secret that selects a
 wallet together with the phrase

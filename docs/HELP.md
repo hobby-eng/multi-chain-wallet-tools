@@ -263,7 +263,7 @@ compressed P2PKH keys of Bitcoin, Dash, Litecoin, Dogecoin and Bitcoin Cash, and
 encrypts keys of either, in both editions, for every coin it reads, each with its own address.
 
 The address hash lets anyone who knows the address test guessed passphrases, so a weak one can be
-found despite scrypt. **⚠ Losing the passphrase loses the key: there is no recovery path.**
+found despite scrypt. **Losing the passphrase loses the key: there is no recovery path.**
 
 <a id="standard-bip39"></a>
 
@@ -993,7 +993,7 @@ public key in hex.
 
 A Stellar account exists only after it receives the minimum balance. The public-input guard of
 every connected build, in both editions, refuses any text shaped like a secret seed, even with a
-wrong checksum. **⚠ An S… secret seed gives full control of the account.**
+wrong checksum. **An S… secret seed gives full control of the account.**
 
 <a id="standard-sep53"></a>
 
@@ -1414,7 +1414,7 @@ with the chain code; the Deriver also shows the 128-byte hex of cardano-cli's .s
 
 An acct_xvk derives every address of the account, like an xpub, and reveals its whole history. A
 restore must use the [CIP-3](#cip-3-cardano-wallet-key-generation) root (Icarus, Icarus-Trezor or
-Ledger) that its device or app used. **⚠ root_xsk and acct_xsk control every address below them.**
+Ledger) that its device or app used. **root_xsk and acct_xsk control every address below them.**
 
 <a id="format-cashaddr"></a>
 
@@ -1442,7 +1442,7 @@ address of the same hash.
 
 Advanced mode adds the legacy Base58Check form (1…), which Bitcoin Cash wallets still accept and
 which looks exactly like a Bitcoin address.
-**⚠ Sending Bitcoin to a Bitcoin Cash legacy address, or the reverse, sends it on the wrong chain.**
+**Sending Bitcoin to a Bitcoin Cash legacy address, or the reverse, sends it on the wrong chain.**
 CashAddr exists to prevent that mix-up; wallets that predate it (2018) may not accept it.
 
 <a id="concept-checksums"></a>
@@ -1503,7 +1503,7 @@ The Deriver's [masternode rows](#dash-masternode-keys-dip9) show each key in the
 
 The two BLS encodings differ only in the flag bits of the first byte; the wrong one for the
 ProRegTx version registers a different key.
-**⚠ The operator secret signs for the masternode's quorum duties; keep it only on the masternode server.**
+**The operator secret signs for the masternode's quorum duties; keep it only on the masternode server.**
 
 <a id="format-dash-platform-address"></a>
 
@@ -1522,7 +1522,7 @@ Dash-compatible WIF of the same secret, the DIP18 display payload, the different
 payload and the HRP.
 
 Platform addresses hold Platform credits.
-**⚠ They are not Dash Core addresses: Dash Core wallets do not accept them as payment addresses.**
+**They are not Dash Core addresses: Dash Core wallets do not accept them as payment addresses.**
 
 <a id="format-dash-shielded-address"></a>
 
@@ -1538,7 +1538,7 @@ on mainnet, beginning `dash1z`.
 
 The Deriver also shows the full, incoming and outgoing viewing keys. A viewing key reveals the
 account's shielded payments without allowing spending; the spending key allows both.
-**⚠ Treat every viewing key as private: anyone holding it sees the amounts and memos of the account's shielded transactions.**
+**Treat every viewing key as private: anyone holding it sees the amounts and memos of the account's shielded transactions.**
 
 <a id="concept-derivation-path"></a>
 
@@ -1567,7 +1567,7 @@ Ed25519 coins harden every level, and Dash's identity, DashPay and Platform path
 shielded accounts have shapes of their own; the
 [table by coin](#curves-signatures-and-addresses-by-coin) lists every coin's paths.
 
-**⚠ The same phrase gives different addresses under each path, purpose, coin type or account.** A
+**The same phrase gives different addresses under each path, purpose, coin type or account.** A
 wallet that seems empty after a restore was often made under another path; the Scanner's
 [seed phrase search](../apps/discovery-scanner/docs/HELP.md#seed-phrase-search)
 checks the common ones.
@@ -1602,7 +1602,7 @@ The Ed25519 coins have no xpub, since SLIP-10 has no extended public key; Cardan
 have extended forms of their own ([Cardano](#cardano-addresses-and-keys),
 [Zcash](#zcash-address-and-key-forms)).
 
-**⚠ Any xprv, yprv, zprv, tprv, dgpv or \*\_xsk string is a private key for a whole subtree.** The
+**Any xprv, yprv, zprv, tprv, dgpv or \*\_xsk string is a private key for a whole subtree.** The
 connected tools refuse xprv, yprv, zprv, tprv, uprv and vprv keys (and the multisig Yprv, Zprv,
 Uprv, Vprv) pasted into their public inputs.
 
@@ -1663,7 +1663,7 @@ UTXO coins Advanced mode shows it as "BIP32 child private key (hex)" beside the 
 
 Hex has no checksum and no network or address type, so a mistyped digit gives another valid key
 with an empty wallet.
-**⚠ A 64-digit hex string from a private-key field is the whole secret; treat it exactly like a recovery phrase.**
+**A 64-digit hex string from a private-key field is the whole secret; treat it exactly like a recovery phrase.**
 
 <a id="concept-fingerprint"></a>
 
@@ -1699,7 +1699,7 @@ Advanced mode adds the seed in hex.
 
 A named account such as name.near may hold the same key as an access key, but only the network
 knows which do, so the Deriver shows the implicit account only ([NEAR](#near)). Neither form has a
-checksum. **⚠ The `ed25519:` secret key is the full private key.**
+checksum. **The `ed25519:` secret key is the full private key.**
 
 <a id="format-descriptor"></a>
 
@@ -1721,7 +1721,7 @@ labelled account xpub, such as `dash-core-xpub:xpub…`.
 
 The public descriptor is watch-only data that reveals every address of the account; the private
 export holds the account xprv and is marked PRIVATE in its file name.
-**⚠ A private descriptor spends the whole account.** The Inspector's
+**A private descriptor spends the whole account.** The Inspector's
 [descriptor decoder](../apps/psbt-inspector/docs/HELP.md#decode-script-or-descriptor) reads
 descriptors and checks their checksum.
 
@@ -1739,7 +1739,7 @@ Of Zcash's shielded spending keys the Deriver shows Sapling's extended spending 
 Orchard's inside its WebAssembly module. One key can be written as [hex](#hex),
 [WIF](#wif-wallet-import-format), a Stellar secret seed or other forms and stays the same key.
 
-**⚠ A private key that leaves the device it was derived on can be copied without a trace. Anyone holding a copy can move the funds at any time, and nothing can reverse that.**
+**A private key that leaves the device it was derived on can be copied without a trace. Anyone holding a copy can move the funds at any time, and nothing can reverse that.**
 The Deriver computes keys locally and marks every private field as secret.
 
 A copy in the clipboard, a screenshot, a cloud note or a chat is exposed to whatever reads those
@@ -1853,7 +1853,7 @@ those addresses without a private key, for watch-only wallets, the Scanner's
 software; it cannot spend, but it reveals the account's whole history, and any service given it can
 link the addresses together.
 
-**⚠ An account xpub together with any one non-hardened child private key of that account gives the account xprv, and with it every key of the account.**
+**An account xpub together with any one non-hardened child private key of that account gives the account xprv, and with it every key of the account.**
 The child key is the parent key plus a tweak that the xpub's chain code lets anyone compute
 ([BIP32](https://github.com/bitcoin/bips/blob/master/bip-0032.mediawiki), security section).
 
@@ -1871,7 +1871,7 @@ and `solana-keygen` stores the same 64 bytes as a JSON array of numbers ([Solana
 
 A mistyped address that still decodes to 32 bytes is a valid, different account, so compare
 addresses in full or use a QR code.
-**⚠ The base58 keypair string is the private key; some sites ask users to paste it, which hands over the account.**
+**The base58 keypair string is the private key; some sites ask users to paste it, which hands over the account.**
 
 <a id="concept-tokens-vs-coins"></a>
 
@@ -1920,7 +1920,7 @@ The raw form, `0:` and the account ID in hex, has no checksum. Both flags name t
 only tell a sender's wallet whether a transfer to a contract not yet deployed should bounce back.
 The secret key is shown as 64-byte hex, the Ed25519 seed followed by the public key.
 
-**⚠ An address from another contract version, or from the TON phrase instead of the BIP39 path ([TON](#ton)), belongs to a different wallet; check the version before sending.**
+**An address from another contract version, or from the TON phrase instead of the BIP39 path ([TON](#ton)), belongs to a different wallet; check the version before sending.**
 
 <a id="format-tron"></a>
 
@@ -1961,7 +1961,7 @@ may show a legacy address of the key; Bitcoin Core takes it from a descriptor su
 
 A Taproot row's WIF is the internal key before the BIP341 tweak, so another wallet may derive a
 different address from it; Advanced mode shows the tweaked output key separately.
-**⚠ A WIF is a complete private key. Importing it into a hot wallet exposes that key to that wallet's device.**
+**A WIF is a complete private key. Importing it into a hot wallet exposes that key to that wallet's device.**
 
 <a id="format-xrp"></a>
 
@@ -2005,7 +2005,7 @@ Orchard-only address.
 
 Revision 2 (zu…, uvf…) and testnet encodings are refused, and a wallet without Orchard support
 cannot pay an Orchard-only u1 address.
-**⚠ Viewing keys are shown as secrets: a full viewing key reveals all incoming and outgoing shielded payments of the account.**
+**Viewing keys are shown as secrets: a full viewing key reveals all incoming and outgoing shielded payments of the account.**
 
 <a id="concept-recovery-phrase"></a>
 
@@ -2044,7 +2044,7 @@ Phrases generated for the
 or with a [chosen word](../apps/key-derivation/docs/HELP.md#generate-with-a-chosen-word) are still
 ordinary BIP39 phrases; the Dash Community Edition has no Telegram option.
 
-**⚠ Anyone who has the phrase controls the wallet. Never send it to anyone, and never enter it in an online form or chat that asks for it.**
+**Anyone who has the phrase controls the wallet. Never send it to anyone, and never enter it in an online form or chat that asks for it.**
 
 <a id="concept-entropy-to-words"></a>
 
@@ -2189,7 +2189,7 @@ history. A mistyped passphrase, which has no checksum, does the same. Keep the
 your backup and compare it at every restore. Fingerprints may be shown openly. They
 do not reveal the phrase.
 
-**⚠ A phrase that passes the checksum is not proof that it is your phrase. Compare a known address or the master fingerprint before you trust it.**
+**A phrase that passes the checksum is not proof that it is your phrase. Compare a known address or the master fingerprint before you trust it.**
 
 <a id="coins-and-networks"></a>
 

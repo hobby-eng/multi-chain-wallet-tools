@@ -4,9 +4,8 @@ The Inspector reads partially signed transactions and reconstructs shared wallet
 It shows what each output pays and what the script requires to spend it. Signing and broadcasting
 stay in your wallet.
 
-> [!WARNING]
-> Use public test data to evaluate this review build. A failed startup self-test keeps the
-> controls locked. An offline inspection cannot establish whether an input is still unspent.
+Use public test data to evaluate this review build. A failed startup self-test keeps the controls
+locked. An offline inspection cannot establish whether an input is still unspent.
 
 [Inspector guide](docs/GUIDE.md) · [Field reference](docs/HELP.md) · [Coins and formats](docs/GUIDE.md#coins-and-formats) · [How it works](#how-it-works) · [Security](SECURITY.md)
 

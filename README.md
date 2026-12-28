@@ -7,34 +7,38 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Build provenance: GitHub attestations](https://img.shields.io/badge/build%20provenance-GitHub%20attestations-2ea44f)](https://github.com/hobby-eng/multi-chain-wallet-tools/attestations)
 
-Multi-Chain Wallet Tools brings together four browser tools for people who want to recover a
-wallet, find its addresses, check its activity or review a transaction before signing. Each tool
-runs from a single HTML file. The **Deriver** and **Inspector** work offline. The **Viewer** and
-**Scanner** contact blockchain data providers.
+Multi-Chain Wallet Tools is a **Swiss Army knife for BIP39 seed phrases**. The offline **Deriver**
+lets you generate a phrase, derive keys and addresses across multiple blockchains, create BIP85
+child wallets and encrypt your backup. If some words are missing, you can search for possible
+replacements and check the resulting phrases against a known wallet address.
 
-> [!WARNING]
-> **Each tool runs cryptographic self-tests at startup. If any startup check fails, the tool
-> stays locked.** The page shows which check failed in the **Release passport**.
-> Keep recovery phrases and private keys on a trusted offline computer.
+The **Inspector** analyses PSBTs and multisig policies offline so you can check payments, fees
+and signing requirements before you sign. The **Scanner** and **Viewer** query blockchain data
+providers to find used addresses, check balances and show transaction history. Each of the four
+tools runs from a single HTML file.
+
+**Each tool runs cryptographic self-tests at startup. If any startup check fails, the tool stays
+locked.** The page shows which check failed in the **Release passport**. Keep recovery phrases and
+private keys on a trusted offline computer.
 
 ## Documentation map
 
 | Tool or guide                                          | What you'll find                                                |
 | ------------------------------------------------------ | --------------------------------------------------------------- |
+| [Getting started](docs/GETTING_STARTED.md)             | Which files to download, how to verify them and how to run them |
 | [Key Derivation Tool](#key-derivation-tool)            | Recovery phrases, wallet addresses, child wallets and backups   |
 | [Activity Viewer](#activity-viewer)                    | Balances, transaction history and token transfers               |
 | [Discovery Scanner](#discovery-scanner)                | Accounts and addresses that show signs of use                   |
 | [PSBT & Multisig Inspector](#psbt--multisig-inspector) | Payments, fees, spending conditions and shared wallets          |
 | [Security and isolation](#security-and-isolation)      | Startup checks, network access and what providers can see       |
-| [Getting started](docs/GETTING_STARTED.md)             | Which files to download, how to verify them and how to run them |
 | [Supported coins](#supported-coins-and-networks)       | Features by network, tool and edition                           |
 | [All documentation](docs/README.md)                    | User guides, technical references, builds and tests             |
 
 ## Key Derivation Tool
 
-The Deriver is our attempt to build an easy-to-use Swiss Army knife for BIP39 recovery phrases,
-keys and addresses. You can go from a paper backup to a list of addresses, check that you found the
-right wallet and prepare a new backup without moving your phrase between applications.
+The Deriver lets you work with a new or existing seed phrase offline. You can check which
+addresses belong to a wallet, sign a message and prepare a backup without copying your phrase
+between applications.
 
 1. **Generate a recovery phrase.** Choose 12, 15, 18, 21 or 24 English BIP39 words, or enter an
    existing phrase. You can also generate a phrase with the experimental MHFE wallet check.
