@@ -1,6 +1,18 @@
 # Derivation paths
 
-The table lists every derivation type of the Key Derivation Tool with its mainnet path for receiving. A coin first opens with the type marked as its default. A coin's name links to its section of the help, which gives the wallets that use each type, the address formats and the standards. The Dash Community Edition has the Dash rows only.
+[Deriver guide](guides/DERIVER.md) · [Supported coins](SUPPORTED_COINS.md) · [Account descriptors](reference/ACCOUNT_DESCRIPTORS.md)
+
+These are mainnet receive paths. Select a coin name for wallet variants and address formats. Dash Community includes only the Dash entries.
+
+## Read a path
+
+For Bitcoin Native SegWit, `m/84'/0'/0'/0/7` means account 0, receive branch 0, address index 7 (the eighth address). An apostrophe marks a hardened step. An account public key cannot derive a different hardened account.
+
+For Avalanche X-Chain and P-Chain, Advanced mode also shows the Fuji testnet address for the same key.
+
+Use the order shown in each row. Some wallets put the address index earlier in the path, or use a role instead of a change branch.
+
+## Paths by coin
 
 | Coin                                            | Derivation type                         | Path                                           | Result                                                         |
 | ----------------------------------------------- | --------------------------------------- | ---------------------------------------------- | -------------------------------------------------------------- |
@@ -50,8 +62,12 @@ The table lists every derivation type of the Key Derivation Tool with its mainne
 | [Zcash](HELP.md#zcash)                          | Transparent · BIP44 (default)           | `m/44'/133'/account'/0/index`                  | P2PKH, `t1…`                                                   |
 | [Zcash](HELP.md#zcash)                          | Shielded Orchard and Sapling · ZIP-32   | `m/32'/133'/account'`                          | `u1…`, `zs1…`, one per diversifier index                       |
 
-In the paths, `'` marks a hardened level. `account`, `index` and the Dash `identity_index` start at 0. `branch` is the Address branch of the account-based coins: 0, the common path, or 1. Cardano's `role` is 0 for receive addresses, 1 for change and 2 for the stake key. Where the path ends in a hardened `index'`, or has it before a fixed `0'`, that level counts the wallet's accounts or keys.
+## Account, branch and network
 
-Change addresses use branch `/1` in place of `/0` and are derived on request for Bitcoin, Bitcoin Cash, Dogecoin, Litecoin, Zcash's transparent type, Avalanche's X-Chain and P-Chain, and Dash's Core, legacy mobile and multisig types. Dash Platform's optional internal results use the separate hardened key class `1'`. Dash's CoinJoin type shows its external branch 0 and its internal branch 1 together.
+- `account`, `index` and the Dash `identity_index` start at 0. In some wallets a hardened `index'` counts accounts or keys.
+- `branch` is the address branch, usually 0. Cardano uses `role` 0 for receive, 1 for change and 2 for the stake key.
+- Where supported, change uses `/1` in place of `/0`. This applies to Bitcoin, Bitcoin Cash, Dogecoin, Litecoin, transparent Zcash, Avalanche X-Chain and P-Chain, and Dash Core, legacy mobile and multisig.
+- Dash Platform uses the separate hardened key class `1'` for internal results. Dash CoinJoin shows both branches together.
+- The Bitcoin and Dash network selector offers testnet. A path with a coin type uses `1'` there. The Avalanche Fuji display is an alternate encoding for the same key.
 
-Bitcoin and Dash also offer testnet, which uses coin type `1'` and its own address encoding; every other coin derives mainnet only. BIP85 child phrases, Silent Payments (BIP352) and multisig wallets have tabs or options of their own. Advanced Dash recovery families, exact semantics, and authoritative references are documented in [How Dash support works](DASH.md) and the [detailed Dash reference](reference/DASH_IMPLEMENTATION.md).
+[Child wallets](guides/DERIVER.md#open-a-bip85-child-wallet) · [Silent Payments](HELP.md#silent-payments) · [Multisig](reference/MULTISIG.md) · [Dash details](reference/DASH_IMPLEMENTATION.md)

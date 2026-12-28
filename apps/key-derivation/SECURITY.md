@@ -14,7 +14,7 @@
 - The Blob worker URL is retained until the worker posts an explicit ready message (or fails/times out), avoiding premature revocation on browsers that load worker scripts asynchronously.
 - Verify any valuable-wallet address/key with an independent implementation before use.
 
-The comprehensive shared review and residual-risk list is in [SECURITY_AUDIT.md](../../SECURITY_AUDIT.md).
+See the [security model and residual risks](../../SECURITY_AUDIT.md).
 
 - Known-address search has its own revision token and disposable Worker. Clear, seed/passphrase changes, derivation settings and search-range changes terminate it and wipe its retained seed buffer; late results and errors are ignored. This best-effort cleanup does not guarantee erasure of immutable JavaScript strings or browser copies.
 

@@ -1,8 +1,8 @@
 # Verification map
 
-For a full audit rather than a check-only run, follow version 2 of the workspace's audit procedure and record coverage, edge cases, model/effort, snapshots, and limitations as its report standard says. Version 1, [the full audit execution guide](FULL_AUDIT_GUIDE.md) with [the audit report standard](audits/AUDIT_STANDARD.md), stays here for the reports that recorded its hashes.
+[Documentation](README.md) · [Browser acceptance](BROWSER_ACCEPTANCE.md) · [Test coverage](COVERAGE.md) · [Release procedure](../RELEASING.md)
 
-These commands describe the current source tree. A command being available is not evidence that it passed for a particular commit. Record command, source revision plus local changes, runtime, date and outcome in an audit report.
+Choose a check for the code you changed. Record the revision, local changes, environment, command and outcome. For an audit, use the [version record and procedure](audits/README.md).
 
 ## What runs where
 
@@ -55,7 +55,7 @@ Browser filters: `BROWSER_ENGINES` and `BROWSER_PROFILE` work for both runners. 
 
 ## Existing evidence and coverage limits
 
-The [remediation record](audits/0.1.4.md#aud-005) records 919 passing module tests and a 16/16 standalone acceptance matrix for its snapshot, plus a qualified extended-browser result. The [follow-up audit](audits/0.1.4.md#aud-006) found additional edge cases, and the [independent audit](audits/0.1.4.md#aud-007) records the later pre-remediation state. The [Codex remediation verification](audits/0.1.4.md#aud-008) records the corrected commit, canonical verification record, artifact hashes, 1,071 module tests and final 16/16 plus 38/38 browser matrices; the [independent re-verification](audits/0.1.4.md#aud-009) separately rechecks the remediated findings and remaining limitations. Historical success applies only to its recorded snapshot; use the generated `dist/verification-record.json` for each new build.
+Use the [audit index](audits/README.md) to find results for a specific revision. For a new build, check its own verification record.
 
 `pnpm verify` and `pnpm verify:ci` emit `dist/verification-record.json` after their checks succeed. It records the exact source commit and dirty state, source fingerprint, pinned toolchain, check groups, SHA-256 hashes of all eight HTML artifacts, all generated Dash Orchard, Codex32, Gordian Envelope, and Zcash Orchard integration files and the vendored MHFE browser package, plus stable hashes of the local SeedQR, MnemoCode, MHFE, SLIP-39, Codex32, SSKR, Gordian Seed Envelope, Zcash Orchard key, and QR codec sources. Package-manager archive hashes are mandatory. GitHub availability is checked separately: an available mismatched commit fails, while an unavailable upstream emits an explicit warning without weakening the local lock checks. Both edition bundles contain the same record, and their `SHA256SUMS` files cover it. The record is machine-readable evidence, not a signature. Tagged GitHub releases additionally use GitHub's OIDC build-provenance attestation; verify a downloaded release asset with `gh attestation verify <file> --repo hobby-eng/multi-chain-wallet-tools`.
 

@@ -1,6 +1,6 @@
 // The documents state what the code does (AUD-036-DOC002): the Inspector's coins, the EVM networks,
 // the Network Worker's operations, the MnemoCode version and record, MHFE's lack of a QR route, the
-// README's coins, the table of derivation paths, and the Deriver's path guide and watch-only exports.
+// support matrix, the table of derivation paths, and the Deriver's path guide and watch-only exports.
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { helpSections } from "./help-document.mjs";
@@ -52,7 +52,7 @@ describe("the documented capabilities", () => {
       await PublicActivityReport.create({ ...state, results: [] }, "csv")
     ).blob.text();
     expect(csv.split(/\r?\n/u)[0]).toBe(header.map((name) => `"${name}"`).join(","));
-    const readme = read("apps/activity-viewer/README.md");
+    const guide = read("docs/guides/ACTIVITY_VIEWER.md");
     for (const column of [
       "nonce",
       "account_ids",
@@ -63,9 +63,9 @@ describe("the documented capabilities", () => {
       "deleted_account_ids",
     ]) {
       expect(header).toContain(column);
-      expect(readme).toContain(`\`${column}\``);
+      expect(guide).toContain(`\`${column}\``);
     }
-    expect(readme).not.toMatch(/\blast column\b/u);
+    expect(guide).not.toMatch(/\blast column\b/u);
   });
 
   it("list the Inspector's coins in BUILD_MODULES", () => {
@@ -78,7 +78,12 @@ describe("the documented capabilities", () => {
 
   it("name no EVM network the table leaves out", () => {
     expect(Object.keys(EVM_NETWORKS)).not.toContain("hyperevm");
-    expect(read("apps/key-derivation/README.md")).not.toMatch(/HyperEVM/u);
+    for (const path of [
+      "apps/key-derivation/README.md",
+      "docs/guides/DERIVER.md",
+      "docs/SUPPORTED_COINS.md",
+    ])
+      expect(read(path)).not.toMatch(/HyperEVM/u);
   });
 
   it("count the Network Worker's operations", () => {
@@ -102,7 +107,7 @@ describe("the documented capabilities", () => {
   });
 
   // The README's overview named three coins, and its derivation table Bitcoin, Dash and Ethereum alone.
-  it("name every coin in the README and every path of the Deriver in the table of paths", () => {
+  it("name every coin in the support matrix and every path of the Deriver in the table of paths", () => {
     const rows = read("docs/DERIVATION_PATHS.md")
       .split("\n")
       .filter((line) => line.startsWith("| ["))
@@ -121,8 +126,8 @@ describe("the documented capabilities", () => {
       return !rows.some((row) => row.startsWith(`| [${group}]`) && row.includes(shown));
     });
     expect(missing.map(({ id }) => id)).toEqual([]);
-    const heading = "### Coins and networks of each tool\n";
-    const overview = read("README.md").split(heading)[1]?.split(/\n#+ /u)[0] ?? "";
+    const heading = "## Coins and networks of each tool\n";
+    const overview = read("docs/SUPPORTED_COINS.md").split(heading)[1]?.split(/\n#+ /u)[0] ?? "";
     const names = [
       ...COIN_FAMILIES.map(({ label }) => label),
       ...Object.values(ACCOUNT_COINS).map(({ label }) => label),
@@ -184,7 +189,13 @@ describe("the documented capabilities", () => {
     const pattern = helpByAnchor().get("deriver-mnemocode-stitch")?.text ?? "";
     expect(pattern).toContain(`**${button?.[1]}** makes`);
     expect(pattern).toContain("chosen in **Shamir shares** makes one pattern per share");
-    const documents = ["docs/HELP.md", "apps/key-derivation/README.md", "README.md"].map(read);
+    const documents = [
+      "docs/HELP.md",
+      "apps/key-derivation/README.md",
+      "README.md",
+      "docs/guides/DERIVER.md",
+      "docs/BACKUP_METHODS.md",
+    ].map(read);
     // Codex32's section has a "Create records" button of its own.
     for (const text of [page, ...documents])
       expect(text).not.toMatch(/Make pattern|Create record\b/u);
@@ -192,15 +203,15 @@ describe("the documented capabilities", () => {
 
   // AUD-044-DOC003: only an export that holds a private value waits for Show private keys.
   it("say which selected-row exports need the private keys shown", () => {
-    const readme = read("apps/key-derivation/README.md");
-    const paragraph = readme.split("\n\n").find((text) => text.includes("Copy addresses"));
+    const guide = read("docs/guides/DERIVER.md");
+    const paragraph = guide.split("\n\n").find((text) => text.includes("Copy addresses"));
     expect(paragraph).toContain(
       "**Copy addresses** and **Copy public keys** work while they stay hidden",
     );
     expect(paragraph).toMatch(
       /Only an export that holds a private value needs \*\*Show private keys\*\*/u,
     );
-    expect(readme).not.toContain("Selected-row exports require sensitive values to be shown");
+    expect(guide).not.toContain("Selected-row exports require sensitive values to be shown");
     expect(helpByAnchor().get("deriver-export")?.text).toContain(
       "private values need private keys shown",
     );
@@ -208,7 +219,7 @@ describe("the documented capabilities", () => {
 
   it("name the Deriver's watch-only exports as the page shows them", () => {
     const help = helpByAnchor();
-    const readme = read("apps/key-derivation/README.md");
+    const guide = read("docs/guides/DERIVER.md");
     // The Account export button and its dialog's formats and commands, as the template writes them.
     const page = read("apps/key-derivation/src/index.html");
     const start = page.indexOf('<div id="account-descriptor-export"');
@@ -232,7 +243,7 @@ describe("the documented capabilities", () => {
     try {
       const field = cosigner.basicSummary.find(({ key }) => key === cosigner.watchOnly?.fieldKey);
       expect(help.get("deriver-account-summary")?.text).toContain(field?.label);
-      expect(readme).toContain(field?.label);
+      expect(guide).toContain(field?.label);
     } finally {
       clearDerivationResult(cosigner);
       seed.fill(0);
@@ -244,6 +255,7 @@ describe("the documented capabilities", () => {
       "Copy public scan key",
       "Copy multisig cosigner xpub",
     ])
-      for (const text of [read("docs/HELP.md"), readme]) expect(text).not.toContain(label);
+      for (const text of [read("docs/HELP.md"), guide, read("apps/key-derivation/README.md")])
+        expect(text).not.toContain(label);
   });
 });

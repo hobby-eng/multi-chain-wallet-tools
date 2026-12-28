@@ -28,4 +28,4 @@
 - The application does not sign or broadcast transactions. Use a standard Dash wallet for the actual recovery.
 - A `<meta>` CSP cannot enforce `frame-ancestors`. The shell therefore starts only as the top document: inside another page's frame it shows a short message and creates neither the vault nor the Network Worker. Direct `file://` use has no hosting response to configure; if this artifact is served over HTTP, the server must add `Content-Security-Policy: frame-ancestors 'none'` (and preferably `X-Frame-Options: DENY`) to prevent clickjacking.
 
-See the root [security audit](../../SECURITY_AUDIT.md) for the complete threat model.
+See the root [security model](../../SECURITY_AUDIT.md) for the complete threat model.

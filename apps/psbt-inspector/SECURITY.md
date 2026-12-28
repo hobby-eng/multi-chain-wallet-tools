@@ -10,13 +10,12 @@ Dash multisig address tests include Dash Core dev-branch BIP67 `sh(sortedmulti(.
 
 Message verification consumes only a claimed address, exact message, and public signature. It never requests a private key. Bitcoin BIP-322 verification delegates consensus Script evaluation to the embedded btcd-derived engine; the compact-message verification of Bitcoin Cash, Dash, Dogecoin and Litecoin recovers a public key and compares its address. A successful message proof establishes control of the relevant spending condition for that exact message, not identity, authorization for another action, or transaction validity.
 
-## September 2026 local audit corrections
+## Validation limits
 
-Custom Tapscript compilation now validates literal x-only curve points before
+Custom Tapscript compilation validates literal x-only curve points before
 using compiler safety labels. Inspector verification results are bound to an
 input revision and discarded after edits or Clear. Descriptor expansion checks
 context, arity, origins and multipath bounds before constructing output scripts.
 PSBT known-field schemas, UTXO outpoint binding, nonce point shapes and partial
 scalar ranges are validated; structural decoding is not a signature check or a
-proof of blockchain inclusion. See `../../docs/audits/0.1.4.md#aud-005`
-for the tested snapshot and remaining boundaries.
+proof of blockchain inclusion. See the [Inspector guide](../../docs/guides/PSBT_INSPECTOR.md) for the checks to make before signing.

@@ -1,16 +1,6 @@
 # Roadmap
 
-This file tracks planned capabilities and upstream changes that require follow-up before support can be claimed.
-
-## BIP39 generation with one chosen word
-
-Implemented for v0.2.0 as "Generate with a chosen word" in Generate & Derive (`apps/key-derivation/src/ui/chosen-words-feature.ts`), with the generator in `packages/crypto-core/src/bip39-chosen-words.ts`. It draws a new phrase that holds a chosen word and never a ruled-out one, so a phrase can carry a word the person picks while its other words stay random and its checksum is calculated. Every item below is done.
-
-- [x] An optional generation mode for every supported BIP39 word count: one word from the English BIP39 list, at a one-based position or anywhere, and one word never to use. It only draws new phrases; it never edits an existing recovery phrase or repairs it into a different wallet.
-- [x] Fresh entropy from `crypto.getRandomValues()`, and the checksum calculated by BIP39's SHA-256 rule, never chosen. A word at a position other than the last sets its 11 entropy bits directly; a word in the last position sets its entropy bits and accepts only a draw whose checksum bits match; a word anywhere and the word never to use are met by rejection sampling. Every phrase that meets the wishes is equally likely.
-- [x] The search runs locally and briefly: the allowed wishes need at most about 256 draws on average, so it runs in one go without progress, and a cancellation before it starts stops it. Discarded draws are wiped and never logged. The phrase then takes the ordinary generation and diagnostic flow, also with the generation options that check the phrase.
-- [x] The page marks the mode "Not recommended" and states its cost: a word at a position takes about 11 random bits, a word anywhere about 7, and the panel shows the random bits left at every phrase length.
-- [x] Fast tests cover word membership, position bounds, the supported lengths, checksum validity, the last-word case and the evenness of the draw (`packages/crypto-core/tests/bip39-chosen-words*.test.ts`); the startup self-test checks the bit placement, the checksum and known phrases (`packages/verification/src/bip39-self-test.ts`).
+For available features, see [supported coins](SUPPORTED_COINS.md) and the [user guides](README.md#choose-a-tool). The items below describe proposed work.
 
 ## Dash Platform asset-lock funding
 
@@ -172,15 +162,3 @@ MHFE's plan for 0.9.0, subject to its API reference and release notes:
 
 - Its own comparison gains Avalanche X-Chain and P-Chain, Hedera (ECDSA and Ed25519), Solana (Phantom/Solflare and Ledger), NEAR (both paths), Stellar, and more Dash paths: CoinJoin, identity funding, legacy mobile, masternode owner and voting, and Platform key class 1'. Cardano and TON follow if they fit without heavy dependencies.
 - For Zcash and Dash shielded addresses, masternode operator and Evonode keys, DashPay, identity key hashes and multisig, it streams the container's own wallet's candidates through `searchDecoyCandidates({ container, onCandidates, onProgress })`. `onCandidates` receives batches of container phrases and returns the index of a match or null; the page compares them with the Matcher. Recovered original phrases are never streamed.
-
-## September 2026 audit follow-up
-
-See [the detailed review](audits/0.1.4.md#aud-006) for public reproductions and priorities.
-
-- [x] Fix MuSig descriptor multipath validation before branch substitution, preserving original grammar and origins through script-tree parsing. Add valid aggregate and invalid participant/aggregate combinations.
-- [x] Validate BIP174 hash-preimage field widths and commitments; define which remaining known fields are structurally or semantically verified.
-- [x] Cover valid legacy uncompressed `sh(pkh(KEY))` compilation and distinguish recognized-only descriptor forms from validated forms.
-- [x] Recover missing earlier pagination/network/copy-out regression cases against current modules; add Docker failure-cleanup simulation without invoking Docker.
-- [x] Replace the premature Blob Worker teardown with one shared readiness contract, keep controls in an explicit cryptography-initialisation state, and cover immediate Clear, Cancel, and protocol changes in Chromium and Firefox. Keep the Inspector badge explicitly limited to parser boundary checks rather than implying a cryptographic startup self-test.
-- [x] Give every tool known-answer self-tests for each feature and coin of its build: at start before any control opens (the Inspector's former parser-boundary badge included), a full self-test on request with the slower vectors, and a browser regression case (`self-tests`) for both editions.
-- [x] Consolidate descriptor checksum and balanced grammar helpers; split Inspector workflows and Deriver BIP85/BIP38/signing, streamed derivation, large-request policy, and export controllers along their state boundaries while preserving compile-time edition isolation.

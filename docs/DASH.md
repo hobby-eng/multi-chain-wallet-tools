@@ -1,8 +1,8 @@
 # How Dash support works
 
-This page explains the Dash model used by Multi-Chain Wallet Tools. It is meant for users and technically interested reviewers who want to understand the design before reading protocol-level details.
+[Documentation](README.md) · [Derivation paths](DERIVATION_PATHS.md) · [Dash implementation](reference/DASH_IMPLEMENTATION.md)
 
-Dash support is not one address format or one balance lookup. The project treats four different resource models separately because they use different derivation rules, identifiers, units, privacy properties, and network sources.
+Choose the record you need before looking up a balance. A Core address, a Platform payment address and an Identity ID refer to different records.
 
 | Dash area             | What the wallet holds                            | What the tools show                                                                                    |
 | --------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
@@ -11,7 +11,7 @@ Dash support is not one address format or one balance lookup. The project treats
 | **Identity**          | Keys registered to a Platform Identity           | Candidate registration keys or proof-verified registered Identity state and key roles                  |
 | **Orchard**           | Shielded notes and viewing/spending capabilities | Shielded addresses, viewing material, or locally recovered note activity                               |
 
-Amounts are kept in their native units. Dash Core uses duffs. Dash Platform and Orchard use Platform credits where the protocol defines them. The interface labels these units explicitly rather than treating them as interchangeable.
+Core amounts use duffs (8 decimal places). Platform credits have 11 decimal places. One duff equals 1,000 credits. Check the unit on each Orchard result before comparing it with a Core amount.
 
 ## The four Dash models
 
@@ -103,10 +103,8 @@ Restore and move valuable funds with a maintained standard wallet after independ
 
 For exact derivation paths, byte encodings, HRPs, upstream commits, proof and provider behavior, Orchard wire layout, fixtures, limits, and upgrade rules, read the [Dash implementation and verification reference](reference/DASH_IMPLEMENTATION.md).
 
-Related documents:
-
 - [Security model and known limitations](../SECURITY_AUDIT.md)
 - [Architecture and package boundaries](ARCHITECTURE.md)
 - [Verification map](VERIFICATION.md)
-- [Account descriptor import guide](ACCOUNT_DESCRIPTORS.md)
+- [Account descriptor import guide](reference/ACCOUNT_DESCRIPTORS.md)
 - [Current roadmap](ROADMAP.md)

@@ -1,12 +1,16 @@
 # Audit records
 
-These files record the reviews of Multi-Chain Wallet Tools. Each review records a snapshot, its checks and its limits; it is an evidence report, not a certification or a proof that no other defect exists. Historical findings describe only the reviewed snapshot: for a build, use the latest audit and the `dist/verification-record.json` emitted for the build being evaluated.
+| Version | Findings and checks        | Machine-readable register |
+| ------- | -------------------------- | ------------------------- |
+| 0.2.0   | [Version report](0.2.0.md) | [JSON](json/0.2.0.json)   |
+| 0.1.5   | [Version report](0.1.5.md) | [JSON](json/0.1.5.json)   |
+| 0.1.4   | [Version report](0.1.4.md) | [JSON](json/0.1.4.json)   |
 
-Audits use one number sequence for the repository. Each version has one record: `<version>.md` and its JSON twin `json/<version>.json`. The Markdown opens with the version's audits and the register of its findings with their last recorded status; each audit's report follows as a section headed `## AUD-NNN — <UTC completion date> — <reviewed commit> — <verdict>`, and its record is a round of the JSON. A later audit is added to both files as text, never by parsing and writing them out again. Each audit's harness scripts are in `harnesses/<version>/AUD-NNN/`; its local evidence stays in `AUD-NNN-evidence/`, which Git ignores. New reports record the reviewer model and reasoning-effort level; historical reports retain only metadata that was actually recorded, and an unknown model or effort is marked as unknown rather than inferred.
+Each version has one report and a matching JSON register. Read the register for the status of a finding and the dated review for what the reviewer tested. Results apply to the recorded snapshot. For a different build, check its own [verification record](../VERIFICATION.md).
 
-Earlier reports follow version 1 of the audit procedure kept here, [FULL_AUDIT_GUIDE.md](../FULL_AUDIT_GUIDE.md) with [the audit report standard](AUDIT_STANDARD.md) and [the report template](AUDIT_TEMPLATE.md), and record their hashes. New audits follow version 2 of the workspace's audit procedure, which keeps all of version 1 and adds the checks for Rust crates and every target they are built for.
+Historical reports retain their original review rounds, evidence and identifiers. The [legacy ID mapping](LEGACY_FINDING_IDS.md) resolves old references. The scripts for a round live under `harnesses/<version>/AUD-NNN/`.
 
-Finding IDs include a category, for example `AUD-018-DOC001` or `AUD-018-SEC001`; severity and remediation status are separate fields. Historical labels have been migrated; use [the alias mapping](LEGACY_FINDING_IDS.md) to resolve older references. The 2026-09-18 normalization changes presentation and identifiers, not the original audit execution or results.
+The [original guide](../FULL_AUDIT_GUIDE.md), [standard](AUDIT_STANDARD.md) and [template](AUDIT_TEMPLATE.md) document the procedure used for earlier reports. The workspace procedure governs new reports. See the [target matrix](TARGETS.md) for platforms and checks.
 
 ## Audits
 

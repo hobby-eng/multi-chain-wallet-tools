@@ -1,12 +1,16 @@
 # Help and technical details
 
-This document explains the fields, options, results and methods of the four HTML tools of this repository: the Key Derivation tool (the Deriver), the Discovery Scanner, the Activity Viewer and the PSBT & Multisig Inspector, in the Multi-Chain Edition and the Dash Community Edition. The short help beside a field in a tool ends with a "More" link to its section here. For what the tools are and how to get them, read the [README](../README.md); for the security model, [SECURITY.md](../SECURITY.md).
+[Documentation](README.md) · [Deriver](#key-derivation-tool) · [Scanner](#discovery-scanner) · [Viewer](#activity-viewer) · [Inspector](#psbt--multisig-inspector)
 
-The tools' "More" links lead to fixed anchors placed before the headings, so they keep working when a heading changes; the links inside this document lead to the headings themselves. Where the Dash Community Edition differs, the section says so: that edition offers Dash only, has no TON or Silent Payments, and its Inspector reads Dash P2SH scripts only. MHFE and MnemoCode have documentation of their own, which the sections on their panels link instead of repeating.
+Choose **More** beside a field to open its description here. For a walkthrough, start with the [user guides](README.md#choose-a-tool). Dash Community includes the Dash features only.
 
-**⚠ These tools keep no copy of what you type. A lost recovery phrase, BIP39 passphrase, private key or MHFE password cannot be restored from them, and no wallet maker holds a copy either. Back up each secret as its section describes before you move funds to it.**
+> [!WARNING]
+> Keep a separate backup of each secret you need. The tools cannot recover a lost phrase, private key, BIP39 passphrase or MHFE password.
 
 ## Contents
+
+<details>
+<summary>Browse all fields, standards, key formats and coins</summary>
 
 - [Key Derivation tool](#key-derivation-tool)
   - [Backup and recovery methods](#backup-and-recovery-methods)
@@ -186,6 +190,8 @@ The tools' "More" links lead to fixed anchors placed before the headings, so the
   - [USDT (Tether)](#usdt-tether)
   - [XRP](#xrp)
   - [Zcash](#zcash)
+
+</details>
 
 ## Key Derivation tool
 
@@ -1253,7 +1259,7 @@ Marked shares are searched together, at most 2^40 (about a trillion) combination
 
 ###### Save the candidates for the Discovery Scanner
 
-Without a wallet reference, Restore and Forgotten can save the candidates for the [Discovery Scanner](#seed-phrase-search) to [import](#import-a-mnemocode-candidate-list) and check online, encrypted to its one-time `age1…` key or with a passphrase of at least 12 characters (scrypt, work factor 2^18, about 256 MiB and a few seconds), or under Advanced unencrypted after a second confirmation.
+The Deriver saves encrypted candidates as `candidates.age`. The plaintext file `candidates.mncl` exposes the phrases to anyone who can read it. Without a wallet reference, Restore and Forgotten can save the candidates for the [Discovery Scanner](#seed-phrase-search) to [import](#import-a-mnemocode-candidate-list) and check online, encrypted to its one-time `age1…` key or with a passphrase of at least 12 characters (scrypt, work factor 2^18, about 256 MiB and a few seconds), or under Advanced unencrypted after a second confirmation.
 
 **⚠ The file holds real seed phrases, your wallet's own if the recovery is right, with any BIP39 passphrase given. Keep an unencrypted list only on this offline computer and delete it after use.**
 
@@ -1900,7 +1906,7 @@ Tick rows, or use Select all, Select none and Invert selection; a counter shows 
 
 #### Account export
 
-The **Account export** button beside Select all opens a dialog for Bitcoin's four address types and Dash's Core, legacy mobile and CoinJoin P2PKH accounts. A BIP85 child wallet has it for the same types except legacy mobile, which [its panel leaves out](#derived-wallet-settings). Whatever rows are selected, it holds the account's two checksummed, ranged output descriptors, `/0/*` for the receive branch and `/1/*` for change, in the Export format chosen: **Core wallet console command**, one `importdescriptors` command for Bitcoin Core or Dash Core, or **Raw descriptors · Scanner / other wallets**, the two lines alone, which the Discovery Scanner and other descriptor wallets read. **Copy public descriptors** and **Save public descriptors** give the watch-only form; **Copy private descriptors** and **Save private descriptors** give unencrypted keys that can spend, once private keys are shown. A descriptor is not a full seed backup. See [Output descriptor and account export](#output-descriptor-and-account-export) and [account descriptors](ACCOUNT_DESCRIPTORS.md).
+The **Account export** button beside Select all opens a dialog for Bitcoin's four address types and Dash's Core, legacy mobile and CoinJoin P2PKH accounts. A BIP85 child wallet has it for the same types except legacy mobile, which [its panel leaves out](#derived-wallet-settings). Whatever rows are selected, it holds the account's two checksummed, ranged output descriptors, `/0/*` for the receive branch and `/1/*` for change, in the Export format chosen: **Core wallet console command**, one `importdescriptors` command for Bitcoin Core or Dash Core, or **Raw descriptors · Scanner / other wallets**, the two lines alone, which the Discovery Scanner and other descriptor wallets read. **Copy public descriptors** and **Save public descriptors** give the watch-only form; **Copy private descriptors** and **Save private descriptors** give unencrypted keys that can spend, once private keys are shown. A descriptor is not a full seed backup. See [Output descriptor and account export](#output-descriptor-and-account-export) and [account descriptors](reference/ACCOUNT_DESCRIPTORS.md).
 
 <a id="deriver-account-summary"></a>
 
@@ -2649,19 +2655,23 @@ The extra word or sentence some wallets add, sometimes called the 25th word; lea
 
 #### Batch phrase and passphrase boxes
 
-In **Batch** mode, line N of the right box is the passphrase of phrase N in the left box, as the line numbers show. An empty passphrase line means no passphrase and keeps the pairs aligned. Empty lines in the left box are skipped. Empty passphrase lines are kept, so the line numbers stay matched even where most phrases have no passphrase.
+In **Batch** mode, pair each phrase on the left with the passphrase on the same line on the right. Leave the corresponding passphrase line blank when there is none. The Scanner skips empty phrase lines without shifting the remaining pairs. For example, if only the third wallet uses a passphrase, leave the first two lines on the right empty and type it on line three.
 
 <a id="scanner-batch-concurrency"></a>
 
 #### Recovery phrases scanned at once
 
-How many batch phrases are scanned together, 1 to 5; the default of 1 is the most predictable. More at once can slow Dash Platform requests, and each active phrase keeps its seed and scanner state in memory until it finishes. [Network requests at once](#network-requests-at-once) still caps the traffic. Sequential scanning is the reliable default; raise it only for a long batch on a fast connection.
+Scan one to five phrases at a time. The default is one. Higher values keep more seeds in memory and can slow Dash Platform lookups. [Network requests at once](#network-requests-at-once) limits traffic across the batch. For example, setting the phrase limit to three and the request limit to five still allows only five requests in total. If a provider starts rejecting requests, reduce the request limit first.
 
 <a id="scanner-candidate-list"></a>
 
 #### Import a MnemoCode candidate list
 
-[MnemoCode](#mnemocode) and the Key Derivation tool save the candidates for a forgotten word or date as one encrypted MNCL file, which the Scanner scans instead of typed phrases, keeping MnemoCode's numbering and never showing them. **Show the Scanner key** gives this page's one-time age X25519 key, gone when the page closes; paste it where MnemoCode or the Deriver asks, so the list is encrypted to this page. A passphrase-protected list asks for the **List passphrase**, and scrypt then takes a few seconds and about 256 MiB. **I intentionally chose an unencrypted MNCL file…** admits a plaintext list, recovery material in the clear, read locally and never sent. **Open list** loads it; **Remove list** or a replacement frees and wipes it.
+An encrypted list from the Deriver is called `candidates.age`. A plaintext `candidates.mncl` file exposes every phrase. The Scanner preserves [MnemoCode](#mnemocode) numbering and checks the list without displaying the phrases.
+
+- **Show the Scanner key** provides a one-time age recipient key. Give this key to the Deriver or MnemoCode before saving the file. Keep the Scanner page open until it has read the file. Closing it loses the key.
+- For password encryption, enter the **List passphrase**. The scrypt step needs about 256 MiB.
+- Plaintext requires a separate confirmation. Choose **Open list** to load the file or **Remove list** to clear it from the page. Removing it leaves the file on disk.
 
 <a id="scanner-privacy-boundary"></a>
 
@@ -3722,7 +3732,7 @@ The table lists every coin and the key types of Dash Platform, Dash masternodes 
 | [Tron](#tron)                         | secp256k1               | ECDSA, recoverable                | [T…](#tron-address)                                                                                                                       |
 | [Ethereum Classic](#ethereum-classic) | secp256k1               | ECDSA, recoverable                | 0x, EIP-55                                                                                                                                |
 | [Avalanche](#avalanche) C-Chain       | secp256k1               | ECDSA, recoverable                | 0x, EIP-55                                                                                                                                |
-| Avalanche X-Chain and P-Chain         | secp256k1               | ECDSA                             | [X-avax1…, P-avax1…](#avalanche-x-chain-and-p-chain-addresses)                                                                            |
+| Avalanche X-Chain and P-Chain         | secp256k1               | ECDSA                             | [X-avax1…, P-avax1…](#avalanche-x-chain-and-p-chain-addresses) · [Chain settings](#avalanche-x-chain-and-p-chain)                         |
 | [BNB Smart Chain](#bnb-smart-chain)   | secp256k1               | ECDSA, recoverable                | 0x, EIP-55                                                                                                                                |
 | [Polygon](#polygon)                   | secp256k1               | ECDSA, recoverable                | 0x, EIP-55                                                                                                                                |
 | [Cosmos](#cosmos)                     | secp256k1               | ECDSA (ADR-036 for messages)      | [cosmos1…](#cosmos-and-injective-addresses)                                                                                               |

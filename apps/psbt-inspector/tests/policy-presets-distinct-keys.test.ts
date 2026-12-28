@@ -173,11 +173,14 @@ describe("every later threshold of a preset is refused the same way", () => {
   });
 });
 
-describe("the README describes the presets these tests build (AUD-039-DOC001)", () => {
+describe("the multisig reference describes the presets these tests build (AUD-039-DOC001)", () => {
   it("names the thresh() forms and no longer sends the two shapes to a custom policy", () => {
-    const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
-    expect(readme).toContain("Decaying multisig is one `thresh()` of the keys");
-    expect(readme).toContain("Expanding multisig is one `thresh()`");
-    expect(readme).not.toMatch(/repeat keys by construction/u);
+    const reference = readFileSync(
+      new URL("../../../docs/reference/MULTISIG.md", import.meta.url),
+      "utf8",
+    );
+    expect(reference).toContain("Decaying multisig is one `thresh()` of the keys");
+    expect(reference).toContain("Expanding multisig is one `thresh()`");
+    expect(reference).not.toMatch(/repeat keys by construction/u);
   });
 });

@@ -1,6 +1,6 @@
 import { WASM_MODULES } from "./wasm-modules.mjs";
 import { verifyToolchainProjections } from "./toolchain-pins.mjs";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { BUILD_PROFILES, getToolBuild, profileToolIds } from "./build-profiles.mjs";
@@ -102,8 +102,7 @@ for (const [index, coinId] of PRODUCT_FACTS.multiChainCoinIds.entries()) {
 // Every EVM network of the EVM network table and every account coin of the account coin table, by
 // name and endpoint, where a reader looks for it.
 for (const [path, text] of [
-  ["README.md", rootReadme],
-  ["apps/discovery-scanner/README.md", read("apps/discovery-scanner/README.md")],
+  ["docs/PROVIDERS.md", read("docs/PROVIDERS.md")],
   ["THIRD_PARTY_NOTICES.md", notices],
 ]) {
   for (const { label, networks } of EVM_NETWORKS) {
@@ -119,12 +118,7 @@ for (const [path, text] of [
 }
 // Cardano's provider notice, which the pages show from CARDANO_TEXTS, quoted word for word where a
 // reader learns what a Cardano lookup needs, with the provider's host.
-for (const path of [
-  "apps/activity-viewer/README.md",
-  "apps/discovery-scanner/README.md",
-  `docs/releases/${release.tag}.md`,
-  "SECURITY_AUDIT.md",
-]) {
+for (const path of ["docs/PROVIDERS.md", `docs/releases/${release.tag}.md`, "SECURITY_AUDIT.md"]) {
   const text = read(path);
   requireText(text, CARDANO_TEXTS.keyNotice, `${path} Cardano provider notice`);
   requireText(text, CARDANO_PROVIDER.host, `${path} Cardano provider host`);
@@ -156,11 +150,11 @@ requireText(
   "Canonical build wrapper dispatch",
 );
 
+const gettingStarted = read("docs/GETTING_STARTED.md");
 for (const profile of Object.values(BUILD_PROFILES)) {
   for (const toolId of profileToolIds(profile)) {
     const relative = `dist/${getToolBuild(profile, toolId).artifactRelativePath}`;
-    const documentation = `${rootReadme}\n${architecture}\n${read(`apps/${toolId}/README.md`)}`;
-    requireText(documentation, relative, `${profile.editionName} ${toolId} artifact path`);
+    requireText(gettingStarted, relative, `${profile.editionName} ${toolId} artifact path`);
   }
 }
 
@@ -176,10 +170,22 @@ const forbiddenCurrentText = [
 for (const [path, text] of [
   ["README.md", rootReadme],
   ["SECURITY_AUDIT.md", audit],
+  ["docs/GETTING_STARTED.md", gettingStarted],
+  ["docs/PROVIDERS.md", read("docs/PROVIDERS.md")],
+  ["docs/SUPPORTED_COINS.md", read("docs/SUPPORTED_COINS.md")],
   ["docs/reference/DASH_IMPLEMENTATION.md", dashReport],
   ["docs/ARCHITECTURE.md", architecture],
-  ["apps/activity-viewer/README.md", read("apps/activity-viewer/README.md")],
-  ["apps/discovery-scanner/README.md", read("apps/discovery-scanner/README.md")],
+  ["docs/BACKUP_METHODS.md", read("docs/BACKUP_METHODS.md")],
+  ...readdirSync(resolve(root, "docs/guides"))
+    .filter((name) => name.endsWith(".md"))
+    .map((name) => {
+      const path = "docs/guides/" + name;
+      return [path, read(path)];
+    }),
+  ...profileToolIds(BUILD_PROFILES["multi-chain"]).map((id) => {
+    const path = "apps/" + id + "/README.md";
+    return [path, read(path)];
+  }),
 ]) {
   for (const forbidden of forbiddenCurrentText) {
     if (text.includes(forbidden))

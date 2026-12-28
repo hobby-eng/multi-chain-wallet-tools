@@ -54,7 +54,7 @@ describe("the child wallet's coins", () => {
 
 // The Dash derivation types each wallet shows as tabs (AUD-043-DOC001): the original wallet with
 // "Show legacy mobile Core addresses" ticked, and a BIP85 child wallet, whose panel has neither that
-// box nor the identity ID fields of DashPay. The help and the README name the tabs it leaves out.
+// box nor the identity ID fields of DashPay. The help and the guide name the tabs it leaves out.
 type EditionRegistry = typeof multiChainRegistry | typeof dashCommunityRegistry;
 
 /** The ids of the Derivation type tabs in `tabs`, in their order. */
@@ -110,13 +110,11 @@ function helpSection(anchor: string): string {
   return help.slice(start, help.indexOf('<a id="', start + 1));
 }
 
-/** The README's paragraph on BIP85 child wallets. */
-function readmeChildWallet(): string {
-  const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
-  const paragraph = readme
-    .split("\n\n")
-    .find((text) => text.startsWith("Both editions include coin-independent BIP85 child"));
-  if (paragraph === undefined) throw new Error("The README has no paragraph on child wallets.");
+/** The guide's paragraph on BIP85 child wallets. */
+function guideChildWallet(): string {
+  const guide = readFileSync(new URL("../../../docs/guides/DERIVER.md", import.meta.url), "utf8");
+  const paragraph = guide.split("\n\n").find((text) => text.startsWith("**Child wallet limits.**"));
+  if (paragraph === undefined) throw new Error("The guide has no paragraph on child wallets.");
   return paragraph;
 }
 
@@ -151,7 +149,7 @@ describe("Dash's derivation types in a BIP85 child wallet", () => {
         .filter((id) => !child.includes(id))
         .map((id) => registry.getCoinAdapter(id).variantLabel.split("\n")[0]);
       expect(missing).toEqual(["Legacy mobile", "DashPay"]);
-      for (const text of [helpSection("deriver-bip85-wallet-controls"), readmeChildWallet()])
+      for (const text of [helpSection("deriver-bip85-wallet-controls"), guideChildWallet()])
         for (const name of missing) expect(text).toContain(name);
     },
   );

@@ -1,12 +1,13 @@
 // `pnpm check` refuses a relative Markdown link whose target is missing. The reproducible container
 // gets no dist/ (.dockerignore), so the check must pass on the repository without it, while it still
 // refuses a missing target anywhere else (AUD-038-BLD001).
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { isAbsolute, join, relative, resolve } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { assertMarkdownLinks } from "./markdown-links.mjs";
+import { assertMarkdownLinks, markdownFiles } from "./markdown-links.mjs";
+import { markdownHeadings } from "./markdown-anchors.mjs";
 
 const repository = resolve(fileURLToPath(new URL("..", import.meta.url)));
 
@@ -18,6 +19,32 @@ const withoutDist = (root) => (path) => {
 };
 
 describe("the check of relative Markdown links", () => {
+  it("resolves the section as well as the file in each guide and navigation table", () => {
+    const documents = markdownFiles(repository).filter((path) =>
+      /^(?:README\.md|apps\/[^/]+\/README\.md|docs\/(?:(?:guides|reference)\/)?[^/]+\.md)$/u.test(
+        relative(repository, path).replaceAll("\\", "/"),
+      ),
+    );
+    const anchors = new Map();
+    const missing = [];
+    for (const path of documents) {
+      const text = readFileSync(path, "utf8");
+      for (const [, file, id] of text.matchAll(/\]\(([^)#:\s]*)#([^\s)]+)\)/gu)) {
+        const target = file ? resolve(dirname(path), file) : path;
+        if (!target.endsWith(".md")) continue;
+        if (!anchors.has(target)) {
+          const source = readFileSync(target, "utf8");
+          const names = new Set(markdownHeadings(source).map(({ slug }) => slug));
+          for (const [, name] of source.matchAll(/<a (?:id|name)="([^"]+)"/gu)) names.add(name);
+          anchors.set(target, names);
+        }
+        if (!anchors.get(target).has(decodeURIComponent(id)))
+          missing.push(`${relative(repository, path)} -> ${file}#${id}`);
+      }
+    }
+    expect(missing).toEqual([]);
+  });
+
   it("passes the repository as the reproducible container receives it, without dist", () => {
     expect(() => assertMarkdownLinks(repository, withoutDist(repository))).not.toThrow();
   });

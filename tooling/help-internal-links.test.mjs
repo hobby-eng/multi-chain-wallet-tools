@@ -45,7 +45,9 @@ describe("the internal links of docs/HELP.md", () => {
     const lines = DOCUMENT.split("\n");
     const listed = lines
       .slice(headings[start].line, headings[start + 1].line - 1)
-      .filter((line) => line.trim() !== "")
+      .filter(
+        (line) => line.trim() !== "" && !/^<(?:\/?details>|summary>.*<\/summary>)/u.test(line),
+      )
       // The methods under "Backup and recovery methods" are listed too.
       .filter((line) => !line.startsWith("    - "));
     expect(listed).toEqual(expected);

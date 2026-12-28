@@ -389,10 +389,13 @@ describe("recovery report export", () => {
     expect(csv.text).toContain('"20","received","0.3","Spent"');
   });
 
-  it("has every balance column that the README names (AUD-047-DOC002)", () => {
-    const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+  it("has every balance column that the guide names (AUD-047-DOC002)", () => {
+    const guide = readFileSync(
+      new URL("../../../docs/guides/DISCOVERY_SCANNER.md", import.meta.url),
+      "utf8",
+    );
     const documented = new Set(
-      [...readme.matchAll(/`(balance_[a-z_]+)`/gu)].map(([, column]) => column),
+      [...guide.matchAll(/`(balance_[a-z_]+)`/gu)].map(([, column]) => column),
     );
     const [header = ""] = createRecoveryExport([result], "csv").text.split("\r\n");
     const columns = header
