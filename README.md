@@ -55,7 +55,7 @@ The Multi-Chain Edition covers the coins below; the Dash Community Edition cover
 
 Use the Deriver on a trusted offline computer whenever real seed phrases or private keys are involved.
 
-- Derives the addresses and keys of every coin in [Supported standard derivation defaults](#supported-standard-derivation-defaults): Bitcoin, Dash and Ethereum, and in Multi-Chain Avalanche, Bitcoin Cash, BNB Smart Chain, Cardano, Cosmos, Dogecoin, Ethereum Classic, Hedera, Injective, Litecoin, NEAR, Polygon, Solana, Stellar, TON, Tron, XRP and Zcash.
+- Derives the addresses and keys of every coin in [Derivation paths](docs/DERIVATION_PATHS.md): Bitcoin, Dash and Ethereum, and in Multi-Chain Avalanche, Bitcoin Cash, BNB Smart Chain, Cardano, Cosmos, Dogecoin, Ethereum Classic, Hedera, Injective, Litecoin, NEAR, Polygon, Solana, Stellar, TON, Tron, XRP and Zcash.
 - In Multi-Chain, offers the stablecoins USDT and USDC on the networks where Tether or Circle mints them, and Binance's bridged copies (Binance-Peg) on BNB Smart Chain. Choose the token and its network, and it shows the addresses of that network's coin, the token's contract or issuer, and the coin that pays the network's fees.
 - Checks the entered phrase locally with Seed Diagnostic: word count, English BIP39 membership, checksum, NFKD normalization, entropy/checksum sizes, typo suggestions, and the passphrase-sensitive BIP32 master fingerprint. A reveal-gated construction view, modeled after Ian Coleman BIP39, lists numbered words, decimal/hex wordlist indexes, 11-bit groups, canonical entropy in hex/binary, and checksum bits; the pinned `@scure/bip39` library performs validation and entropy conversion.
 - Shows receive and optional change/internal results in separate tabs with paging, selection, copy, and download controls.
@@ -166,64 +166,6 @@ The project has extensive automated checks but has not received an independent c
 
 For source reviewers, the applications depend on shared packages with one-way responsibilities: `crypto-core` and `coin-protocols` own cryptographic primitives and derivation; `secret-boundary`, `secret-vault`, and `network-boundary` own the connected-tool trust boundaries; `public-data-providers` owns Bitcoin, EVM network and account coin public reads, the EVM networks from one EVM network table and the nine account coins from one account coin table; and `wallet-recovery` owns reusable watch-only detection and bounded recovery searches. Build checks reject cross-app imports, package-to-application imports, package dependency cycles, and non-allowlisted modules in Dash Community artifacts. See [Architecture](docs/ARCHITECTURE.md) for the complete dependency and execution model. Selective standalone builds use `--coins`, `--features`, `--exclude-coins`, and `--exclude`; the exact modules and commands are documented in [Selective build modules](docs/BUILD_MODULES.md). A bounded smoke matrix covers every coin and optional feature (`pnpm build:matrix:smoke:plan` prints its current size), while the exhaustive matrix enumerates every valid interaction.
 
-## Supported standard derivation defaults
-
-The table lists every derivation type of the Key Derivation Tool with its mainnet path for receiving. A coin first opens with the type marked as its default. A coin's name links to its section of the help, which gives the wallets that use each type, the address formats and the standards. The Dash Community Edition has the Dash rows only.
-
-| Coin                                                 | Derivation type                         | Path                                           | Result                                                         |
-| ---------------------------------------------------- | --------------------------------------- | ---------------------------------------------- | -------------------------------------------------------------- |
-| [Bitcoin](docs/HELP.md#bitcoin)                      | Taproot · BIP86 (default)               | `m/86'/0'/account'/0/index`                    | P2TR, `bc1p…`                                                  |
-| [Bitcoin](docs/HELP.md#bitcoin)                      | Native SegWit · BIP84                   | `m/84'/0'/account'/0/index`                    | P2WPKH, `bc1q…`                                                |
-| [Bitcoin](docs/HELP.md#bitcoin)                      | Nested SegWit · BIP49                   | `m/49'/0'/account'/0/index`                    | P2SH-P2WPKH, `3…`                                              |
-| [Bitcoin](docs/HELP.md#bitcoin)                      | Legacy · BIP44                          | `m/44'/0'/account'/0/index`                    | P2PKH, `1…`                                                    |
-| [Avalanche](docs/HELP.md#avalanche)                  | C-Chain (default)                       | `m/44'/60'/account'/branch/index`              | The Ethereum address, `0x…`                                    |
-| [Avalanche](docs/HELP.md#avalanche)                  | X-Chain, P-Chain                        | `m/44'/9000'/account'/0/index`                 | `X-avax1…`, `P-avax1…`                                         |
-| [Bitcoin Cash](docs/HELP.md#bitcoin-cash)            | Coin type 145 (default)                 | `m/44'/145'/account'/0/index`                  | P2PKH, `bitcoincash:q…`                                        |
-| [Bitcoin Cash](docs/HELP.md#bitcoin-cash)            | Coin type 0                             | `m/44'/0'/account'/0/index`                    | P2PKH, `bitcoincash:q…`                                        |
-| [BNB Smart Chain](docs/HELP.md#bnb-smart-chain)      | BIP44                                   | `m/44'/60'/account'/branch/index`              | The Ethereum address, `0x…`                                    |
-| [Cardano](docs/HELP.md#cardano)                      | Icarus (default), Ledger, Icarus-Trezor | `m/1852'/1815'/account'/role/index`            | `addr1…`, `stake1…`; each type has its own master key          |
-| [Cosmos](docs/HELP.md#cosmos)                        | BIP44                                   | `m/44'/118'/account'/branch/index`             | `cosmos1…`                                                     |
-| [Dash](docs/HELP.md#dash)                            | Core · BIP44 (default)                  | `m/44'/5'/account'/0/index`                    | P2PKH, `X…`                                                    |
-| [Dash](docs/HELP.md#dash)                            | Legacy mobile Core                      | `m/account'/0/index`                           | P2PKH, `X…`                                                    |
-| [Dash](docs/HELP.md#dash)                            | Mobile CoinJoin · DIP9                  | `m/9'/5'/4'/account'/0/index`                  | P2PKH, `X…`                                                    |
-| [Dash](docs/HELP.md#dash)                            | Multisig cosigner · Purpose48           | `m/48'/5'/account'/0'/0/index`                 | Cosigner key of a P2SH wallet                                  |
-| [Dash](docs/HELP.md#dash)                            | Multisig cosigner · Core pkh signer     | `m/44'/5'/account'/0/index`                    | Cosigner key of a P2SH wallet                                  |
-| [Dash](docs/HELP.md#dash)                            | Platform payment · DIP17, DIP18         | `m/9'/5'/17'/account'/0'/index`                | `dash1…`                                                       |
-| [Dash](docs/HELP.md#dash)                            | Identity · DIP13                        | `m/9'/5'/5'/0'/0'/identity_index'/key_id'`     | Four registration keys per identity                            |
-| [Dash](docs/HELP.md#dash)                            | Identity funding · DIP13                | `m/9'/5'/5'/feature'/index`                    | P2PKH of an asset lock, `X…`                                   |
-| [Dash](docs/HELP.md#dash)                            | DashPay · DIP15                         | `m/9'/5'/15'/account'/own_id/contact_id/index` | P2PKH on which the contact pays, `X…`                          |
-| [Dash](docs/HELP.md#dash)                            | Masternode · DIP9                       | `m/9'/5'/3'/feature'/index`                    | Owner, voting, operator (BLS) and Platform node (Ed25519) keys |
-| [Dash](docs/HELP.md#dash)                            | Shielded Orchard · ZIP-32               | `m/32'/5'/account'`                            | `dash1…`, one per diversifier index                            |
-| [Dogecoin](docs/HELP.md#dogecoin)                    | BIP44                                   | `m/44'/3'/account'/0/index`                    | P2PKH, `D…`                                                    |
-| [Ethereum](docs/HELP.md#ethereum)                    | EOA · BIP44                             | `m/44'/60'/account'/branch/index`              | EIP-55, `0x…`, the same on every EVM network                   |
-| [Ethereum Classic](docs/HELP.md#ethereum-classic)    | BIP44                                   | `m/44'/61'/account'/branch/index`              | EIP-55, `0x…`                                                  |
-| [Hedera](docs/HELP.md#hedera)                        | Ed25519 (default)                       | `m/44'/3030'/0'/0'/index'`                     | Account alias `0.0.(key)`                                      |
-| [Hedera](docs/HELP.md#hedera)                        | ECDSA · BIP44                           | `m/44'/3030'/account'/branch/index`            | Account alias and EVM address `0x…`                            |
-| [Injective](docs/HELP.md#injective)                  | BIP44                                   | `m/44'/60'/account'/branch/index`              | `inj1…` and its `0x…` form                                     |
-| [Litecoin](docs/HELP.md#litecoin)                    | Native SegWit · BIP84 (default)         | `m/84'/2'/account'/0/index`                    | P2WPKH, `ltc1q…`                                               |
-| [Litecoin](docs/HELP.md#litecoin)                    | Nested SegWit · BIP49                   | `m/49'/2'/account'/0/index`                    | P2SH-P2WPKH, `M…`                                              |
-| [Litecoin](docs/HELP.md#litecoin)                    | Legacy · BIP44                          | `m/44'/2'/account'/0/index`                    | P2PKH, `L…`                                                    |
-| [NEAR](docs/HELP.md#near)                            | `m/44'/397'/i'` (default)               | `m/44'/397'/index'`                            | Implicit account, 64 hex digits                                |
-| [NEAR](docs/HELP.md#near)                            | Ledger                                  | `m/44'/397'/0'/0'/index'`                      | Implicit account, 64 hex digits                                |
-| [Polygon](docs/HELP.md#polygon)                      | BIP44                                   | `m/44'/60'/account'/branch/index`              | The Ethereum address, `0x…`                                    |
-| [Solana](docs/HELP.md#solana)                        | Phantom, Solflare (default)             | `m/44'/501'/index'/0'`                         | Base58 public key                                              |
-| [Solana](docs/HELP.md#solana)                        | Ledger                                  | `m/44'/501'/index'`                            | Base58 public key                                              |
-| [Stellar](docs/HELP.md#stellar)                      | SEP-0005                                | `m/44'/148'/index'`                            | `G…`                                                           |
-| [TON](docs/HELP.md#ton)                              | Trust Wallet (default)                  | `m/44'/607'/index'`                            | W5, v4R2 and v3R2 wallets, `UQ…`                               |
-| [TON](docs/HELP.md#ton)                              | Ledger                                  | `m/44'/607'/0'/0'/index'/0'`                   | W5, v4R2 and v3R2 wallets, `UQ…`                               |
-| [TON](docs/HELP.md#ton)                              | Telegram wallet                         | –                                              | One key of a TON phrase, without a path                        |
-| [Tron](docs/HELP.md#tron)                            | BIP44                                   | `m/44'/195'/account'/branch/index`             | `T…`                                                           |
-| [USDC, USDT (Tether)](docs/HELP.md#tokens-and-coins) | The types of the chosen network's coin  | –                                              | The address of that coin, which holds the token                |
-| [XRP](docs/HELP.md#xrp)                              | BIP44                                   | `m/44'/144'/account'/branch/index`             | `r…`                                                           |
-| [Zcash](docs/HELP.md#zcash)                          | Transparent · BIP44 (default)           | `m/44'/133'/account'/0/index`                  | P2PKH, `t1…`                                                   |
-| [Zcash](docs/HELP.md#zcash)                          | Shielded Orchard and Sapling · ZIP-32   | `m/32'/133'/account'`                          | `u1…`, `zs1…`, one per diversifier index                       |
-
-In the paths, `'` marks a hardened level. `account`, `index` and the Dash `identity_index` start at 0. `branch` is the Address branch of the account-based coins: 0, the common path, or 1. Cardano's `role` is 0 for receive addresses, 1 for change and 2 for the stake key. Where the path ends in a hardened `index'`, or has it before a fixed `0'`, that level counts the wallet's accounts or keys.
-
-Change addresses use branch `/1` in place of `/0` and are derived on request for Bitcoin, Bitcoin Cash, Dogecoin, Litecoin, Zcash's transparent type, Avalanche's X-Chain and P-Chain, and Dash's Core, legacy mobile and multisig types. Dash Platform's optional internal results use the separate hardened key class `1'`. Dash's CoinJoin type shows its external branch 0 and its internal branch 1 together.
-
-Bitcoin and Dash also offer testnet, which uses coin type `1'` and its own address encoding; every other coin derives mainnet only. BIP85 child phrases, Silent Payments (BIP352) and multisig wallets have tabs or options of their own. Advanced Dash recovery families, exact semantics, and authoritative references are documented in [How Dash support works](docs/DASH.md) and the [detailed Dash reference](docs/reference/DASH_IMPLEMENTATION.md).
-
 ## Download and verify
 
 Download the Multi-Chain files you need from [GitHub Releases](https://github.com/hobby-eng/multi-chain-wallet-tools/releases), together with `SHA256SUMS`, the release's one checksum file, which lists every other file of the release. [Dash Community releases](https://github.com/hobby-eng/dash-wallet-tools/releases) are built from this same canonical source tree and distributed separately.
@@ -255,6 +197,7 @@ The **Source/build fingerprint** inside an HTML Release passport identifies its 
 Start with the document that matches what you need:
 
 - [Help and technical details](docs/HELP.md) explains every field, option and result of the four tools, the backup methods, the coins, the standards, the curves and the key formats; the short help in the Deriver and the Inspector links to its section, and every field of the four tools has a section there.
+- [Derivation paths](docs/DERIVATION_PATHS.md) lists every derivation type of the Deriver with its default, path and address form.
 - [Self-tests](docs/SELF_TESTS.md) lists every check of each tool's startup and full self-test, in both editions; `pnpm self-tests:doc` writes it from the built pages.
 - [How Dash support works](docs/DASH.md) explains the four Dash resource models, tool roles, and data flow without implementation-level detail.
 - [Dash implementation and verification reference](docs/reference/DASH_IMPLEMENTATION.md) records exact paths, encodings, upstream pins, trust boundaries, protocol behavior, and verification fixtures.

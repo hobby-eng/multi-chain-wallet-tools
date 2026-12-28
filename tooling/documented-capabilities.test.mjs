@@ -1,6 +1,6 @@
 // The documents state what the code does (AUD-036-DOC002): the Inspector's coins, the EVM networks,
 // the Network Worker's operations, the MnemoCode version and record, MHFE's lack of a QR route, the
-// README's coins and derivation paths, and the Deriver's path guide and watch-only exports.
+// README's coins, the table of derivation paths, and the Deriver's path guide and watch-only exports.
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { helpSections } from "./help-document.mjs";
@@ -102,10 +102,8 @@ describe("the documented capabilities", () => {
   });
 
   // The README's overview named three coins, and its derivation table Bitcoin, Dash and Ethereum alone.
-  it("name every coin and derivation path of the Deriver in the README", () => {
-    const readme = read("README.md");
-    const section = (heading) => readme.split(`# ${heading}\n`)[1]?.split(/\n#+ /u)[0] ?? "";
-    const rows = section("Supported standard derivation defaults")
+  it("name every coin in the README and every path of the Deriver in the table of paths", () => {
+    const rows = read("docs/DERIVATION_PATHS.md")
       .split("\n")
       .filter((line) => line.startsWith("| ["))
       .map((line) => line.replaceAll(/account|branch|role|index/gu, "0"));
@@ -123,7 +121,8 @@ describe("the documented capabilities", () => {
       return !rows.some((row) => row.startsWith(`| [${group}]`) && row.includes(shown));
     });
     expect(missing.map(({ id }) => id)).toEqual([]);
-    const overview = section("Coins and networks of each tool");
+    const heading = "### Coins and networks of each tool\n";
+    const overview = read("README.md").split(heading)[1]?.split(/\n#+ /u)[0] ?? "";
     const names = [
       ...COIN_FAMILIES.map(({ label }) => label),
       ...Object.values(ACCOUNT_COINS).map(({ label }) => label),
