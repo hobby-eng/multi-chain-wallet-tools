@@ -7,15 +7,22 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Build provenance: GitHub attestations](https://img.shields.io/badge/build%20provenance-GitHub%20attestations-2ea44f)](https://github.com/hobby-eng/multi-chain-wallet-tools/attestations)
 
-Multi-Chain Wallet Tools is a **Swiss Army knife for BIP39 seed phrases**. The offline **Derivation Tool**
-lets you generate a phrase, derive keys and addresses across multiple blockchains, create BIP85
-child wallets and encrypt your backup. If some words are missing, you can search for possible
-replacements and check the resulting phrases against a known wallet address.
+Multi-Chain Wallet Tools is a **Swiss Army knife for BIP39 seed phrases**. Each of the four tools
+runs in your browser from a single HTML file.
 
-The **Inspector** analyses PSBTs and multisig policies offline so you can check payments, fees
-and signing requirements before you sign. The **Scanner** and **Viewer** query blockchain data
-providers to find used addresses, check balances and show transaction history. Each of the four
-tools runs from a single HTML file.
+**Derivation Tool** generates seed phrases, derives keys and addresses across multiple blockchains,
+creates BIP85 child wallets and encrypts backups offline. If your backup is missing words, you
+can compare candidate phrases against a known address.
+
+**Activity Viewer** looks up addresses you already know. It queries blockchain data providers
+for balances and, where available, transaction history and token transfers.
+
+**Discovery Scanner** finds used addresses across wallet accounts. It derives addresses locally
+from seed phrases or public account keys, then checks them online. You can scan one seed phrase
+or a batch of phrases, each with its own BIP39 passphrase.
+
+**PSBT & Multisig Inspector** analyses partially signed transactions and multisig policies offline.
+It shows recipient addresses, payment amounts, available fee information and signing requirements.
 
 ## Documentation map
 
