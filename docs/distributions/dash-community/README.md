@@ -10,10 +10,10 @@ Dash Community Edition contains four standalone HTML tools for Dash. Open downlo
 
 ## Choose a tool
 
-- **Key Derivation Tool:** generate or enter a BIP39 recovery phrase and derive Dash Core addresses, Platform payment addresses, Identity keys, multisig cosigner keys, and Orchard material. Receive and supported change/internal results are separate. BIP85 creates child wallet phrases; private results stay masked until revealed.
-- **Activity Viewer:** check public addresses, identities, and Orchard viewing data with online providers. Single and batch results can be exported as CSV, JSON, or XLSX.
+- **Key Derivation Tool:** generate or enter a BIP39 recovery phrase and derive Dash Core addresses, Platform payment addresses, Identity and Identity funding keys, DashPay addresses, masternode keys, multisig cosigner keys, and Orchard material, and sign messages with a derived key. Receive and supported change/internal results are separate. BIP85 creates child wallet phrases; private results stay masked until revealed.
+- **Activity Viewer:** check public addresses, Dash Core transactions, masternodes, identities, and Orchard viewing data with online providers. Single and batch results can be exported as CSV, JSON, or XLSX.
 - **Discovery Scanner:** find supported accounts and used addresses from recovery-phrase candidates or watch-only public keys/descriptors. Both input modes support single and batch scans. Results are grouped by recovery type and can be exported as public recovery reports.
-- **PSBT & Multisig Inspector:** inspect Dash PSBTs, scripts, and descriptors, build supported public multisig/watch-only policies, verify Dash messages, and decrypt supported BIP38 keys locally. It does not sign or broadcast transactions.
+- **PSBT & Multisig Inspector:** inspect Dash PSBTs, scripts, and descriptors, build supported public multisig/watch-only policies, verify Dash messages, and encrypt and decrypt private keys with BIP38 locally. It does not sign or broadcast transactions.
 
 ## Signs on the pages
 
@@ -41,6 +41,7 @@ The four tools use the same signs as the Multi-Chain Edition, so that each means
 The Deriver's **Recover & Back Up** tab lets you prepare backups offline:
 
 - **Wallet Matcher** checks the phrase/passphrase candidates you provide against known addresses and selected search ranges.
+- **Multisig wallet** builds the addresses, script and watch-only descriptor of a shared m-of-n wallet from 2 to 15 cosigners' recovery phrases or account xpubs, with the Dash Core `7…` address and the Platform `dash1s…` address of each script.
 - **SLIP-39** creates word cards so, for example, any two of three cards can restore the original BIP39 phrase in this tool. Importing those cards directly into a native SLIP-39 wallet may derive a different wallet.
 - **SSKR** uses Blockchain Commons' standard secret-sharing format, including groups with separate card thresholds. Choose compact UR text for QR transfer or full Bytewords for transcription.
 - **Gordian Seed Envelope** puts the phrase into a backup container and encrypts it once you add a way to open it: a password, a recipient's private key, or enough SSKR cards. Any one of them opens it. With none of them the record is plain, and anyone who has it can read the phrase. You can also include the BIP39 passphrase, placing both wallet secrets in one backup. A key derived from the same phrase cannot recover the backup if that phrase is lost.

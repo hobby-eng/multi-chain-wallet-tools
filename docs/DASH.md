@@ -51,12 +51,12 @@ The tools use the pinned official Dash Orchard Rust implementation compiled to b
 
 ## What each tool does
 
-| Tool                           | Dash role                                                                                            | Network access                                                  |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| **Wallet Key Derivation Tool** | Derives Core, Platform Payment, Identity candidate, and Orchard key/address material                 | Blocked by CSP                                                  |
-| **Wallet Activity Viewer**     | Views a supplied Core address, Platform address, Identity record, or Orchard viewing capability      | Required for public state/history                               |
-| **Wallet Discovery Scanner**   | Searches selected Dash families from BIP39 candidates or reachable watch-only material               | Required in outer shell; secrets stay in a network-denied vault |
-| **PSBT & Multisig Inspector**  | Reviews supported Dash Core PSBT/script/descriptor data and constructs test P2SH watch-only policies | Blocked by CSP                                                  |
+| Tool                           | Dash role                                                                                                                                                  | Network access                                                  |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| **Wallet Key Derivation Tool** | Derives Core, Platform Payment, Identity candidate, Identity funding, DashPay, masternode, and Orchard key/address material, and shared multisig addresses | Blocked by CSP                                                  |
+| **Wallet Activity Viewer**     | Views a supplied Core address, Core transaction, masternode, Platform address, Identity record, or Orchard viewing capability                              | Required for public state/history                               |
+| **Wallet Discovery Scanner**   | Searches selected Dash families from BIP39 candidates or reachable watch-only material                                                                     | Required in outer shell; secrets stay in a network-denied vault |
+| **PSBT & Multisig Inspector**  | Reviews supported Dash Core PSBT/script/descriptor data, constructs test P2SH watch-only policies, verifies messages, and encrypts and decrypts BIP38 keys | Blocked by CSP                                                  |
 
 The tools have different purposes. The Deriver produces local key material. The Viewer answers “what happened to this known public resource?” The Scanner answers “which supported wallet resources belong to this seed or watch-only account?” The Inspector reviews transaction and policy structure before a separate wallet signs anything.
 
