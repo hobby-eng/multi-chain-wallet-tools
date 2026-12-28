@@ -24,7 +24,7 @@ secret-protection-core = "=0.4.1"
 
 [dev-dependencies]
 bech32 = "=0.12.0"
-rand_core = "=0.6.4"
+rand_core = "=0.10.1"
 
 # RUST-01: the lints table of every crate (AUD-035-ARC001).
 [lints.rust]
