@@ -13,7 +13,7 @@ import { join, relative } from "node:path";
 
 const EVIDENCE_DIR = process.env.AUDIT_EVIDENCE_DIR ?? "docs/audits/AUD-019-evidence";
 const PROCEDURE_FILES = [
-  "docs/FULL_AUDIT_GUIDE.md",
+  "docs/dev/FULL_AUDIT_GUIDE.md",
   "docs/audits/AUDIT_STANDARD.md",
   "docs/audits/AUDIT_TEMPLATE.md",
   "docs/audit-report.schema.json",

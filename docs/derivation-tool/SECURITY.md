@@ -1,6 +1,6 @@
 # Derivation Tool security
 
-[Offline setup](../GETTING_STARTED.md) · [Memory and host limits](../SECURITY_AUDIT.md#residual-risks-and-limitations)
+[Offline setup](../GETTING_STARTED.md) · [Memory and host limits](../../SECURITY.md#secret-handling-and-memory)
 
 ## What happens on this computer
 

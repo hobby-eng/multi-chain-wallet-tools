@@ -116,7 +116,7 @@ identifies the Dash-only Community Edition and does not imply endorsement.
 
 ## External runtime services (not bundled dependencies)
 
-[Providers and API versions](https://github.com/hobby-eng/multi-chain-wallet-tools/blob/main/docs/PROVIDERS.md) lists every network endpoint. The tools bundle
+[Providers and API versions](https://github.com/hobby-eng/multi-chain-wallet-tools/blob/main/docs/dev/PROVIDERS.md) lists every network endpoint. The tools bundle
 clients and response validation. The operators retain ownership of their services. The API
 packages for `pshenmic/dashscan` and `pshenmic/platform-explorer` use the MIT licence.
 

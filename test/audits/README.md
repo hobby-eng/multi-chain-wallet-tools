@@ -23,5 +23,5 @@ Some checks need local evidence or files from the companion repository.
 | [Rename history](renames.json)              | Original paths, hashes before and after the move, and changes to recorded references                      |
 | [Name conversion](report_names.py)          | Applies the recorded name and hash changes to AUD-030's earlier evidence                                  |
 
-The [original guide](../../docs/FULL_AUDIT_GUIDE.md), [standard](../../docs/audits/AUDIT_STANDARD.md)
+The [original guide](../../docs/dev/FULL_AUDIT_GUIDE.md), [standard](../../docs/audits/AUDIT_STANDARD.md)
 and [template](../../docs/audits/AUDIT_TEMPLATE.md) describe the procedure used by the early reports.

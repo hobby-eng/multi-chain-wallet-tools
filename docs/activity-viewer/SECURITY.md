@@ -2,7 +2,7 @@
 
 ## What goes online
 
-A [provider](../PROVIDERS.md) sees the public identifiers you request, your IP address and
+A [provider](../dev/PROVIDERS.md) sees the public identifiers you request, your IP address and
 request timing. A token lookup can query several networks that accept the same address. A batch can
 link accounts. The Demeter key goes only to Demeter.
 

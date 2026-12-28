@@ -2,7 +2,7 @@
 //! create_seed_envelope_advanced reads each line of its recipient field. It is refused with a
 //! message, or admitted as a key whose own UR reads back to the same key. Nothing panics.
 //! `node tooling/fuzz-rust.mjs` runs it; by hand, from the repository's root, with the serial
-//! backend of curve25519-dalek that the module runs (RUSTSEC-2026-0620, SECURITY_AUDIT.md):
+//! backend of curve25519-dalek that the module runs (RUSTSEC-2026-0620, SECURITY.md):
 //!
 //! ```text
 //! RUSTFLAGS='--cfg curve25519_dalek_backend="serial"' cargo +nightly-2026-11-13 fuzz run \

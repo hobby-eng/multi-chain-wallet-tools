@@ -4,7 +4,7 @@ import { DerivationCancelledError, type DerivationWorkerClient } from "../worker
 /** The check of the randomness source that new phrases and passwords are drawn from. */
 export const RANDOMNESS_CHECK = "Web Crypto randomness health";
 
-/** The check's failure, which names it as a pass does, in the passport and in docs/SELF_TESTS.md. */
+/** The check's failure, which names it as a pass does, in the passport and in docs/dev/SELF_TESTS.md. */
 const RANDOMNESS_FAILURE = `Cryptographic self-test failed: ${RANDOMNESS_CHECK}.`;
 
 interface StartupSelfTestDependencies {

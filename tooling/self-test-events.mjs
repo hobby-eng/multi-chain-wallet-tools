@@ -1,6 +1,6 @@
 // The checks that a tool's page reports as passed, read in a browser: each self-test stage that
 // passes sends SELF_TEST_PASSED_EVENT to its document with the names of its checks, which the page
-// itself no longer lists. The writer of docs/SELF_TESTS.md and the browser checks read them here.
+// itself no longer lists. The writer of docs/dev/SELF_TESTS.md and the browser checks read them here.
 import { SELF_TEST_PASSED_EVENT } from "../packages/shared-ui/src/passport-self-test.ts";
 
 /** Records each event of every frame's document in that frame's `globalThis.__selfTests`. */

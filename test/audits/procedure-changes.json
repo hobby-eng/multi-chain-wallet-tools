@@ -219,6 +219,61 @@
         "current": "This standard applies to new audits and follow-up records. Reports and structured records are written in English. Historical reports were normalized in a documentation-only migration on 2026-09-18. Their canonical IDs follow this standard; the [0.1.4](json/0.1.4.json) and [0.1.5](json/0.1.5.json) records store the original identifiers in `legacyId`. That migration left report filenames and dates unchanged; the files took the workspace's one name form, AUD-NNN-<date>, on 2026-10-14. Do not infer a historical finding's severity from its former prefix.",
         "audited": "This standard applies to new audits and follow-up records. Reports and structured records are written in English. Historical reports were normalized in a documentation-only migration on 2026-09-18. Their canonical IDs follow this standard; original aliases are retained in [LEGACY_FINDING_IDS.md](LEGACY_FINDING_IDS.md), its JSON twin, and `legacyId` metadata. That migration left report filenames and dates unchanged; the files took the workspace's one name form, AUD-NNN-<date>, on 2026-10-14. Do not infer a historical finding's severity from its former prefix."
       }
+    },
+    {
+      "date": "2026-12-28",
+      "file": "AGENTS.md",
+      "reason": "Point to the developer guides and the combined security policy.",
+      "auditedSha256": "e0ed99adcda12d97749d5b7be5a203196f43df6394d2e937b4f6c9d287d2713d",
+      "currentSha256": "bb30d10706360f171d412e6e7d7464980a61b13a2242bc7c8b8515d37958ce71",
+      "reverseEdit": {
+        "current": "dev/RELEASING.md`, `SECURITY.md`, `docs/dev/VERIFICATION.md`, `docs/dev/ARCHITECTURE",
+        "audited": "RELEASING.md`, `docs/SECURITY_AUDIT.md`, `docs/VERIFICATION.md`, `docs/BROWSER_ACCEPTANCE.md`, `docs/ARCHITECTURE.md`, `docs/BUILD_MODULES"
+      }
+    },
+    {
+      "date": "2026-12-28",
+      "file": "AGENTS.md",
+      "reason": "Point to the developer guides and the combined security policy.",
+      "auditedSha256": "bb30d10706360f171d412e6e7d7464980a61b13a2242bc7c8b8515d37958ce71",
+      "currentSha256": "6c6b6ef357526efc8f3c7d2e61a663d570bbbdaeb35c97da00e4da3f165b25cb",
+      "reverseEdit": {
+        "current": " keeps `docs/dev/FULL_AUDIT_GUIDE.md`, the standard and template in `docs/audits/` and `docs/audit-report.schema.json` for the version 1",
+        "audited": "'s `docs/FULL_AUDIT_GUIDE.md`, and the standard, template and schema in `docs/`, are version 1, kept for the"
+      }
+    },
+    {
+      "date": "2026-12-28",
+      "file": "docs/FULL_AUDIT_GUIDE.md",
+      "reason": "Point to the developer guides and the combined security policy.",
+      "auditedSha256": "dbc0743f09c8a1274f66927f6eaea41b7f5b09be7bf882d4c72e728d576ae5ba",
+      "currentSha256": "2a771cc488450325edd380f60973b84ef851d55d0e44ea448dc2cafda83bbf88",
+      "reverseEdit": {
+        "current": "../audits/AUDIT_STANDARD.md), [AUDIT_TEMPLATE.md](../audits/AUDIT_TEMPLATE.md), [the JSON record schema](../audit-report.schema.json), [the security model](../../SECURITY.md#security-model), [verification commands](VERIFICATION.md), [browser checks](VERIFICATION.md#browser-checks), [custom builds](RELEASING.md#custom-builds",
+        "audited": "audits/AUDIT_STANDARD.md), [AUDIT_TEMPLATE.md](audits/AUDIT_TEMPLATE.md), [the JSON record schema](audit-report.schema.json), [the security model](SECURITY_AUDIT.md), [verification commands](VERIFICATION.md), [browser acceptance](BROWSER_ACCEPTANCE.md), [build modules](BUILD_MODULES.md"
+      }
+    },
+    {
+      "date": "2026-12-28",
+      "file": "docs/audits/AUDIT_STANDARD.md",
+      "reason": "Point to the developer guides and the combined security policy.",
+      "auditedSha256": "c2682acc94bd651009b350569cdd542622112debcbcc543f17d02e7012bcda1e",
+      "currentSha256": "2f723162949b3276708e43790ddb0b57a034a0e186bd3929811b08df1d8e3d90",
+      "reverseEdit": {
+        "current": "dev/",
+        "audited": ""
+      }
+    },
+    {
+      "date": "2026-12-28",
+      "file": "docs/audits/AUDIT_TEMPLATE.md",
+      "reason": "Point to the developer guides and the combined security policy.",
+      "auditedSha256": "8122777f8093b04119633459b9b2cc50bc6ca9258bfc6184b52136d3b8172210",
+      "currentSha256": "3d3848205365c908ba78db162bbb4a9c28164c40fb7064bc6f0a5b894051ffdc",
+      "reverseEdit": {
+        "current": "dev/",
+        "audited": ""
+      }
     }
   ]
 }

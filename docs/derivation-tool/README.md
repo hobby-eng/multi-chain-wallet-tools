@@ -79,10 +79,8 @@ Changing the notation or masking it with dates leaves the underlying phrase unen
 | Require several groups of holders                 | [SSKR](HELP.md#sskr-shares)                            | Enough shares within each required group and enough complete groups                                                |
 | Give several recipients ways to unlock one backup | [Gordian Seed Envelope](HELP.md#gordian-seed-envelope) | The envelope and a valid unlock method, such as its password, a recipient key or enough shares                     |
 
-**Original Seedshift** can return more than one phrase if the
-[last word](../MNEMOCODE_SOURCE.md#the-original-seedshifts-last-word) is missing. Store
-that word and the exact dates separately from the codes. Masking dates can hide words but cannot
-authenticate the backup.
+**Original Seedshift** can return more than one phrase if the last word is missing. Store that
+word and the exact dates separately from the codes. The dates cannot authenticate the backup.
 
 Shares from different schemes or different splits cannot be mixed. A threshold of two out of three
 means any two matching shares can recover the secret. Store them separately.
@@ -91,7 +89,7 @@ means any two matching shares can recover the secret. Store them separately.
 in a fresh session. Apply the original BIP39 passphrase and compare a complete receiving address
 at a known path. An incorrect MHFE password can produce a plausible phrase.
 
-[Security and memory limits](SECURITY.md) · [Startup and full self-tests](../SELF_TESTS.md#key-derivation-tool)
+[Security and memory limits](SECURITY.md) · [Startup and full self-tests](../dev/SELF_TESTS.md#key-derivation-tool)
 
 ## How it works
 
@@ -110,19 +108,3 @@ at a known path. An incorrect MHFE password can produce a plausible phrase.
 For an online balance check, you can transfer a single address to the Viewer. To search a supported
 account, transfer its [public descriptors](../reference/ACCOUNT_DESCRIPTORS.md) to the
 Scanner. Neither operation requires transferring private keys.
-
-<details>
-<summary>Derivation Tool source code by step</summary>
-
-The page lives in [the Derivation Tool source folder](../../apps/key-derivation/src). It calls reusable code
-in [packages](../../packages). A shared package is a library that the build includes in the page.
-
-| Step         | Code                                                                                                                                                                                                                                 | Responsibility                                                            |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
-| Input        | [Diagnostic panel](../../apps/key-derivation/src/ui/mnemonic-diagnostic-feature.ts) → [MnemonicInspection](../../packages/crypto-core/src/mnemonic-inspection.ts)                                                                    | Checks the phrase and gives the panel its diagnostic data.                |
-| Calculation  | [Main wallet](../../apps/key-derivation/src/ui/main-derivation.ts) and [child wallet](../../apps/key-derivation/src/ui/bip85-child-derivation.ts) → [DerivationStream](../../packages/coin-protocols/src/coins/derivation-stream.ts) | Requests batches from the worker and discards undelivered rows.           |
-| Results      | [DerivationResults](../../packages/shared-ui/src/derivation-results.ts)                                                                                                                                                              | Keeps each result set and its selected rows.                              |
-| Private data | [DerivationSecrets](../../packages/crypto-core/src/secrets.ts)                                                                                                                                                                       | Holds private fields and invalidates access when the result is discarded. |
-| Display      | [RenderedSecrets](../../apps/key-derivation/src/ui/secrets.ts)                                                                                                                                                                       | Controls the copy of a secret shown in the page.                          |
-
-</details>

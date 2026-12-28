@@ -40,7 +40,7 @@ with (EVIDENCE / f"snapshot{suffix}.json").open("x") as destination:
     destination.write(json.dumps(snapshot, indent=2) + "\n")
 with (EVIDENCE / f"pre-existing{suffix}.diff").open("xb") as destination:
     destination.write(git("diff", "HEAD", "--", ".", ":!docs/audits/AUD-023-*"))
-procedures = ["docs/FULL_AUDIT_GUIDE.md", "docs/audits/AUDIT_STANDARD.md", "docs/audits/AUDIT_TEMPLATE.md", "docs/audit-report.schema.json"]
+procedures = ["docs/dev/FULL_AUDIT_GUIDE.md", "docs/audits/AUDIT_STANDARD.md", "docs/audits/AUDIT_TEMPLATE.md", "docs/audit-report.schema.json"]
 with (EVIDENCE / f"procedure-hashes{suffix}.json").open("x") as destination:
     destination.write(json.dumps({p: files[p] for p in procedures}, indent=2) + "\n")
 print(json.dumps({"commit": snapshot["commit"], "sourceFingerprint": fingerprint, "files": len(files)}))

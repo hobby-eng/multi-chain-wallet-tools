@@ -1,6 +1,6 @@
 # Getting started
 
-[Documentation](README.md) · [Supported coins](../README.md#supported-coins-and-networks) · [Build from source](#build-from-source)
+[Documentation](README.md) · [Supported coins](../README.md#supported-coins-and-networks)
 
 ## Choose a download
 
@@ -55,32 +55,3 @@ The **Source/build fingerprint** in the release passport identifies the build in
    results.
 4. To check activity on another computer, transfer only the public addresses or a
    [watch-only descriptor](reference/ACCOUNT_DESCRIPTORS.md). Those still reveal wallet activity.
-
-## Build from source
-
-Use Node.js 26.15.0 from [`.node-version`](../.node-version) and pnpm 12.29.0 from
-[`package.json`](../package.json). From the repository root run
-
-```bash
-pnpm install --frozen-lockfile
-pnpm build:html
-```
-
-The default build writes the following pages. For a smaller build,
-[select the coins and features](BUILD_MODULES.md) you need.
-
-### Multi-Chain Edition
-
-- `dist/multi-chain-edition/activity-viewer/Wallet_Activity_Viewer.html`
-- `dist/multi-chain-edition/discovery-scanner/Wallet_Discovery_Scanner.html`
-- `dist/multi-chain-edition/key-derivation/Wallet_Key_Derivation_Tool.html`
-- `dist/multi-chain-edition/psbt-inspector/PSBT_Multisig_Inspector.html`
-
-### Dash Community Edition
-
-- `dist/dash-community-edition/activity-viewer/Dash_Community_Activity_Viewer.html`
-- `dist/dash-community-edition/discovery-scanner/Dash_Community_Discovery_Scanner.html`
-- `dist/dash-community-edition/key-derivation/Dash_Community_Key_Derivation_Tool.html`
-- `dist/dash-community-edition/psbt-inspector/Dash_Community_PSBT_Multisig_Inspector.html`
-
-[Build verification](VERIFICATION.md) · [Browser checks](BROWSER_ACCEPTANCE.md)

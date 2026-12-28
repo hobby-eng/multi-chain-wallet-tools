@@ -33,7 +33,7 @@ class FollowupValidator:
         self._root = root
         self._schema = self._load(root / "docs/audit-report.schema.json")
         self._checks = set(re.findall(r"CHECK-(?:SEC|FUN|API|BLD|UI|ARC|DOC)-\d{3}",
-                                     (root / "docs/FULL_AUDIT_GUIDE.md").read_text()))
+                                     (root / "docs/dev/FULL_AUDIT_GUIDE.md").read_text()))
 
     @staticmethod
     def _unique(pairs):

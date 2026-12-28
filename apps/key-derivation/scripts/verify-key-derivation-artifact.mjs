@@ -339,7 +339,7 @@ for (const marker of [profile.editionName, profile.id, tool.documentTitle]) {
     throw new Error(`Standalone artifact is missing profile marker: ${marker}`);
 }
 assertTopBarTitle(html, profile, tool, "Standalone artifact");
-// The page shows no list of checks (docs/SELF_TESTS.md has it), but the startup vectors are
+// The page shows no list of checks (docs/dev/SELF_TESTS.md has it), but the startup vectors are
 // constants of the bundled script, so the built page itself must still carry them. A composition
 // or feature-split error that drops a coin's vector from the bundle fails here, not only in the
 // release browser suites.

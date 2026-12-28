@@ -55,10 +55,10 @@ if (!Number.isSafeInteger(identityConcurrency))
   throw new Error("Missing canonical Identity concurrency.");
 
 const rootReadme = read("README.md");
-const audit = read("docs/SECURITY_AUDIT.md");
-const architecture = read("docs/ARCHITECTURE.md");
+const security = read("SECURITY.md");
+const architecture = read("docs/dev/ARCHITECTURE.md");
 const scannerHelp = read("docs/discovery-scanner/HELP.md").replaceAll(/\s+/gu, " ");
-const verification = read("docs/VERIFICATION.md");
+const verification = read("docs/dev/VERIFICATION.md");
 const scannerSecurity = read("docs/discovery-scanner/SECURITY.md");
 const notices = read("docs/THIRD_PARTY_NOTICES.md");
 const scannerEstimate = read("apps/discovery-scanner/src/scan-estimate.ts");
@@ -107,34 +107,34 @@ for (const [index, coinId] of PRODUCT_FACTS.multiChainCoinIds.entries()) {
 }
 // Every EVM network of the EVM network table and every account coin of the account coin table, by
 // name and endpoint, where a reader looks for it.
-const providers = read("docs/PROVIDERS.md");
-requireText(notices, "/docs/PROVIDERS.md)", "provider directory in service notices");
+const providers = read("docs/dev/PROVIDERS.md");
+requireText(notices, "/docs/dev/PROVIDERS.md)", "provider directory in service notices");
 for (const { label, networks } of EVM_NETWORKS) {
-  requireText(providers, label, `docs/PROVIDERS.md EVM network`);
+  requireText(providers, label, `docs/dev/PROVIDERS.md EVM network`);
   for (const { rpc } of Object.values(networks))
-    requireText(providers, new URL(rpc).host, `docs/PROVIDERS.md EVM network endpoint`);
+    requireText(providers, new URL(rpc).host, `docs/dev/PROVIDERS.md EVM network endpoint`);
 }
 // Every account coin of the account coin table, by name and endpoint, likewise.
 for (const row of ACCOUNT_COINS) {
-  requireText(providers, row.label, `docs/PROVIDERS.md account coin`);
-  requireText(providers, accountProviderHost(row), `docs/PROVIDERS.md account coin endpoint`);
+  requireText(providers, row.label, `docs/dev/PROVIDERS.md account coin`);
+  requireText(providers, accountProviderHost(row), `docs/dev/PROVIDERS.md account coin endpoint`);
 }
 // Cardano's provider notice, which the pages show from CARDANO_TEXTS, quoted word for word where a
 // reader learns what a Cardano lookup needs, with the provider's host.
 for (const path of [
-  "docs/PROVIDERS.md",
+  "docs/dev/PROVIDERS.md",
   `docs/releases/${release.notesTag}.md`,
-  "docs/SECURITY_AUDIT.md",
+  "SECURITY.md",
 ]) {
   const text = read(path);
   requireText(
     text.replaceAll(/\s+/gu, " "),
-    path === "docs/PROVIDERS.md" ? CARDANO_TEXTS.keyNotice : "PROVIDERS.md#cardano-access",
+    path === "docs/dev/PROVIDERS.md" ? CARDANO_TEXTS.keyNotice : "PROVIDERS.md#cardano-access",
     `${path} Cardano provider notice`,
   );
   requireText(text, CARDANO_PROVIDER.host, `${path} Cardano provider host`);
 }
-for (const tool of PRODUCT_FACTS.tools) requireText(audit, tool, "Security audit tool list");
+for (const tool of PRODUCT_FACTS.tools) requireText(security, tool, "Security policy tool list");
 requireText(
   scannerSecurity,
   `only ${networkOperationCount} fixed read operations`,
@@ -169,11 +169,11 @@ requireText(
   "Canonical build wrapper dispatch",
 );
 
-const gettingStarted = read("docs/GETTING_STARTED.md");
+const releaseGuide = read("docs/dev/RELEASING.md");
 for (const profile of Object.values(BUILD_PROFILES)) {
   for (const toolId of profileToolIds(profile)) {
     const relative = `dist/${getToolBuild(profile, toolId).artifactRelativePath}`;
-    requireText(gettingStarted, relative, `${profile.editionName} ${toolId} artifact path`);
+    requireText(releaseGuide, relative, `${profile.editionName} ${toolId} artifact path`);
   }
 }
 
@@ -188,11 +188,12 @@ const forbiddenCurrentText = [
 ];
 for (const [path, text] of [
   ["README.md", rootReadme],
-  ["docs/SECURITY_AUDIT.md", audit],
-  ["docs/GETTING_STARTED.md", gettingStarted],
-  ["docs/PROVIDERS.md", read("docs/PROVIDERS.md")],
-  ["docs/VERIFICATION.md", verification],
-  ["docs/ARCHITECTURE.md", architecture],
+  ["SECURITY.md", security],
+  ["docs/GETTING_STARTED.md", read("docs/GETTING_STARTED.md")],
+  ["docs/dev/RELEASING.md", releaseGuide],
+  ["docs/dev/PROVIDERS.md", read("docs/dev/PROVIDERS.md")],
+  ["docs/dev/VERIFICATION.md", verification],
+  ["docs/dev/ARCHITECTURE.md", architecture],
   ...profileToolIds(BUILD_PROFILES["multi-chain"]).flatMap((id) =>
     ["README.md", "GUIDE.md", "HELP.md", "SECURITY.md"].map((name) => {
       const path = toolDocs(id) + "/" + name;

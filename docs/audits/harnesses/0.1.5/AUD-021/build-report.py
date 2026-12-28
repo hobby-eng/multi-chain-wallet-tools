@@ -56,7 +56,7 @@ details = {
     "DOC-002": ("Commands, versions, upstream notices and source distributions", "Canonical metadata/provenance/legal gates and displayed version comparison", "failed", "AUD-021-DOC001: six release passports show wasm-bindgen 0.2.128 rather than the pinned/built 0.2.129. Existing native release copies were not rebuilt by build:html; fresh canonical bundles are covered."),
     "DOC-003": ("AUD-019/020 context and new AUD-021 evidence", "Prior finding reconciliation plus paired report/schema/hash validation", "passed", "Old reports are not rewritten; fresh commands and initial helper failure are retained. No prior snapshot results are presented as new runs."),
 }
-guide = (ROOT / "docs/FULL_AUDIT_GUIDE.md").read_text()
+guide = (ROOT / "docs/dev/FULL_AUDIT_GUIDE.md").read_text()
 ledger = []
 for code, title in re.findall(r"^### CHECK-([A-Z]+-[0-9]{3}) — (.+)$", guide, re.M):
     scope, method, outcome, evidence = details[code]

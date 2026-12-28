@@ -11,10 +11,10 @@ it("names the WebAssembly modules this repository builds as the catalog lists th
   const count = NUMBERS[modules.length];
   const names = modules.map(({ label }) => label.replace(/ WASM$/u, ""));
   const list = `${names.slice(0, -1).join(", ")}, and ${names.at(-1)} WASM`;
-  const verification = read("docs/VERIFICATION.md");
+  const verification = read("docs/dev/VERIFICATION.md");
   expect(verification).toContain(`rebuilds the ${count} local WASM modules`);
   expect(verification).toContain(`Canonical Docker rebuild of ${list}`);
   expect(verification).toContain(`all generated ${list.replace(/ WASM$/u, "")} integration files`);
-  expect(read("docs/SECURITY_AUDIT.md")).toContain(`The ${count} Rust/WASM modules built here`);
-  expect(read("docs/RELEASING.md")).toContain(`Every generated ${list}/glue file`);
+  expect(read("SECURITY.md")).toContain(`The ${count} Rust/WASM modules built here`);
+  expect(read("docs/dev/RELEASING.md")).toContain(`Every generated ${list}/glue file`);
 });

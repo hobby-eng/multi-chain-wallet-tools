@@ -35,8 +35,12 @@ def _undo(data, edit):
 def matches_audited(path, pinned_sha256):
     """True when the file at path is the pinned version or recorded edits recover it."""
     path = Path(path).resolve()
-    data = path.read_bytes()
     name = path.relative_to(REPOSITORY).as_posix()
+    # The version 1 records still identify the procedure by its original path.
+    if name in ("docs/FULL_AUDIT_GUIDE.md", "docs/dev/FULL_AUDIT_GUIDE.md"):
+        path = REPOSITORY / "docs/dev/FULL_AUDIT_GUIDE.md"
+        name = "docs/FULL_AUDIT_GUIDE.md"
+    data = path.read_bytes()
     changes = [item for item in json.loads(CHANGES.read_text())["changes"] if item["file"] == name]
     while _sha256(data) != pinned_sha256:
         change = next((item for item in changes if item["currentSha256"] == _sha256(data)), None)

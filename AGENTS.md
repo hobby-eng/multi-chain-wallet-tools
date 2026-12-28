@@ -12,8 +12,8 @@ This repository is part of the `bip_tools` workspace. If a workspace `AGENTS.md`
 
 ## Documents
 
-`README.md`, `docs/RELEASING.md`, `docs/SECURITY_AUDIT.md`, `docs/VERIFICATION.md`, `docs/BROWSER_ACCEPTANCE.md`, `docs/ARCHITECTURE.md`, `docs/BUILD_MODULES.md`, `docs/audits/`. Coin and feature vocabulary: `tooling/tool-manifests.mjs`.
+`README.md`, `docs/dev/RELEASING.md`, `SECURITY.md`, `docs/dev/VERIFICATION.md`, `docs/dev/ARCHITECTURE.md`, `docs/audits/`. Coin and feature vocabulary: `tooling/tool-manifests.mjs`.
 
 ## Audits
 
-An audit, a review of findings or a remediation follow-up of this repository follows the workspace's audit procedure in `../.github/audits/`: `FULL_AUDIT_GUIDE_V2.md` (the checks and their order; section 17 for Rust crates, here the launcher, the WASM crates and their fuzz crates, and every target they are built for), `AUDIT_STANDARD.md`, `AUDIT_TEMPLATE.md` and `audit-report.schema.json`. Section 17 asks for `docs/audits/TARGETS.md` with the targets, their runners and the fuzzing budgets; the audit reads its matrix there. This repository's `docs/FULL_AUDIT_GUIDE.md`, and the standard, template and schema in `docs/`, are version 1, kept for the reports that recorded their hashes. Reports, their JSON twins and their harnesses stay in this repository's `docs/audits/`.
+An audit, a review of findings or a remediation follow-up of this repository follows the workspace's audit procedure in `../.github/audits/`: `FULL_AUDIT_GUIDE_V2.md` (the checks and their order; section 17 for Rust crates, here the launcher, the WASM crates and their fuzz crates, and every target they are built for), `AUDIT_STANDARD.md`, `AUDIT_TEMPLATE.md` and `audit-report.schema.json`. Section 17 asks for `docs/audits/TARGETS.md` with the targets, their runners and the fuzzing budgets; the audit reads its matrix there. This repository keeps `docs/dev/FULL_AUDIT_GUIDE.md`, the standard and template in `docs/audits/` and `docs/audit-report.schema.json` for the version 1 reports that recorded their hashes. Reports, their JSON twins and their harnesses stay in this repository's `docs/audits/`.

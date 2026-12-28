@@ -27,8 +27,8 @@ it("updates release metadata without rewriting audit dates, commits or evidence"
       "apps/key-derivation/launcher/Cargo.toml",
       "apps/key-derivation/launcher/Cargo.lock",
       "docs/THIRD_PARTY_NOTICES.md",
-      "docs/SECURITY_AUDIT.md",
-      "docs/VERIFICATION.md",
+      "SECURITY.md",
+      "docs/dev/VERIFICATION.md",
       "docs/audits/json/0.1.4.json",
     ];
     for (const path of paths) {
@@ -49,11 +49,7 @@ it("updates release metadata without rewriting audit dates, commits or evidence"
     await import(
       /* @vite-ignore */ pathToFileURL(resolve(root, "tooling/sync-project-metadata.mjs")).href
     );
-    for (const path of [
-      "docs/SECURITY_AUDIT.md",
-      "docs/VERIFICATION.md",
-      "docs/audits/json/0.1.4.json",
-    ]) {
+    for (const path of ["SECURITY.md", "docs/dev/VERIFICATION.md", "docs/audits/json/0.1.4.json"]) {
       expect(readFileSync(resolve(root, path), "utf8")).toBe(
         readFileSync(resolve(source, path), "utf8"),
       );

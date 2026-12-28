@@ -794,7 +794,7 @@ and leaves **Import JSON** out: keep the descriptors, redeem scripts and key ori
 Identifies the build; the
 [Derivation Tool's passport](../derivation-tool/HELP.md#release-passport-derivation-tool) explains its rows.
 The Inspector's runtime row reads "offline main thread", and every workflow stays blocked until the
-build's features pass their known-answer tests; [SELF_TESTS.md](../SELF_TESTS.md) lists
+build's features pass their known-answer tests; [SELF_TESTS.md](../dev/SELF_TESTS.md) lists
 the checks.
 
 Below the grid, folded lines hold the full self-test's results and the embedded libraries with

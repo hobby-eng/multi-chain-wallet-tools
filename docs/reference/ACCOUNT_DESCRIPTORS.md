@@ -74,7 +74,7 @@ Core RPC import was executed.
 - [Dash descriptor utilities and xpub/xprv syntax](https://docs.dash.org/en/stable/docs/core/api/remote-procedure-calls-util.html#deriveaddresses)
 - [Dash importdescriptors and listdescriptors](https://docs.dash.org/en/stable/docs/core/api/remote-procedure-calls-wallet.html#importdescriptors)
 - [BIP380 checksum specification](https://github.com/bitcoin/bips/blob/master/bip-0380.mediawiki)
-- [Upstream follow-up checklist](../ROADMAP.md#dash-address-and-descriptor-evolution)
+- [Upstream follow-up checklist](../dev/ROADMAP.md#dash-address-and-descriptor-evolution)
 
 ### Descriptor files are not PSBT files
 

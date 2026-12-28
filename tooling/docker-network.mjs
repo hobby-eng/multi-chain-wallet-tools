@@ -4,7 +4,7 @@
 // sockets of its network namespace (an X server's, for one) and bind host ports. The bridge still
 // lets such a step reach the internet, the local network and the host's other addresses, the
 // bridge's gateway among them; no narrower form exists without an egress proxy or a change of the
-// Docker daemon (SECURITY_AUDIT.md, residual risks). A Dockerfile step that needs no network says
+// Docker daemon (SECURITY.md, build and release integrity). A Dockerfile step that needs no network says
 // --network=none.
 
 // `--network` or its short form `--net`, with `=` or white space, the value quoted or not; an

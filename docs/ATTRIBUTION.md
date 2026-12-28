@@ -10,7 +10,7 @@ third-party work; each upstream component retains the license identified in its 
 and in this repository's notices.
 
 [Third-party notices](THIRD_PARTY_NOTICES.md) list licences and package versions. See the
-[verification records](https://github.com/hobby-eng/multi-chain-wallet-tools/blob/main/docs/VERIFICATION.md#upstream-versions-and-test-vectors) for source pins and
+[verification records](https://github.com/hobby-eng/multi-chain-wallet-tools/blob/main/docs/dev/VERIFICATION.md#upstream-versions-and-test-vectors) for source pins and
 the **Release passport** for the components in a particular build.
 
 ## Protocols and visual assets

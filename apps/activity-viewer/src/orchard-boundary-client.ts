@@ -12,7 +12,7 @@
 // allow-same-origin and reloads refuses to start (orchard-boundary-frame.ts), and this client then
 // fails every request; the same page code can still re-enable and read that frame's fields. The
 // narrower layout is the Scanner's: the providers and the Evo SDK in a Network Worker without DOM
-// access, the page a shell without third-party code. Not taken yet, recorded in SECURITY_AUDIT.md.
+// access, the page a shell without third-party code. See SECURITY.md for the current limits.
 import type { Theme } from "@ckd/ui/theme-switch.js";
 import { PrivateMaterialError } from "@ckd/secret-boundary/private-material-error.js";
 import { shieldedPageWire } from "@ckd/dash-network/shielded-page-wire.js";
@@ -128,7 +128,7 @@ const SHIELDED_SCAN_END = BigInt(SHIELDED_MAX_PAGES_PER_SCAN) * BigInt(SHIELDED_
  * at a position aligned to it, below the scan's page ceiling, on the network of a scan that the page
  * asked for and has not seen end (`scanNetworks`). Code in the frame still chooses which of the 4,096
  * aligned positions it asks, some 12 bits a request, and how many requests it sends and when
- * (CORE-55, recorded in SECURITY_AUDIT.md).
+ * (CORE-55, network access and isolation in SECURITY.md).
  */
 function validateStreamPage(value: unknown, scanNetworks: ReadonlySet<ViewerNetwork>): void {
   validateShieldedPagePayload(value);

@@ -100,7 +100,7 @@ assert set(ids) == {item["id"] for item in record["remediation"]}
 assert "sergio" not in (markdown + record_path.read_text()).lower()
 for link in re.findall(r"\]\(([^)]+)\)", markdown):
     assert (markdown_path.parent / link.split("#")[0]).exists(), link
-procedure = (ROOT / "docs/FULL_AUDIT_GUIDE.md").read_text()
+procedure = (ROOT / "docs/dev/FULL_AUDIT_GUIDE.md").read_text()
 expected = set(re.findall(r"^### (CHECK-[A-Z]+-\d+)", procedure, re.M))
 covered = {row[0] for row in record["scope"]["coverage"]}
 excluded = {row["checkId"] for row in record["scope"]["outsideScopeChecks"]}

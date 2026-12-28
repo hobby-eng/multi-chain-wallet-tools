@@ -1,6 +1,6 @@
 # Activity Viewer report fields
 
-[Activity Viewer README](README.md) · [Export a report](GUIDE.md#export-a-report) · [Network coverage](../../README.md#supported-coins-and-networks) · [Providers](../PROVIDERS.md)
+[Activity Viewer README](README.md) · [Export a report](GUIDE.md#export-a-report) · [Network coverage](../../README.md#supported-coins-and-networks) · [Providers](../dev/PROVIDERS.md)
 
 Start with the header. The Viewer writes two layouts. The version numbers belong to different
 layouts, so a file with `schemaVersion: 1` is current.
@@ -52,14 +52,14 @@ Read `history_status` before using the totals. `complete` covers the stated scop
 means some data is missing. `unavailable` means the lookup couldn't establish history.
 `unsupported` means this lookup doesn't provide it. A balance can still be valid in each case.
 
-| What you see                                                          | How to interpret it                                                                                                                                                                               |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Bitcoin, Bitcoin Cash, Dogecoin, Litecoin or transparent Zcash totals | The address summary can contain counts and amounts without a list of transaction IDs.                                                                                                             |
-| An Ethereum or Ethereum Classic balance with missing history          | Balance and history use different sources. Check `note` for the history result.                                                                                                                   |
-| An EVM nonce with no transfers                                        | A nonce counts outgoing account operations. It cannot tell you how many payments arrived.                                                                                                         |
-| Cardano totals with only a few transactions                           | The history limit applies to the recent list. The totals can cover a longer period.                                                                                                               |
-| A balance on a network with no history support                        | The address may have received and spent funds earlier. See [network coverage](../../README.md#supported-coins-and-networks).                                                                      |
-| Verified state alongside indexed activity                             | For a Dash Platform address, compare the balance and nonce in JSON `state` with `history.explorerState`. CSV and XLSX mark a difference as `proof_takes_precedence`. The proof covers state only. |
+| What you see                                                 | How to interpret it                                                                                                                                                                               |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bitcoin totals                                               | The address summary can contain counts and amounts without a list of transaction IDs.                                                                                                             |
+| An Ethereum or Ethereum Classic balance with missing history | Balance and history use different sources. Check `note` for the history result.                                                                                                                   |
+| An EVM nonce with no transfers                               | A nonce counts outgoing account operations. It cannot tell you how many payments arrived.                                                                                                         |
+| Cardano totals with only a few transactions                  | The history limit applies to the recent list. The totals can cover a longer period.                                                                                                               |
+| A balance on a network with no history support               | The address may have received and spent funds earlier. See [network coverage](../../README.md#supported-coins-and-networks).                                                                      |
+| Verified state alongside indexed activity                    | For a Dash Platform address, compare the balance and nonce in JSON `state` with `history.explorerState`. CSV and XLSX mark a difference as `proof_takes_precedence`. The proof covers state only. |
 
 If transaction details are available for Cardano, CSV adds a second table after a blank line.
 Excel adds **Transactions**. JSON keeps `transactions` on the address result. Match `transaction`

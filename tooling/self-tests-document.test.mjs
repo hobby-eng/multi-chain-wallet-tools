@@ -15,7 +15,7 @@ import {
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const document = readFileSync(resolve(root, SELF_TESTS_DOCUMENT_PATH), "utf8");
 
-describe("docs/SELF_TESTS.md", () => {
+describe("docs/dev/SELF_TESTS.md", () => {
   it("is written from the current self-test sources (run pnpm build:html, then pnpm self-tests:doc)", () => {
     expect(documentFingerprint(document)).toBe(selfTestSourceFingerprint(root));
   });

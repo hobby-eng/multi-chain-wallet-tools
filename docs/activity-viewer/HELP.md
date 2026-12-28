@@ -79,10 +79,7 @@ See [Cardano](../HELP.md#cardano).
 
 #### Account network address (Viewer)
 
-Litecoin, Dogecoin, Bitcoin Cash and transparent Zcash support balance and history lookups.
-Avalanche X-Chain and P-Chain return AVAX balances. Choose the correct chain for the address.
-
-Other account formats include Solana (base58), XRP (`r…`), Stellar (`G…`), Tron (`T…`), Cosmos
+Account formats include Solana (base58), XRP (`r…`), Stellar (`G…`), Tron (`T…`), Cosmos
 (`cosmos1…`), Injective (`inj1…` or `0x…`), TON (`UQ…`, `EQ…` or `0:…`), Hedera (`0.0.N`, `0x…` or
 a DER public key), or a NEAR account public key (`ed25519:…`).
 
@@ -355,7 +352,7 @@ guess which one it was given. In auto mode a 32-byte key is not taken as an outg
 
 #### Demeter API key (Viewer)
 
-For Cardano, enter your [Demeter key](../PROVIDERS.md#cardano-access). The key belongs
+For Cardano, enter your [Demeter key](../dev/PROVIDERS.md#cardano-access). The key belongs
 to your mainnet project. Text that reads as a phrase, seed or private key is refused before
 sending. The key goes only to `cardano-mainnet.blockfrost-m1.dmtr.host`, in the `project_id`
 header, with redirects refused; it is never saved, exported or shown, and **Clear all** or a reload
@@ -399,7 +396,7 @@ The Viewer adds the runtime check of the Blob Worker and, in the Multi-Chain Edi
 Self-test line for the address checks of the coins besides Dash.
 
 Queries stay disabled until the cryptographic runtime and the Blob Worker pass their known-answer
-checks; [SELF_TESTS.md](../SELF_TESTS.md) lists the checks.
+checks; [SELF_TESTS.md](../dev/SELF_TESTS.md) lists the checks.
 
 <a id="viewer-passport-full-self-test"></a>
 
@@ -456,6 +453,6 @@ In builds with Orchard, the lookup frame checks the input before releasing publi
 keeps viewing keys local and requests encrypted notes by position. The page can observe input
 types, counts and timing. See [viewing key isolation](SECURITY.md#how-viewing-keys-stay-local).
 
-The [provider directory](../PROVIDERS.md) lists the services for each network. A
+The [provider directory](../dev/PROVIDERS.md) lists the services for each network. A
 [stablecoin lookup](#stablecoin-address-viewer) can contact several of them. Public reports omit
 viewing keys but can still link addresses to one person.

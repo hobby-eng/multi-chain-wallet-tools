@@ -1,7 +1,7 @@
 // AUD-026 build reviewer (CHECK-BLD-001): option parsing of selective builds without building. Calls
 // the production parsers (tooling/key-derivation-features.mjs, tooling/tool-feature-options.mjs) with
-// edge cases and compares each outcome with the documented rule (docs/BUILD_MODULES.md "Command-line
-// composition"). Exit 1 when an outcome differs from the expectation written here.
+// edge cases and compares each outcome with docs/dev/RELEASING.md#custom-builds.
+// Exit 1 when an outcome differs from the expectation written here.
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { BUILD_PROFILES } from "../../../../../tooling/build-profiles.mjs";

@@ -1,6 +1,6 @@
 // The self-test's place in a tool's release passport: a line of the Self-test cell for the startup
 // checks, one for the full self-test where the tool has it, and a line under the grid that names
-// the checks that failed. The page lists no check that passed; docs/SELF_TESTS.md lists them all,
+// the checks that failed. The page lists no check that passed; docs/dev/SELF_TESTS.md lists them all,
 // written from the event that a passed stage sends (SELF_TEST_PASSED_EVENT).
 
 /** The passport's texts of the self-test, in one place. */
@@ -58,7 +58,7 @@ export interface SelfTestPassedDetail {
 
 /**
  * Tells listeners of `document` which checks of `stage` passed. The names are public and stay off
- * the page; the browser checks and the generator of docs/SELF_TESTS.md read them here.
+ * the page; the browser checks and the generator of docs/dev/SELF_TESTS.md read them here.
  */
 export function announceSelfTestPassed(
   document: Document,

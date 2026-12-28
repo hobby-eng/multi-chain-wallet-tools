@@ -48,7 +48,7 @@ gh attestation verify Dash_Community_Key_Derivation_Tool.html -R hobby-eng/dash-
 necessarily the latest published HTML release.
 
 Use `--profile dash-community` in the source repository.
-[Build commands](https://github.com/hobby-eng/multi-chain-wallet-tools/blob/{{SOURCE_SHA}}/docs/BUILD_MODULES.md) · [Build checks](https://github.com/hobby-eng/multi-chain-wallet-tools/blob/{{SOURCE_SHA}}/docs/VERIFICATION.md)
+[Build commands](https://github.com/hobby-eng/multi-chain-wallet-tools/blob/{{SOURCE_SHA}}/docs/dev/RELEASING.md#custom-builds) · [Build checks](https://github.com/hobby-eng/multi-chain-wallet-tools/blob/{{SOURCE_SHA}}/docs/dev/VERIFICATION.md)
 
 <details>
 <summary>Available Dash modules</summary>

@@ -61,8 +61,9 @@ describe("the documented capabilities", () => {
     expect(guide).not.toMatch(/\blast column\b/u);
   });
 
-  it("list the Inspector's coins in BUILD_MODULES", () => {
-    const section = read("docs/BUILD_MODULES.md").split("## PSBT Inspector")[1] ?? "";
+  it("list the Inspector's coins under Custom builds", () => {
+    const section =
+      read("docs/dev/RELEASING.md").split("\n### PSBT Inspector\n")[1]?.split("\n### ")[0] ?? "";
     const line = section.split("\n").find((text) => text.startsWith("Coins:")) ?? "";
     expect([...line.matchAll(/`([a-z-]+)`/gu)].map(([, id]) => id)).toEqual([
       ...PSBT_INSPECTOR_COIN_IDS,

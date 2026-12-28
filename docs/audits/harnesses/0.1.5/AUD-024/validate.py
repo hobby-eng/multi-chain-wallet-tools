@@ -55,7 +55,7 @@ class AuditRecordValidator:
         self.require(self.record["snapshot"]["sourceFingerprint"] == snapshot["sourceFingerprint"], "Source fingerprint differs from snapshot")
         for value in [self.audit_id, self.record["date"], snapshot["commit"], snapshot["sourceFingerprint"]]:
             self.require(value in self.markdown, f"Markdown omits metadata: {value}")
-        expected_checks = set(re.findall(r"^### (CHECK-[A-Z]+-[0-9]+)", (self.root / "docs/FULL_AUDIT_GUIDE.md").read_text(), re.MULTILINE))
+        expected_checks = set(re.findall(r"^### (CHECK-[A-Z]+-[0-9]+)", (self.root / "docs/dev/FULL_AUDIT_GUIDE.md").read_text(), re.MULTILINE))
         checks = self.record["checks"]["coverage"]
         self.require({item["checkId"] for item in checks} == expected_checks, "Coverage differs from procedure IDs")
         self.require(len(checks) == len(expected_checks), "Repeated coverage ID")

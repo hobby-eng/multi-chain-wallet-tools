@@ -65,7 +65,7 @@ assert report["snapshot"]["commit"] in text
 assert report["snapshot"]["sourceFingerprint"] in text
 assert report["snapshot"]["remediationSourceFingerprint"] in text
 assert report["date"] in text
-expected_checks = set(re.findall(r"^### (CHECK-[A-Z]+-\d+) ", (ROOT / "docs/FULL_AUDIT_GUIDE.md").read_text(), re.M))
+expected_checks = set(re.findall(r"^### (CHECK-[A-Z]+-\d+) ", (ROOT / "docs/dev/FULL_AUDIT_GUIDE.md").read_text(), re.M))
 actual_checks = [row["checkId"] for row in report["checks"]["coverage"]]
 assert len(actual_checks) == 32 and set(actual_checks) == expected_checks
 for target in re.findall(r"\]\(([^)]+)\)", text):

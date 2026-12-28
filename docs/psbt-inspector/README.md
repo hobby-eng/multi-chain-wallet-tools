@@ -21,7 +21,7 @@ locked. An offline inspection cannot establish whether an input is still unspent
 5. **Work with BIP38 keys.** Encrypt or decrypt supported individual private keys locally.
    Keep any plaintext keys and exported files offline.
 
-[Bitcoin Core test vectors](../../apps/psbt-inspector/tests/upstream/bitcoin-core-rpc-psbt.json) · [Script and message checks](GUIDE.md#check-a-policy-or-public-proof)
+[Script and message checks](GUIDE.md#check-a-policy-or-public-proof)
 
 ## How it works
 
@@ -34,12 +34,3 @@ input has already been spent.
 
 The policy builder also works without a transaction file. It uses the cosigners' public keys and
 spending rules to reconstruct the script and its address.
-
-<details>
-<summary>Inspector source code</summary>
-
-The [application](../../apps/psbt-inspector/src/app.ts) connects the controls to the
-[PSBT parser](../../apps/psbt-inspector/src/psbt.ts) and the
-[coin-specific implementations](../../apps/psbt-inspector/src/coins).
-
-</details>

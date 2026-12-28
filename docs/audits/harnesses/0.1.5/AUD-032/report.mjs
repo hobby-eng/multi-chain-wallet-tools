@@ -158,7 +158,7 @@ const scopes = new Map([
   ],
 ]);
 const checks = [
-  ...read("docs/FULL_AUDIT_GUIDE.md").matchAll(/^### (CHECK-[A-Z]+-\d{3}) — (.+)$/gmu),
+  ...read("docs/dev/FULL_AUDIT_GUIDE.md").matchAll(/^### (CHECK-[A-Z]+-\d{3}) — (.+)$/gmu),
 ].map(([, checkId, title]) => {
   const suffix = checkId.slice(6);
   return {
@@ -196,7 +196,7 @@ const date = new Date().toISOString().slice(0, 10);
 const base = `docs/audits/AUD-032-${date}`;
 const procedure = Object.fromEntries(
   [
-    "docs/FULL_AUDIT_GUIDE.md",
+    "docs/dev/FULL_AUDIT_GUIDE.md",
     "docs/audits/AUDIT_STANDARD.md",
     "docs/audits/AUDIT_TEMPLATE.md",
     "docs/audit-report.schema.json",

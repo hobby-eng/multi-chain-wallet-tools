@@ -276,7 +276,7 @@ for item in skills:
     if item["name"] == "supply-chain-risk-auditor":
         item.update(status="applied-with-blocked-execution", scope="Local exact pins/import provenance and license/build recipes reviewed. Collector lacks uv/pnpm transitive support; advisory request timed out.", execution="Bounded local checklist applied; native collector, live advisory/publisher/maintainer analysis NOT performed.")
 
-check_titles = re.findall(r"^### (CHECK-[A-Z]+-[0-9]+) — (.+)$", (ROOT / "docs/FULL_AUDIT_GUIDE.md").read_text(), re.M)
+check_titles = re.findall(r"^### (CHECK-[A-Z]+-[0-9]+) — (.+)$", (ROOT / "docs/dev/FULL_AUDIT_GUIDE.md").read_text(), re.M)
 checks = []
 for identifier, title in check_titles:
     candidates = [row["id"] for row in findings if identifier in row["checks"]]

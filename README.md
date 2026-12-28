@@ -78,7 +78,7 @@ addresses. You can look up one address or paste a list without entering a seed p
 5. **Save a report.** CSV and XLSX suit spreadsheets. JSON keeps nested records and exact amounts.
    Failed lookups remain distinguishable from zero balances.
 
-[Activity Viewer README](docs/activity-viewer/README.md) · [Providers and APIs](docs/PROVIDERS.md)
+[Activity Viewer README](docs/activity-viewer/README.md) · [Providers and APIs](docs/dev/PROVIDERS.md)
 
 ## Discovery Scanner
 
@@ -131,7 +131,7 @@ locked.** The page shows which check failed in the **Release passport**. Keep re
 private keys on a trusted offline computer.
 
 In the **Release passport**, **Run the full self-test** repeats the startup checks and runs any
-[extra checks for your edition](docs/SELF_TESTS.md).
+[extra checks for your edition](docs/dev/SELF_TESTS.md).
 
 | Tool                          | Where the data goes                                                                                                                                                |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -141,7 +141,7 @@ In the **Release passport**, **Run the full self-test** repeats the startup chec
 
 Providers can link addresses by IP address and timing. The Scanner still runs on a connected
 computer. Prefer a public export. A modified file, a browser extension or a compromised host can
-defeat these protections. See [how wallet data moves](docs/ARCHITECTURE.md).
+defeat these protections. See [how wallet data moves](docs/dev/ARCHITECTURE.md).
 
 ## Supported coins and networks
 
@@ -149,41 +149,39 @@ The table covers the full **Multi-Chain Edition**. **Dash Community** includes t
 A dash means the tool doesn't support that combination. In the Scanner, **public** means you can
 start with supported public keys or descriptors and keep the phrase offline.
 
-| Coin or network   | Derivation Tool                                              | Viewer                                 | Scanner             | PSBT    |
-| ----------------- | ------------------------------------------------------------ | -------------------------------------- | ------------------- | ------- |
-| Arbitrum One      | Ethereum addresses                                           | Balance                                | Phrase or public    | –       |
-| Avalanche C-Chain | Keys and addresses                                           | Balance                                | Phrase or public    | –       |
-| Avalanche P-Chain | Keys and addresses                                           | AVAX balance                           | Phrase              | –       |
-| Avalanche X-Chain | Keys and addresses                                           | AVAX balance                           | Phrase              | –       |
-| Base              | Ethereum addresses                                           | Balance                                | Phrase or public    | –       |
-| Bitcoin           | Keys and addresses                                           | Balance and history                    | Phrase or public    | v0, v2  |
-| Bitcoin Cash      | Keys and addresses                                           | Balance and history                    | Phrase              | v0      |
-| BNB Smart Chain   | Keys and addresses                                           | Balance                                | Phrase or public    | –       |
-| Cardano           | Keys and addresses                                           | Balance and recent transactions        | Phrase              | –       |
-| Cosmos            | Keys and addresses                                           | Balance                                | Phrase              | –       |
-| Dash              | Core, Platform, identities, DashPay, masternodes and Orchard | Core, Platform, identities and Orchard | Phrase or public    | Core v0 |
-| Dogecoin          | Keys and addresses                                           | Balance and history                    | Phrase              | v0      |
-| Ethereum          | Keys and addresses                                           | Balance and history                    | Phrase or public    | –       |
-| Ethereum Classic  | Keys and addresses                                           | Balance and history                    | Phrase or public    | –       |
-| Gnosis            | Ethereum addresses                                           | Balance                                | Phrase or public    | –       |
-| Hedera            | Keys and addresses                                           | Balance                                | Phrase              | –       |
-| Injective         | Keys and addresses                                           | Balance                                | Phrase              | –       |
-| Litecoin          | Keys and addresses                                           | Balance and history                    | Phrase              | v0      |
-| NEAR              | Keys and addresses                                           | Balance                                | Phrase              | –       |
-| OP Mainnet        | Ethereum addresses                                           | Balance                                | Phrase or public    | –       |
-| Polygon           | Keys and addresses                                           | Balance                                | Phrase or public    | –       |
-| Solana            | Keys and addresses                                           | Balance                                | Phrase              | –       |
-| Stellar           | Keys and addresses                                           | Balance                                | Phrase              | –       |
-| TON               | Keys and addresses                                           | Balance                                | Phrase              | –       |
-| Tron              | Keys and addresses                                           | Balance                                | Phrase              | –       |
-| USDC              | Host network addresses                                       | Balance and selected transfers         | Token balances      | –       |
-| USDT (Tether)     | Host network addresses                                       | Balance and selected transfers         | Token balances      | –       |
-| XRP               | Keys and addresses                                           | Balance                                | Phrase              | –       |
-| Zcash             | Transparent and shielded                                     | Transparent balance and history        | Transparent, phrase | –       |
+| Coin or network   | Derivation Tool                                              | Viewer                                 | Scanner          | PSBT    |
+| ----------------- | ------------------------------------------------------------ | -------------------------------------- | ---------------- | ------- |
+| Arbitrum One      | Ethereum addresses                                           | Balance                                | Phrase or public | –       |
+| Avalanche C-Chain | Keys and addresses                                           | Balance                                | Phrase or public | –       |
+| Avalanche P-Chain | Keys and addresses                                           | –                                      | –                | –       |
+| Avalanche X-Chain | Keys and addresses                                           | –                                      | –                | –       |
+| Base              | Ethereum addresses                                           | Balance                                | Phrase or public | –       |
+| Bitcoin           | Keys and addresses                                           | Balance and history                    | Phrase or public | v0, v2  |
+| Bitcoin Cash      | Keys and addresses                                           | –                                      | –                | v0      |
+| BNB Smart Chain   | Keys and addresses                                           | Balance                                | Phrase or public | –       |
+| Cardano           | Keys and addresses                                           | Balance and recent transactions        | Phrase           | –       |
+| Cosmos            | Keys and addresses                                           | Balance                                | Phrase           | –       |
+| Dash              | Core, Platform, identities, DashPay, masternodes and Orchard | Core, Platform, identities and Orchard | Phrase or public | Core v0 |
+| Dogecoin          | Keys and addresses                                           | –                                      | –                | v0      |
+| Ethereum          | Keys and addresses                                           | Balance and history                    | Phrase or public | –       |
+| Ethereum Classic  | Keys and addresses                                           | Balance and history                    | Phrase or public | –       |
+| Gnosis            | Ethereum addresses                                           | Balance                                | Phrase or public | –       |
+| Hedera            | Keys and addresses                                           | Balance                                | Phrase           | –       |
+| Injective         | Keys and addresses                                           | Balance                                | Phrase           | –       |
+| Litecoin          | Keys and addresses                                           | –                                      | –                | v0      |
+| NEAR              | Keys and addresses                                           | Balance                                | Phrase           | –       |
+| OP Mainnet        | Ethereum addresses                                           | Balance                                | Phrase or public | –       |
+| Polygon           | Keys and addresses                                           | Balance                                | Phrase or public | –       |
+| Solana            | Keys and addresses                                           | Balance                                | Phrase           | –       |
+| Stellar           | Keys and addresses                                           | Balance                                | Phrase           | –       |
+| TON               | Keys and addresses                                           | Balance                                | Phrase           | –       |
+| Tron              | Keys and addresses                                           | Balance                                | Phrase           | –       |
+| USDC              | Host network addresses                                       | Balance and selected transfers         | Token balances   | –       |
+| USDT (Tether)     | Host network addresses                                       | Balance and selected transfers         | Token balances   | –       |
+| XRP               | Keys and addresses                                           | Balance                                | Phrase           | –       |
+| Zcash             | Transparent and shielded                                     | –                                      | –                | –       |
 
-Cardano lookups require your own Demeter key. The online tools cover mainnet only for Bitcoin Cash,
-Dogecoin, Litecoin, transparent Zcash and Avalanche X-Chain and P-Chain.
-The P-Chain total includes staked and locked AVAX. Bitcoin Cash balances exclude CashTokens.
+Cardano lookups require your own Demeter key.
 
 ### Stablecoins on mainnet
 
@@ -193,7 +191,7 @@ The P-Chain total includes staked and locked AVAX. Bitcoin Cash balances exclude
 | USDT  | Avalanche C-Chain, BNB Smart Chain, Ethereum, NEAR, Solana, TON, Tron                                                                       |
 
 The Scanner checks token balances during a network scan. The Viewer can also show
-[transfers on selected networks](docs/PROVIDERS.md#what-the-results-cover).
+[transfers on selected networks](docs/dev/PROVIDERS.md#what-the-results-cover).
 
 ## Editions and downloads
 
@@ -205,7 +203,7 @@ The Scanner checks token balances during a network scan. The Viewer can also sho
 The Derivation Tool also comes as a desktop executable for MHFE fast mode. It serves the page to a browser
 on the same computer. This README describes the current source tree. Older releases may differ.
 
-[Changelog](docs/CHANGELOG.md) · [Custom builds](docs/BUILD_MODULES.md) · [Build verification](docs/VERIFICATION.md)
+[Changelog](docs/CHANGELOG.md) · [Developer documentation](docs/dev/README.md)
 
 ## Security reviews and tests
 
@@ -213,9 +211,9 @@ The [review reports](docs/audits/README.md) record automated checks and follow-u
 version. The project has not had an independent human audit by a cryptography specialist.
 
 Vitest covered **81.66%** of lines in `apps/` and `packages/` on Linux x86-64 at `a5e64ff`
-(2026-12-12). [Coverage by module and exclusions](docs/COVERAGE.md)
+(2026-12-12). [Coverage by module and exclusions](docs/dev/COVERAGE.md)
 
-[Security model](docs/SECURITY_AUDIT.md) · [Report a vulnerability](SECURITY.md)
+[Security model](SECURITY.md#security-model) · [Report a vulnerability](SECURITY.md#reporting-a-vulnerability)
 
 ## License
 

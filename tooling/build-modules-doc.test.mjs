@@ -1,4 +1,4 @@
-// docs/BUILD_MODULES.md lists each tool's coins and gives example commands: the lists follow the
+// docs/dev/RELEASING.md lists each tool's coins and gives example commands: the lists follow the
 // tools' manifests, and each example builds what its comment says (AUD-039-DOC002). The Inspector's
 // coin list is checked in documented-capabilities.test.mjs.
 import { readFileSync } from "node:fs";
@@ -8,7 +8,7 @@ import { parseBuildSelection } from "./build-selection.mjs";
 import { PSBT_INSPECTOR_COINS, psbtFeatureCoins } from "./psbt-inspector-coins.mjs";
 import { TOOL_MANIFESTS } from "./tool-manifests.mjs";
 
-const doc = readFileSync(new URL("../docs/BUILD_MODULES.md", import.meta.url), "utf8");
+const doc = readFileSync(new URL("../docs/dev/RELEASING.md", import.meta.url), "utf8");
 /** The Deriver's backup formats, which an example "without any backup format" must leave out. */
 const BACKUP_FEATURES = [
   "seedqr",
@@ -23,9 +23,9 @@ const BACKUP_FEATURES = [
 
 /** The coin ids of the first sentence of the "Coins:" line in the section `heading`. */
 function documentedCoins(heading) {
-  const section = doc.split(`\n## ${heading}\n`)[1] ?? "";
+  const section = doc.split(`\n### ${heading}\n`)[1] ?? "";
   const line = section.split("\n").find((text) => text.startsWith("Coins:")) ?? "";
-  return [...line.slice(0, line.indexOf(". ")).matchAll(/`([a-z-]+)`/gu)].map(([, id]) => id);
+  return [...line.slice(0, line.indexOf(".")).matchAll(/`([a-z-]+)`/gu)].map(([, id]) => id);
 }
 
 /** Each `pnpm build:html` example that names a tool, with the comment above it. */
@@ -59,7 +59,7 @@ describe("the selective build guide", () => {
   });
 
   it("shares the Viewer coin list with the Scanner", () => {
-    expect(doc.split("## Discovery Scanner")[1]?.split("\n## ")[0]).toContain(
+    expect(doc.split("### Discovery Scanner")[1]?.split("\n### ")[0]).toContain(
       "](#activity-viewer)",
     );
     expect(documentedCoins("Activity Viewer")).toEqual([

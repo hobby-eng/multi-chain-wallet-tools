@@ -1,4 +1,4 @@
-// docs/SELF_TESTS.md: every check of each tool's startup and full self-test, for each edition, with a
+// docs/dev/SELF_TESTS.md: every check of each tool's startup and full self-test, for each edition, with a
 // line on what it checks. tooling/write-self-tests-document.mjs reads the checks from the built
 // pages, as they run them, and writes the document with this module. The document records a
 // fingerprint of the self-test sources; tooling/self-tests-document.test.mjs fails when the sources
@@ -8,7 +8,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 /** The document, relative to the repository root. */
-export const SELF_TESTS_DOCUMENT_PATH = "docs/SELF_TESTS.md";
+export const SELF_TESTS_DOCUMENT_PATH = "docs/dev/SELF_TESTS.md";
 
 /** The tools in the document's order, with their titles. */
 export const SELF_TEST_TOOLS = Object.freeze([

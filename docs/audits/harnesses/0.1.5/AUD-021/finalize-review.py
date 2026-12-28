@@ -45,7 +45,7 @@ assert set(ids) == {row["id"] for row in report["remediation"]}
 assert report["findings"][0]["severity"] == "medium"
 assert report["findings"][1]["severity"] == "low"
 assert all(row["status"] == "open" for row in report["findings"])
-guide_ids = set(re.findall(r"^### (CHECK-[A-Z]+-[0-9]{3}) —", (ROOT / "docs/FULL_AUDIT_GUIDE.md").read_text(), re.M))
+guide_ids = set(re.findall(r"^### (CHECK-[A-Z]+-[0-9]{3}) —", (ROOT / "docs/dev/FULL_AUDIT_GUIDE.md").read_text(), re.M))
 ledger_ids = [row["checkId"] for row in report["checks"]["coverageLedger"]]
 assert len(ledger_ids) == len(set(ledger_ids)) == 32
 assert set(ledger_ids) == guide_ids

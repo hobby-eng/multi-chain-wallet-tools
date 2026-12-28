@@ -6456,7 +6456,7 @@
       "stage": "documentation-layout",
       "path": "test/audits/procedure_changes.py",
       "sha256Before": "f081873be823844518f018c1f0d204753b1bc7cc70ebec51c6a083f2d12a59e1",
-      "sha256After": "d53f434a7d0edb953c06c6a0ab792e708578327fa2cc9a060b927667f8a6fe4d",
+      "sha256After": "933cfec5aac7ee8116ef3565ff4825d8b337bae3a6648588213932ceff2cb81b",
       "edits": [
         {
           "line": 7,
@@ -6469,7 +6469,12 @@
           "after": "    python3 -B test/audits/procedure_changes.py <path> <pinned-sha256>"
         },
         {
-          "line": 53,
+          "line": 36,
+          "before": "    path = Path(path).resolve()\n    data = path.read_bytes()\n    name = path.relative_to(REPOSITORY).as_posix()",
+          "after": "    path = Path(path).resolve()\n    name = path.relative_to(REPOSITORY).as_posix()\n    # The version 1 records still identify the procedure by its original path.\n    if name in (\"docs/FULL_AUDIT_GUIDE.md\", \"docs/dev/FULL_AUDIT_GUIDE.md\"):\n        path = REPOSITORY / \"docs/dev/FULL_AUDIT_GUIDE.md\"\n        name = \"docs/FULL_AUDIT_GUIDE.md\"\n    data = path.read_bytes()"
+        },
+        {
+          "line": 57,
           "before": "        sys.exit(\"usage: python3 -B docs/audits/procedure_changes.py <path> <pinned-sha256>\")",
           "after": "        sys.exit(\"usage: python3 -B test/audits/procedure_changes.py <path> <pinned-sha256>\")"
         }
@@ -6492,7 +6497,7 @@
       "stage": "documentation-layout",
       "path": "docs/audits/0.1.4.md",
       "sha256Before": "4b4f595f59f1a58be3f2a3049cb853ce7625bc8a79663ddf2c314979e191b553",
-      "sha256After": "7f613b5aefcb42542da6a240a4134746e8c1b76b0219f4ff9e7b16f783eb1261",
+      "sha256After": "e0a38862b54a491de11645a1ef54746358b5a747471e99b271115ba483525aac",
       "edits": [
         {
           "line": 2,
@@ -6510,9 +6515,19 @@
           "after": "- **Working tree:** Remediation; final tested tree and commits are recorded in the original evidence."
         },
         {
-          "line": 246,
-          "before": "\nIdentifiers and record structure were normalized on 2026-09-18; this is not a new audit execution. Unknown historical fields remain explicitly unrecorded. Status reflects this report and its recorded addenda, not a fresh assessment of current code. See [the standard](AUDIT_STANDARD.md) and [the legacy ID mapping](LEGACY_FINDING_IDS.md).\n",
-          "after": ""
+          "line": 215,
+          "before": "1. **Real-browser execution is pending.** The agent's browser tool refused local-file navigation. [The user-run file acceptance runner](../BROWSER_ACCEPTANCE.md) preserves CSP/sandbox settings and collects concrete evidence. Do not mark Chromium/Firefox, scrolling, clipboard or download acceptance as passed until the applicable checks actually run.",
+          "after": "1. **Real-browser execution is pending.** The agent's browser tool refused local-file navigation. [The user-run file acceptance runner](https://github.com/hobby-eng/multi-chain-wallet-tools/blob/7f01657dd7fdb3bbd0ebd520fcf987e9487a0701/docs/BROWSER_ACCEPTANCE.md) preserves CSP/sandbox settings and collects concrete evidence. Do not mark Chromium/Firefox, scrolling, clipboard or download acceptance as passed until the applicable checks actually run."
+        },
+        {
+          "line": 220,
+          "before": "6. **F5 remains a documented TODO.** Independent discovery of orphaned/unconsumed asset-lock credits needs a suitable authoritative query and regression fixtures. Current code only enriches identities already discovered. See [Roadmap](../ROADMAP.md).",
+          "after": "6. **F5 remains a documented TODO.** Independent discovery of orphaned/unconsumed asset-lock credits needs a suitable authoritative query and regression fixtures. Current code only enriches identities already discovered. See [Roadmap](../dev/ROADMAP.md)."
+        },
+        {
+          "line": 245,
+          "before": "- **Working tree:** Remediation of the reviewed baseline; no fresh full acceptance claimed.\n\nIdentifiers and record structure were normalized on 2026-09-18; this is not a new audit execution. Unknown historical fields remain explicitly unrecorded. Status reflects this report and its recorded addenda, not a fresh assessment of current code. See [the standard](AUDIT_STANDARD.md) and [the legacy ID mapping](LEGACY_FINDING_IDS.md).",
+          "after": "- **Working tree:** Remediation of the reviewed baseline; no fresh full acceptance claimed."
         },
         {
           "line": 302,
@@ -6535,6 +6550,11 @@
           "after": "- **Working tree:** Substantial uncommitted changes; HEAD alone is not the reviewed snapshot."
         },
         {
+          "line": 1015,
+          "before": "The current Vitest configuration includes **70 `.test.ts` files plus six tooling `.test.mjs` files**. It does not ignore the existing `independent-conformance-audit` or Inspector conformance suite. The separate verification scripts are documented in [VERIFICATION.md](../VERIFICATION.md).",
+          "after": "The current Vitest configuration includes **70 `.test.ts` files plus six tooling `.test.mjs` files**. It does not ignore the existing `independent-conformance-audit` or Inspector conformance suite. The separate verification scripts are documented in [VERIFICATION.md](../dev/VERIFICATION.md)."
+        },
+        {
           "line": 1099,
           "before": "- **Working tree:** clean.\n\nIdentifiers and record structure were normalized on 2026-09-18; this is not a new audit execution. Unknown historical fields remain explicitly unrecorded. Status reflects this report and its recorded addenda, not a fresh assessment of current code. See [the standard](AUDIT_STANDARD.md) and [the legacy ID mapping](LEGACY_FINDING_IDS.md).",
           "after": "- **Working tree:** clean."
@@ -6555,7 +6575,7 @@
       "stage": "documentation-layout",
       "path": "docs/audits/0.1.5.md",
       "sha256Before": "c22b441facf1cc8c8ef1dc65640e75780128f824969bf6f046d397fd87789f17",
-      "sha256After": "b89cf09eec315a07102d19e7ad6e60407ca54d412df1647811b73113c447b9f7",
+      "sha256After": "207005cf34d6047f1582633b5a2ce414f77043090c20f459adb9be2912218bd7",
       "edits": [
         {
           "line": 2,
@@ -6598,9 +6618,14 @@
           "after": "- **Working tree:** Working tree plus pre-existing uncommitted changes and existing HTML."
         },
         {
-          "line": 1495,
-          "before": "- **Working tree:** Clean before report edits.\n\nIdentifiers and record structure were normalized on 2026-09-18; this is not a new audit execution. Unknown historical fields remain explicitly unrecorded. Status reflects this report and its recorded addenda, not a fresh assessment of current code. See [the standard](AUDIT_STANDARD.md) and [the legacy ID mapping](LEGACY_FINDING_IDS.md).",
-          "after": "- **Working tree:** Clean before report edits."
+          "line": 1496,
+          "before": "\nIdentifiers and record structure were normalized on 2026-09-18; this is not a new audit execution. Unknown historical fields remain explicitly unrecorded. Status reflects this report and its recorded addenda, not a fresh assessment of current code. See [the standard](AUDIT_STANDARD.md) and [the legacy ID mapping](LEGACY_FINDING_IDS.md).\n",
+          "after": ""
+        },
+        {
+          "line": 1626,
+          "before": "**Outcome: no high or critical finding. Two medium and eleven low findings, all fixed and verified.** This was a targeted review, not a full-scope audit. The coverage ledger lists every check of [the guide](../FULL_AUDIT_GUIDE.md) that was not run.",
+          "after": "**Outcome: no high or critical finding. Two medium and eleven low findings, all fixed and verified.** This was a targeted review, not a full-scope audit. The coverage ledger lists every check of [the guide](../dev/FULL_AUDIT_GUIDE.md) that was not run."
         },
         {
           "line": 3285,
@@ -6608,9 +6633,19 @@
           "after": "- **Affected files:** [create-github-release-assets.mjs#64](../../tooling/create-github-release-assets.mjs#L64), [verify-github-release-assets.mjs#31](../../tooling/verify-github-release-assets.mjs#L31), [THIRD_PARTY_NOTICES.md#416](../THIRD_PARTY_NOTICES.md)."
         },
         {
+          "line": 3431,
+          "before": "- **Affected files:** [MNEMOCODE_SOURCE.md#14](../../docs/MNEMOCODE_SOURCE.md#L14), `tooling/sync-mnemocode-source.mjs#L160` (removed in 0.1.5), [verify-dependency-provenance.mjs#326](../../tooling/verify-dependency-provenance.mjs#L326).",
+          "after": "- **Affected files:** [MNEMOCODE_SOURCE.md#14](https://github.com/hobby-eng/multi-chain-wallet-tools/blob/c5b62c2d489e7525326071128095ba95ecca92ac/docs/MNEMOCODE_SOURCE.md#L14), `tooling/sync-mnemocode-source.mjs#L160` (removed in 0.1.5), [verify-dependency-provenance.mjs#326](../../tooling/verify-dependency-provenance.mjs#L326)."
+        },
+        {
+          "line": 4373,
+          "before": "| [docs/FULL_AUDIT_GUIDE.md](../../docs/FULL_AUDIT_GUIDE.md)           | `30fa6a1675892e2a3059bdbd6e97737f2959a74aca98a0a90e4f655ae12854a6` |",
+          "after": "| [docs/FULL_AUDIT_GUIDE.md](../dev/FULL_AUDIT_GUIDE.md)           | `30fa6a1675892e2a3059bdbd6e97737f2959a74aca98a0a90e4f655ae12854a6` |"
+        },
+        {
           "line": 4624,
           "before": "- **Affected files and builds:** [SECURITY_AUDIT.md:7](../../SECURITY_AUDIT.md); [docs/audits/README.md:29](README.md). Local composition as described; feature absence excludes its path.",
-          "after": "- **Affected files and builds:** [SECURITY_AUDIT.md:7](../SECURITY_AUDIT.md); [docs/audits/README.md:29](README.md). Local composition as described; feature absence excludes its path."
+          "after": "- **Affected files and builds:** [SECURITY_AUDIT.md:7](https://github.com/hobby-eng/multi-chain-wallet-tools/blob/c5b62c2d489e7525326071128095ba95ecca92ac/SECURITY_AUDIT.md#L7); [docs/audits/README.md:29](README.md). Local composition as described; feature absence excludes its path."
         }
       ]
     },
@@ -6624,6 +6659,32 @@
           "line": 60,
           "before": "This folder was `docs/audits/AUD-019-harnesses/` until the reports were collected by version ([report-versions](../../../report-versions/README.md)); the commands above use its new path.",
           "after": "[Restore the original report and scripts](../../../../../test/audits/README.md) if a check uses the former paths."
+        }
+      ]
+    },
+    {
+      "stage": "documentation-layout",
+      "path": "docs/audits/harnesses/0.1.5/AUD-019/capture-snapshot.mjs",
+      "sha256Before": "de704e5ad7078896466aa5c0da9d607a2c2f17a27efb680bac5e436f240ea996",
+      "sha256After": "ffdd48dd07d51ae21452d72c70b3c8c97d45b94d0f35b134f25af6d6c9e46e8c",
+      "edits": [
+        {
+          "line": 15,
+          "before": "  \"docs/FULL_AUDIT_GUIDE.md\",",
+          "after": "  \"docs/dev/FULL_AUDIT_GUIDE.md\","
+        }
+      ]
+    },
+    {
+      "stage": "documentation-layout",
+      "path": "docs/audits/harnesses/0.1.5/AUD-019/inspect-artifact-csp.mjs",
+      "sha256Before": "15d4903b4286fcf2bb6a2c100a496314b4449a044cbdac75b650462a38f69c7f",
+      "sha256After": "d861eaf585c0391c50c03a2abd1f28db396d8aa5170cb85433d605c41e6d3a0f",
+      "edits": [
+        {
+          "line": 9,
+          "before": "//     scheme, which the Evo SDK needs for its changing DAPI node list; docs/ARCHITECTURE.md",
+          "after": "//     scheme, which the Evo SDK needs for its changing DAPI node list; docs/dev/ARCHITECTURE.md"
         }
       ]
     },
@@ -6678,9 +6739,22 @@
     },
     {
       "stage": "documentation-layout",
+      "path": "docs/audits/harnesses/0.1.5/AUD-021/build-report.py",
+      "sha256Before": "9d36c81c5216b647a7ad47de3df19a066a6cb1f8568e40ff7a3f6ace0dbbb7cb",
+      "sha256After": "1a28f4cd2386cee982f94bbe8e42efc82cedb8803a5826eec02fad23044da6d4",
+      "edits": [
+        {
+          "line": 58,
+          "before": "guide = (ROOT / \"docs/FULL_AUDIT_GUIDE.md\").read_text()",
+          "after": "guide = (ROOT / \"docs/dev/FULL_AUDIT_GUIDE.md\").read_text()"
+        }
+      ]
+    },
+    {
+      "stage": "documentation-layout",
       "path": "docs/audits/harnesses/0.1.5/AUD-021/finalize-review.py",
       "sha256Before": "2d74b274958c5bb7cb640161b8dc8107714427834898acca35a30ec1074e31d2",
-      "sha256After": "c12cc73efd3dbe58b8db7a9caeb3215a92624e9dcff75a786883177ecf15e9c7",
+      "sha256After": "b4f2e089641d93ff175aee29274cfaf5d1479d36c59dc58fc7b41d46f599d226",
       "edits": [
         {
           "line": 12,
@@ -6691,6 +6765,11 @@
           "line": 14,
           "before": "sys.path.insert(0, str(Path(__file__).resolve().parents[3]))",
           "after": "sys.path.insert(0, str(Path(__file__).resolve().parents[5] / \"test/audits\"))"
+        },
+        {
+          "line": 47,
+          "before": "guide_ids = set(re.findall(r\"^### (CHECK-[A-Z]+-[0-9]{3}) —\", (ROOT / \"docs/FULL_AUDIT_GUIDE.md\").read_text(), re.M))",
+          "after": "guide_ids = set(re.findall(r\"^### (CHECK-[A-Z]+-[0-9]{3}) —\", (ROOT / \"docs/dev/FULL_AUDIT_GUIDE.md\").read_text(), re.M))"
         }
       ]
     },
@@ -6709,9 +6788,22 @@
     },
     {
       "stage": "documentation-layout",
+      "path": "docs/audits/harnesses/0.1.5/AUD-022/capture-snapshot.py",
+      "sha256Before": "6b4528424504ce6b969c14c148b241a83bb69f80e58c3c48ab7c6b6afe4ba420",
+      "sha256After": "818cac1f939b661a8543695917468e766df5321489f48fcb50ab2566ae1728d7",
+      "edits": [
+        {
+          "line": 42,
+          "before": "procedures = [\"docs/FULL_AUDIT_GUIDE.md\", \"docs/audits/AUDIT_STANDARD.md\", \"docs/audits/AUDIT_TEMPLATE.md\", \"docs/audit-report.schema.json\"]",
+          "after": "procedures = [\"docs/dev/FULL_AUDIT_GUIDE.md\", \"docs/audits/AUDIT_STANDARD.md\", \"docs/audits/AUDIT_TEMPLATE.md\", \"docs/audit-report.schema.json\"]"
+        }
+      ]
+    },
+    {
+      "stage": "documentation-layout",
       "path": "docs/audits/harnesses/0.1.5/AUD-022/validate-report.py",
       "sha256Before": "d1db0a26d821b8e8357be3c20f0360a3d76b580c122a51b8f31a1952efbf9d24",
-      "sha256After": "216393c0d82089626ff2cf6ab30444be45ec4ed420c154ca26d8fe226f3ec904",
+      "sha256After": "49e954efe169b2875a17cbd7efdeb9bcf9cbe371e678117d30f6b963c19bc8b1",
       "edits": [
         {
           "line": 11,
@@ -6722,6 +6814,11 @@
           "line": 13,
           "before": "sys.path.insert(0, str(Path(__file__).resolve().parents[3]))",
           "after": "sys.path.insert(0, str(Path(__file__).resolve().parents[5] / \"test/audits\"))"
+        },
+        {
+          "line": 59,
+          "before": "expected_checks = set(re.findall(r\"^### (CHECK-[A-Z]+-\\d+) \", (ROOT / \"docs/FULL_AUDIT_GUIDE.md\").read_text(), re.M))",
+          "after": "expected_checks = set(re.findall(r\"^### (CHECK-[A-Z]+-\\d+) \", (ROOT / \"docs/dev/FULL_AUDIT_GUIDE.md\").read_text(), re.M))"
         }
       ]
     },
@@ -6742,12 +6839,17 @@
       "stage": "documentation-layout",
       "path": "docs/audits/harnesses/0.1.5/AUD-023/build-doc-links.py",
       "sha256Before": "ec526dee319e5d54ad2ce225bb2fd851fa45d0be70f606dea1477251423d56f3",
-      "sha256After": "2442d931619b5d149daed95cac795f038b60042c782bc201ff51b44b9855e34b",
+      "sha256After": "fc5c0bda80cb8e25296256d0cc945fbd859f17e5efcb2fc7d6e456c06dd4a530",
       "edits": [
         {
           "line": 7,
           "before": "DOCS = [\"README.md\", \"RELEASING.md\", \"THIRD_PARTY_NOTICES.md\", \"docs/BUILD_MODULES.md\",",
-          "after": "DOCS = [\"README.md\", \"docs/RELEASING.md\", \"docs/THIRD_PARTY_NOTICES.md\", \"docs/BUILD_MODULES.md\","
+          "after": "DOCS = [\"README.md\", \"docs/dev/RELEASING.md\", \"docs/THIRD_PARTY_NOTICES.md\","
+        },
+        {
+          "line": 8,
+          "before": "        \"docs/ROADMAP.md\", \"docs/MNEMOCODE_SOURCE.md\", \"docs/distributions/dash-community/README.md\",",
+          "after": "        \"docs/dev/ROADMAP.md\", \"docs/dev/EXTENDING.md\", \"docs/distributions/dash-community/README.md\","
         },
         {
           "line": 9,
@@ -6763,9 +6865,22 @@
     },
     {
       "stage": "documentation-layout",
+      "path": "docs/audits/harnesses/0.1.5/AUD-023/capture-snapshot.py",
+      "sha256Before": "5d272c96c45b41223f5a28c5ae5e4cdad7f1741419db8429291fbfb5a579ad2e",
+      "sha256After": "11527f9090a26aaf58ba46365192e8410c3676cb6ab975c3e4d2d46ba25a5c0d",
+      "edits": [
+        {
+          "line": 42,
+          "before": "procedures = [\"docs/FULL_AUDIT_GUIDE.md\", \"docs/audits/AUDIT_STANDARD.md\", \"docs/audits/AUDIT_TEMPLATE.md\", \"docs/audit-report.schema.json\"]",
+          "after": "procedures = [\"docs/dev/FULL_AUDIT_GUIDE.md\", \"docs/audits/AUDIT_STANDARD.md\", \"docs/audits/AUDIT_TEMPLATE.md\", \"docs/audit-report.schema.json\"]"
+        }
+      ]
+    },
+    {
+      "stage": "documentation-layout",
       "path": "docs/audits/harnesses/0.1.5/AUD-023/validate-report.py",
       "sha256Before": "070fac28d0b5067c6ae00aa4178932693125fa202a1d55888a27baf358fd528f",
-      "sha256After": "0722eb2e1c9c45575d1843cf2f42e13efe4b59690b5681f8df8ca3933cc4d569",
+      "sha256After": "0ce7ea0ab806a798f634a79c2559236b61cc593192cb4c2ba66ba87c5265b279",
       "edits": [
         {
           "line": 18,
@@ -6776,6 +6891,11 @@
           "line": 20,
           "before": "sys.path.insert(0, str(Path(__file__).resolve().parents[3]))",
           "after": "sys.path.insert(0, str(Path(__file__).resolve().parents[5] / \"test/audits\"))"
+        },
+        {
+          "line": 67,
+          "before": "expected_checks = set(re.findall(r\"^### (CHECK-[A-Z]+-\\d+) \", (ROOT / \"docs/FULL_AUDIT_GUIDE.md\").read_text(), re.M))",
+          "after": "expected_checks = set(re.findall(r\"^### (CHECK-[A-Z]+-\\d+) \", (ROOT / \"docs/dev/FULL_AUDIT_GUIDE.md\").read_text(), re.M))"
         }
       ]
     },
@@ -6796,7 +6916,7 @@
       "stage": "documentation-layout",
       "path": "docs/audits/harnesses/0.1.5/AUD-024/validate.py",
       "sha256Before": "e30051d14fef7048a61af3477970f8f9b0d3e89284b495dd7614a49250ab22ea",
-      "sha256After": "f43ec2e9ed3c4779bdfef855a32df8e9d9675d5860b49ce2bea6165dd8b87e5b",
+      "sha256After": "346fb3ff326624f59f2e4af7208a1cebed1d1a4befe65ef21faefbebd29e5d11",
       "edits": [
         {
           "line": 10,
@@ -6807,6 +6927,11 @@
           "line": 12,
           "before": "sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3]))",
           "after": "sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[5] / \"test/audits\"))"
+        },
+        {
+          "line": 57,
+          "before": "        expected_checks = set(re.findall(r\"^### (CHECK-[A-Z]+-[0-9]+)\", (self.root / \"docs/FULL_AUDIT_GUIDE.md\").read_text(), re.MULTILINE))",
+          "after": "        expected_checks = set(re.findall(r\"^### (CHECK-[A-Z]+-[0-9]+)\", (self.root / \"docs/dev/FULL_AUDIT_GUIDE.md\").read_text(), re.MULTILINE))"
         }
       ]
     },
@@ -6827,7 +6952,7 @@
       "stage": "documentation-layout",
       "path": "docs/audits/harnesses/0.1.5/AUD-025/finalize.py",
       "sha256Before": "c8e1873cc8f8b0a570ad94da78a403e8eebfba3d8edf7118562c69d8c415350c",
-      "sha256After": "842910026654a4373f230ab88c96b900fd636506375c07e5e68564a69896e372",
+      "sha256After": "98393afe873fa61771d03f8153441e220d1af314cb959f6945064ebd917b9aa2",
       "edits": [
         {
           "line": 11,
@@ -6838,6 +6963,11 @@
           "line": 13,
           "before": "sys.path.insert(0, str(Path(__file__).resolve().parents[3]))",
           "after": "sys.path.insert(0, str(Path(__file__).resolve().parents[5] / \"test/audits\"))"
+        },
+        {
+          "line": 123,
+          "before": "guide = (ROOT / \"docs/FULL_AUDIT_GUIDE.md\").read_text()",
+          "after": "guide = (ROOT / \"docs/dev/FULL_AUDIT_GUIDE.md\").read_text()"
         }
       ]
     },
@@ -6856,9 +6986,40 @@
     },
     {
       "stage": "documentation-layout",
+      "path": "docs/audits/harnesses/0.1.5/AUD-026/build-option-probes.mjs",
+      "sha256Before": "46f2af3edb0475b4650e730ed711bcac8abf0288971e99cc765c455c3fa378d5",
+      "sha256After": "a0f8ccaf919134160137060e961e4982a4ea922510dffbac20ab04f3b750682e",
+      "edits": [
+        {
+          "line": 2,
+          "before": "// edge cases and compares each outcome with the documented rule (docs/BUILD_MODULES.md \"Command-line",
+          "after": "// edge cases and compares each outcome with docs/dev/RELEASING.md#custom-builds."
+        },
+        {
+          "line": 3,
+          "before": "// composition\"). Exit 1 when an outcome differs from the expectation written here.",
+          "after": "// Exit 1 when an outcome differs from the expectation written here."
+        }
+      ]
+    },
+    {
+      "stage": "documentation-layout",
+      "path": "docs/audits/harnesses/0.1.5/AUD-026/capture-snapshot.py",
+      "sha256Before": "9b8fe139bfa45b77c63654a019b6959b80c6f469ddaf76071202632860f3a11e",
+      "sha256After": "76ce194eef8c86d6eebbd39913a755150203c91ec3cbbd52e1f34ed2909bc0c1",
+      "edits": [
+        {
+          "line": 42,
+          "before": "procedures = [\"docs/FULL_AUDIT_GUIDE.md\", \"docs/audits/AUDIT_STANDARD.md\", \"docs/audits/AUDIT_TEMPLATE.md\", \"docs/audit-report.schema.json\"]",
+          "after": "procedures = [\"docs/dev/FULL_AUDIT_GUIDE.md\", \"docs/audits/AUDIT_STANDARD.md\", \"docs/audits/AUDIT_TEMPLATE.md\", \"docs/audit-report.schema.json\"]"
+        }
+      ]
+    },
+    {
+      "stage": "documentation-layout",
       "path": "docs/audits/harnesses/0.1.5/AUD-026/validate-report.py",
       "sha256Before": "9f65a34b9fdc88f3b26abd2898a26fcc2417aaaea6a8a587a3c54a26bbb324c8",
-      "sha256After": "0753ffe1a5609b8606372cbf3d87508562b63622619b62eb199878fe2655e77e",
+      "sha256After": "16fa3f0cb654779226338d063f03800424c297b358a86393607f019d5d134f2c",
       "edits": [
         {
           "line": 18,
@@ -6869,6 +7030,11 @@
           "line": 20,
           "before": "sys.path.insert(0, str(Path(__file__).resolve().parents[3]))",
           "after": "sys.path.insert(0, str(Path(__file__).resolve().parents[5] / \"test/audits\"))"
+        },
+        {
+          "line": 67,
+          "before": "expected_checks = set(re.findall(r\"^### (CHECK-[A-Z]+-\\d+) \", (ROOT / \"docs/FULL_AUDIT_GUIDE.md\").read_text(), re.M))",
+          "after": "expected_checks = set(re.findall(r\"^### (CHECK-[A-Z]+-\\d+) \", (ROOT / \"docs/dev/FULL_AUDIT_GUIDE.md\").read_text(), re.M))"
         }
       ]
     },
@@ -6882,6 +7048,19 @@
           "line": 39,
           "before": "This folder was `docs/audits/AUD-027-harnesses/` until the reports were collected by version ([report-versions](../../../report-versions/README.md)); the commands above use its new path. A script that reads the report by its former file name, `AUD-027-2026-10-08.md` or `.json`, needs that pair back in `docs/audits/`: `node docs/audits/report-versions/collect.mjs recover AUD-027 docs/audits` writes it byte for byte, with the former `AUD-027-harnesses/` folder; remove both after the run.",
           "after": "[Restore the original report and scripts](../../../../../test/audits/README.md) if a check uses the former paths."
+        }
+      ]
+    },
+    {
+      "stage": "documentation-layout",
+      "path": "docs/audits/harnesses/0.1.5/AUD-027/create-report.py",
+      "sha256Before": "2f195079501fcacd06abe262b652e766dc6c5676ee1dd8a4228175dd0d2c8d5a",
+      "sha256After": "4e2582388f7dccafaa1179a9726ab544dbfe349b7b01bc534da72ef85444eca8",
+      "edits": [
+        {
+          "line": 164,
+          "before": "        titles = re.findall(r\"^### (CHECK-[A-Z]+-\\d+) — (.+)$\", (self.root / \"docs/FULL_AUDIT_GUIDE.md\").read_text(), re.M)",
+          "after": "        titles = re.findall(r\"^### (CHECK-[A-Z]+-\\d+) — (.+)$\", (self.root / \"docs/dev/FULL_AUDIT_GUIDE.md\").read_text(), re.M)"
         }
       ]
     },
@@ -6925,12 +7104,17 @@
       "stage": "documentation-layout",
       "path": "docs/audits/harnesses/0.1.5/AUD-028/validate.py",
       "sha256Before": "0890a737083b5efb268cdf9a5abc8a9ab287521bdd7d7a22a4b68ddef7476571",
-      "sha256After": "01478ba28ea514a1053bfdc2aceb70c2afa42db4cc3ce4449740a18999defd49",
+      "sha256After": "6b63c7fa32c3604628a8a8011367f956f93b748677ed20b5bc6987b40947db3b",
       "edits": [
         {
           "line": 16,
           "before": "sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3]))",
           "after": "sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[5] / \"test/audits\"))"
+        },
+        {
+          "line": 33,
+          "before": "            (self._root / \"docs/FULL_AUDIT_GUIDE.md\").read_text(),",
+          "after": "            (self._root / \"docs/dev/FULL_AUDIT_GUIDE.md\").read_text(),"
         }
       ]
     },
@@ -6956,12 +7140,17 @@
       "stage": "documentation-layout",
       "path": "docs/audits/harnesses/0.1.5/AUD-029/validate.py",
       "sha256Before": "53015c65b3cb447f345d2d97cbc3f584c8754a48e5a4f9cb985bfff28206c806",
-      "sha256After": "99a30fa15596dd597bef35871dc936bee2f99574102684c57d6ae9c8f5a53704",
+      "sha256After": "3a4785132cca5d8367afbc3072982f24476ded8eb81cad4c715d34da127ac9aa",
       "edits": [
         {
           "line": 20,
           "before": "sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3]))",
           "after": "sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[5] / \"test/audits\"))"
+        },
+        {
+          "line": 35,
+          "before": "                                     (root / \"docs/FULL_AUDIT_GUIDE.md\").read_text()))",
+          "after": "                                     (root / \"docs/dev/FULL_AUDIT_GUIDE.md\").read_text()))"
         }
       ]
     },
@@ -6969,8 +7158,18 @@
       "stage": "documentation-layout",
       "path": "docs/audits/harnesses/0.1.5/AUD-030/README.md",
       "sha256Before": "7a8721fa2ba7d71d7865a18321dba4d871f60a325d97b3ec57aef774fa70f072",
-      "sha256After": "7f9cc2a65a1ac975ddd85cedd32f93722d36eda63157ef81d12763e9f7f4b68d",
+      "sha256After": "0fc943506fb512f471941b659871d2fdc25c84d99d813435d8301153fb7ed4d9",
       "edits": [
+        {
+          "line": 4,
+          "before": "Use the canonical [execution guide](../../../../FULL_AUDIT_GUIDE.md), [audit standard](../../../AUDIT_STANDARD.md), [report template](../../../AUDIT_TEMPLATE.md) and [JSON schema](../../../../audit-report.schema.json). This README documents harness operation, not an executed audit or another report template. `P01`–`P60` are semantic obligations, distinct from the guide's `CHECK-*` tasks and immutable `AUD-030-*` finding IDs. Findings retain their original IDs and move from `fixed` to `verified` only with the required recorded verification.",
+          "after": "Use the canonical [execution guide](../../../../dev/FULL_AUDIT_GUIDE.md), [audit standard](../../../AUDIT_STANDARD.md), [report template](../../../AUDIT_TEMPLATE.md) and [JSON schema](../../../../audit-report.schema.json). This README documents harness operation, not an executed audit or another report template. `P01`–`P60` are semantic obligations, distinct from the guide's `CHECK-*` tasks and immutable `AUD-030-*` finding IDs. Findings retain their original IDs and move from `fixed` to `verified` only with the required recorded verification."
+        },
+        {
+          "line": 64,
+          "before": "  docs/FULL_AUDIT_GUIDE.md docs/audits/AUDIT_STANDARD.md \\",
+          "after": "  docs/dev/FULL_AUDIT_GUIDE.md docs/audits/AUDIT_STANDARD.md \\"
+        },
         {
           "line": 84,
           "before": "This folder was `docs/audits/AUD-030-harnesses/` until the reports were collected by version ([report-versions](../../../report-versions/README.md)); the commands above use its new path. A script that reads the report by its former file name, `AUD-030-2026-10-13.md` or `.json`, needs that pair back in `docs/audits/`: `node docs/audits/report-versions/collect.mjs recover AUD-030 docs/audits` writes it byte for byte, with the former `AUD-030-harnesses/` folder; remove both after the run.",
@@ -6998,6 +7197,19 @@
     },
     {
       "stage": "documentation-layout",
+      "path": "docs/audits/harnesses/0.1.5/AUD-030/report.py",
+      "sha256Before": "4b71572cdbbcfeb55a8101ed1f72da9f125b44f93fd389ae1019af4481d224b7",
+      "sha256After": "bed8de2234061f8e19be7355a6eeed1b9d7fbd6b6589e03e678ce39a223c710b",
+      "edits": [
+        {
+          "line": 36,
+          "before": "        \"docs/FULL_AUDIT_GUIDE.md\", \"docs/audits/AUDIT_STANDARD.md\",",
+          "after": "        \"docs/dev/FULL_AUDIT_GUIDE.md\", \"docs/audits/AUDIT_STANDARD.md\","
+        }
+      ]
+    },
+    {
+      "stage": "documentation-layout",
       "path": "docs/audits/harnesses/0.1.5/AUD-031/README.md",
       "sha256Before": "dcfd269fcfbc6f4ae1c5cc84490963f8f8d2bf6db7736d1d34b43cb3ea707d71",
       "sha256After": "f6b87a13b54cdf487e3c0489b51a3494bd28163868e387d1f002b6054a2ae2cc",
@@ -7006,6 +7218,24 @@
           "line": 21,
           "before": "This folder was `docs/audits/AUD-031-harnesses/` until the reports were collected by version ([report-versions](../../../report-versions/README.md)); the commands above use its new path. A script that reads the report by its former file name, `AUD-031-2026-10-14.md` or `.json`, needs that pair back in `docs/audits/`: `node docs/audits/report-versions/collect.mjs recover AUD-031 docs/audits` writes it byte for byte, with the former `AUD-031-harnesses/` folder; remove both after the run.",
           "after": "[Restore the original report and scripts](../../../../../test/audits/README.md) if a check uses the former paths."
+        }
+      ]
+    },
+    {
+      "stage": "documentation-layout",
+      "path": "docs/audits/harnesses/0.1.5/AUD-031/report.mjs",
+      "sha256Before": "1600bdfad67909efea00810d63d4f8482f9f14d561b79d16b52bcc1845566349",
+      "sha256After": "b4b69f689d2f621c39a147a13f60feecc4185eddb15ae500e9f4cc6a54068b04",
+      "edits": [
+        {
+          "line": 106,
+          "before": "const guide = read(\"docs/FULL_AUDIT_GUIDE.md\");",
+          "after": "const guide = read(\"docs/dev/FULL_AUDIT_GUIDE.md\");"
+        },
+        {
+          "line": 154,
+          "before": "  \"docs/FULL_AUDIT_GUIDE.md\",",
+          "after": "  \"docs/dev/FULL_AUDIT_GUIDE.md\","
         }
       ]
     },
@@ -7024,6 +7254,24 @@
     },
     {
       "stage": "documentation-layout",
+      "path": "docs/audits/harnesses/0.1.5/AUD-032/report.mjs",
+      "sha256Before": "046d9765446aacb4ba4231d1dd9ae3a0096accd93ac4739f1bfc3f2e702fb998",
+      "sha256After": "224d0f34d14b7db88c4644dd1a9c8456fa3b8e92a9821272c945fd3283b5827d",
+      "edits": [
+        {
+          "line": 160,
+          "before": "  ...read(\"docs/FULL_AUDIT_GUIDE.md\").matchAll(/^### (CHECK-[A-Z]+-\\d{3}) — (.+)$/gmu),",
+          "after": "  ...read(\"docs/dev/FULL_AUDIT_GUIDE.md\").matchAll(/^### (CHECK-[A-Z]+-\\d{3}) — (.+)$/gmu),"
+        },
+        {
+          "line": 198,
+          "before": "    \"docs/FULL_AUDIT_GUIDE.md\",",
+          "after": "    \"docs/dev/FULL_AUDIT_GUIDE.md\","
+        }
+      ]
+    },
+    {
+      "stage": "documentation-layout",
       "path": "docs/audits/harnesses/0.1.5/AUD-033/README.md",
       "sha256Before": "846651e89962a3b5a06cda5666b298643650ebe7fa251cab7c2aca5dc9af38c7",
       "sha256After": "b29fe98fe98b912154e3944c7af6e8c1783ff2a9b93b443dccebd524ed32e4aa",
@@ -7037,6 +7285,19 @@
     },
     {
       "stage": "documentation-layout",
+      "path": "docs/audits/harnesses/0.1.5/AUD-033/validate.py",
+      "sha256Before": "34766547fdd8bc0854c0ffb5510b7c67e8262136a03b88b419e6d1fdb37c8258",
+      "sha256After": "738168212db154c3ec0d9cfba2c87123b9aa3c3f20e6c4554331efb09b530f8f",
+      "edits": [
+        {
+          "line": 102,
+          "before": "procedure = (ROOT / \"docs/FULL_AUDIT_GUIDE.md\").read_text()",
+          "after": "procedure = (ROOT / \"docs/dev/FULL_AUDIT_GUIDE.md\").read_text()"
+        }
+      ]
+    },
+    {
+      "stage": "documentation-layout",
       "path": "docs/audits/harnesses/0.1.5/AUD-034/README.md",
       "sha256Before": "51a73ed99b067596af1a4b7f34cc9fd4892d0e9d3c913292fe75143d62199b77",
       "sha256After": "00b2497b888cf9f275453ad8e09c4a2a8a3e5407f55a2779dc3b03b3c3d59fc6",
@@ -7045,6 +7306,32 @@
           "line": 93,
           "before": "This folder was `docs/audits/AUD-034-harnesses/` until the reports were collected by version ([report-versions](../../../report-versions/README.md)); the commands above use its new path. A script that reads the report by its former file name, `AUD-034-2026-10-15.md` or `.json`, needs that pair back in `docs/audits/`: `node docs/audits/report-versions/collect.mjs recover AUD-034 docs/audits` writes it byte for byte, with the former `AUD-034-harnesses/` folder; remove both after the run.",
           "after": "[Restore the original report and scripts](../../../../../test/audits/README.md) if a check uses the former paths."
+        }
+      ]
+    },
+    {
+      "stage": "documentation-layout",
+      "path": "docs/audits/harnesses/0.1.5/AUD-034/assemble.py",
+      "sha256Before": "51dcb99ad8e7b0f9ae7ab4d37b029ff6c2698d4f9fd5c12729e3d08dbe243525",
+      "sha256After": "b7ff0eeef49da29129c1ab0d5bc18eb1c5048ecc3e0ec51c58e54c9d8efd3bc1",
+      "edits": [
+        {
+          "line": 278,
+          "before": "check_titles = re.findall(r\"^### (CHECK-[A-Z]+-[0-9]+) — (.+)$\", (ROOT / \"docs/FULL_AUDIT_GUIDE.md\").read_text(), re.M)",
+          "after": "check_titles = re.findall(r\"^### (CHECK-[A-Z]+-[0-9]+) — (.+)$\", (ROOT / \"docs/dev/FULL_AUDIT_GUIDE.md\").read_text(), re.M)"
+        }
+      ]
+    },
+    {
+      "stage": "documentation-layout",
+      "path": "docs/audits/harnesses/0.1.5/AUD-034/validate.py",
+      "sha256Before": "def38bee9dfd697c4ea2af339ec40b16432c2c4093ed279ce008adef5671a752",
+      "sha256After": "bb973474fde5afe372994c8e3be9f5652435749a599a2db286113083c60fdf75",
+      "edits": [
+        {
+          "line": 34,
+          "before": "    checks = re.findall(r\"^### (CHECK-[A-Z]+-\\d+) —\", (ROOT / \"docs/FULL_AUDIT_GUIDE.md\").read_text(), re.M)",
+          "after": "    checks = re.findall(r\"^### (CHECK-[A-Z]+-\\d+) —\", (ROOT / \"docs/dev/FULL_AUDIT_GUIDE.md\").read_text(), re.M)"
         }
       ]
     }

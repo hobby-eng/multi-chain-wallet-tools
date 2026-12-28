@@ -99,7 +99,7 @@ if (profile.id === "dash-community") {
 // sandboxed srcdoc boundary with connect-src 'none'. A srcdoc document inherits the page's CSP as
 // well as enforcing its own, so the page's script-src and style-src also name the boundary's
 // script and style hashes. WebRTC, which the boundary's policy (orchard-boundary.html) does not
-// cover, its first module removes; what stays open, orchard-boundary-frame.ts and SECURITY_AUDIT.md
+// cover, its first module removes; what stays open, orchard-boundary-frame.ts and SECURITY.md
 // record (CORE-55).
 let boundaryScriptSource = "";
 let boundaryStyleSource = "";

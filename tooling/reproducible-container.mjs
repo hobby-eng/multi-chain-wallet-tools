@@ -12,8 +12,8 @@
 //
 // The pin holds the file's bytes, and the rules below hold the text of the workflows around the
 // build, not what the runner makes of it: the job's `if:`, the runner's own environment, the code
-// of the pinned actions, the steps after the build and the other workflows are not read (the
-// residual risk "The pin holds the Dockerfile, not the builder" in SECURITY_AUDIT.md).
+// of the pinned actions, the steps after the build and the other workflows are not read.
+// See "Build and release integrity" in SECURITY.md.
 
 import { createHash } from "node:crypto";
 import { lstatSync } from "node:fs";

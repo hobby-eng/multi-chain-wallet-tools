@@ -26,12 +26,12 @@ const NOT_SOURCE = new Set([
 ]);
 
 /**
- * The advisory IDs that SECURITY_AUDIT.md accepts, per lockfile: each `###` heading of its section
+ * The advisory IDs that SECURITY.md accepts, per lockfile: each `###` heading of its section
  * names lockfiles in backticks, and each bullet under it names advisories and holds "Accepted:".
  */
 function recordedAdvisories(markdown) {
   const start = markdown.indexOf(`\n${SECTION}\n`);
-  expect(start, `SECURITY_AUDIT.md has no section "${SECTION}"`).toBeGreaterThan(0);
+  expect(start, `SECURITY.md has no section "${SECTION}"`).toBeGreaterThan(0);
   const rest = markdown.slice(start + SECTION.length + 2);
   const section = rest.slice(0, rest.search(/^## /mu));
   const byLock = {};
@@ -86,8 +86,8 @@ const sorted = (record) =>
   );
 
 describe("the RustSec advisories the audit job ignores", () => {
-  it("are exactly those SECURITY_AUDIT.md accepts, lockfile by lockfile", () => {
-    const markdown = readFileSync(new URL("../docs/SECURITY_AUDIT.md", import.meta.url), "utf8");
+  it("are exactly those SECURITY.md accepts, lockfile by lockfile", () => {
+    const markdown = readFileSync(new URL("../SECURITY.md", import.meta.url), "utf8");
     expect(sorted(recordedAdvisories(markdown))).toEqual(sorted(ACCEPTED_RUSTSEC));
   });
 

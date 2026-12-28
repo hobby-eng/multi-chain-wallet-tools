@@ -1,5 +1,5 @@
 // Coverage per module from Vitest's json-summary (pnpm test:coverage writes
-// coverage/coverage-summary.json), as the Markdown tables of docs/COVERAGE.md: the four metrics of
+// coverage/coverage-summary.json), as the Markdown tables of docs/dev/COVERAGE.md: the four metrics of
 // the apps and packages and of the build and verification tooling, then the lines of every app and
 // package under apps/ and packages/ on its own, the tooling apart.
 //

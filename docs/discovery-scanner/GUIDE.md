@@ -70,7 +70,7 @@ reports balances alone cannot rule out a wallet that spent everything.
 | Provider limits                 | Services differ in batch size and request rate. Large scans can pause while a provider catches up.                |
 
 The [coverage settings](HELP.md#scan-coverage) describe the paths and limits for each selection.
-Check the [provider directory](../PROVIDERS.md) if a particular network takes longer than expected.
+Check the [provider directory](../dev/PROVIDERS.md) if a particular network takes longer than expected.
 
 ## Read the export
 
@@ -84,4 +84,4 @@ Group rows by network and asset before adding them. Convert each amount using it
 decimal count. Two rows for the same currency can use different units. Leave an unavailable
 or failed balance out of the total and keep a list of those rows.
 
-[Provider limits](../PROVIDERS.md) · [Scanner security](SECURITY.md) · [Scan coverage](HELP.md#scan-coverage)
+[Provider limits](../dev/PROVIDERS.md) · [Scanner security](SECURITY.md) · [Scan coverage](HELP.md#scan-coverage)

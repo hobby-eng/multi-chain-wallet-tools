@@ -26,7 +26,7 @@ export const FUZZ_INPUT_TIMEOUT_SECONDS = 30;
 /**
  * The compiler flags of a fuzz crate's targets, by its folder, beside those cargo-fuzz adds. The
  * Envelope's curve25519-dalek gets its serial backend, the one its wasm32 module runs; on nightly
- * x86_64 it would otherwise compile the AVX-512 backend of RUSTSEC-2026-0620 (SECURITY_AUDIT.md,
+ * x86_64 it would otherwise compile the AVX-512 backend of RUSTSEC-2026-0620 (SECURITY.md,
  * "Accepted RustSec advisories"). A run of a target with cargo fuzz directly, to reproduce a crash,
  * needs the same flags in RUSTFLAGS.
  */

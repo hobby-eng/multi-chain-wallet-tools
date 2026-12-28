@@ -32,7 +32,7 @@ def main():
         assert row["status"] == "open" and row["baselineOnly"]
         assert row["locations"], f"Missing affected location:{row['id']}"
         assert row["independentChallenge"], f"Missing independent challenge:{row['id']}"
-    checks = re.findall(r"^### (CHECK-[A-Z]+-\d+) —", (ROOT / "docs/FULL_AUDIT_GUIDE.md").read_text(), re.M)
+    checks = re.findall(r"^### (CHECK-[A-Z]+-\d+) —", (ROOT / "docs/dev/FULL_AUDIT_GUIDE.md").read_text(), re.M)
     assert len(checks) == 32 and [row["id"] for row in report["checks"]] == checks
     for finding in report["findings"]:
         assert finding["checks"], f"Finding lacks CHECK binding:{finding['id']}"

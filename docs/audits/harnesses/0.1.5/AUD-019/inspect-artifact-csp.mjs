@@ -7,7 +7,7 @@
 //   - the offline pages (Key Derivation Tool, PSBT & Multisig Inspector): connect-src 'none' and
 //     no http(s) origin in any directive;
 //   - the connected pages: connect-src allows HTTPS only (an https origin or the bare https:
-//     scheme, which the Evo SDK needs for its changing DAPI node list; docs/ARCHITECTURE.md
+//     scheme, which the Evo SDK needs for its changing DAPI node list; docs/dev/ARCHITECTURE.md
 //     documents "HTTPS only"), never http:, ws: or a wildcard.
 // Writes artifact-csp.json into the evidence folder and exits 1 when a check fails.
 //

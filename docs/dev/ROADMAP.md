@@ -1,7 +1,7 @@
 # Roadmap
 
-For available features, see [supported coins](../README.md#supported-coins-and-networks) and the
-[user guides](README.md#choose-a-tool). The items below describe proposed work.
+For available features, see [supported coins](../../README.md#supported-coins-and-networks) and the
+[user guides](../README.md#choose-a-tool). The items below describe proposed work.
 
 ## Dash Platform asset-lock funding
 

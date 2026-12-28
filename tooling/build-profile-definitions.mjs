@@ -69,7 +69,7 @@ export const TOOL_DEFINITIONS = {
  */
 export const CHECKSUM_MANIFEST_NAME = "SHA256SUMS";
 
-/** The name of the verification record, in dist/ and in every release (docs/VERIFICATION.md). */
+/** The name of the verification record, in dist/ and in every release (docs/dev/VERIFICATION.md). */
 export const VERIFICATION_RECORD_NAME = "verification-record.json";
 
 export const BUILD_PROFILES = {

@@ -32,7 +32,7 @@ describe("a builder admits its whole command line first (AUD-035-BLD003)", () =>
   });
 
   it("admits the separator that pnpm hands on, as the documented commands give it", () => {
-    // docs/BUILD_MODULES.md: pnpm build:html -- --profile multi-chain --tool key-derivation ...
+    // docs/dev/RELEASING.md#custom-builds: pnpm build:html -- --profile multi-chain --tool key-derivation ...
     expect(() =>
       admitBuildArguments(
         ["--", "--profile", "multi-chain", "--tool", "key-derivation", "--coins", "bitcoin"],

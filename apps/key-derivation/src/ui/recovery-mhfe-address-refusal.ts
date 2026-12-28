@@ -4,7 +4,7 @@
 // by MHFE, whose coins are named, and the master key fingerprint serves every coin. Any other
 // address keeps MHFE's own reason, which says what is wrong with it: a wrong checksum or form, a
 // shielded receiver, a script address MHFE does not compare, a coin chosen that is not the
-// address's. MHFE is to compare every coin of the Deriver (docs/ROADMAP.md, "MHFE address search
+// address's. MHFE is to compare every coin of the Deriver (docs/dev/ROADMAP.md, "MHFE address search
 // for every Deriver coin"); until then the page builds no other route.
 import { ErrorCatalog } from "@ckd/core/error-catalog.js";
 import { MhfeError } from "@ckd/recovery-mhfe-wasm/runtime/runtime.js";

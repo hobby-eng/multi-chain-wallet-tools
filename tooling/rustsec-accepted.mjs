@@ -1,5 +1,5 @@
 // The RustSec advisories that the RustSec job (.github/workflows/audit.yml) ignores, per Cargo.lock.
-// Each is recorded in SECURITY_AUDIT.md, section "Accepted RustSec advisories", with its reason and
+// Each is recorded in SECURITY.md, section "Accepted RustSec advisories", with its reason and
 // evidence; rustsec-accepted.test.mjs keeps that table and this list equal. Every other advisory,
 // and each of these in another lockfile, still reaches the job. The RustSec job runs this before
 // any npm dependency is installed, so it imports nothing.

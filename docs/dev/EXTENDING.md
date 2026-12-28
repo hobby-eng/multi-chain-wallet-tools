@@ -1,10 +1,12 @@
-# Adding coins and result types
+# Extending the wallet tools
 
-The application is designed so a new derivation family normally requires one isolated module, one
-registry entry, and tests—not changes to the renderer, selection system,
-clipboard formatter, or HTML.
+[Developer documentation](README.md) · [Derivation Tool](#derivation-tool) · [Activity Viewer](#viewer-network-providers) · [Discovery Scanner](#discovery-scanner-coin-adapters) · [PSBT Inspector](#psbt-inspector) · [MnemoCode](#updating-mnemocode)
 
-## Extension contract
+Start with the [source map](ARCHITECTURE.md#source-map) for the tool you want to change.
+A new address format needs a derivation adapter. Looking up balances or history also requires a
+provider and a way to translate its replies into the fields the tool displays.
+
+## Derivation Tool
 
 Implement a function that accepts one bounded internal derivation batch and returns
 `DerivationResult`. A result contains protocol-neutral metadata, optional account-level
@@ -28,6 +30,8 @@ coin to Multi-Chain must not change the Dash graph.
 `assertDashOnlyGraph` in `tooling/build-profiles.mjs` enforces this rule over every esbuild
 metafile. Any newly reachable coin module outside the Dash allowlist fails all Dash Community
 builds until the boundary is reviewed and changed deliberately.
+
+Each adapter declares the following fields.
 
 - a unique ID, coin-family group, full label, and concise horizontal-tab `variantLabel`;
 - network behavior (the UI consistently presents `Mainnet` / `Testnet`);
@@ -60,7 +64,7 @@ Keep unrelated or arbitrary path components in `branchControl`; do not assign ch
 unknown classes or diversifier scopes. Rendering consumes field arrays. Export uses the declared
 roles, current display mode, active branch, and selected indices. It never switches on adapter IDs.
 
-## Addition checklist
+### Addition checklist
 
 1. Add the coin/network constants to a dedicated typed module; cite their authoritative source.
 2. Reuse audited primitives. Do not implement low-level cryptography when a maintained library
@@ -91,7 +95,7 @@ If a future protocol needs a genuinely new control shape beyond network/account/
 extend the adapter metadata with a declarative control descriptor and keep the UI generic. Do not
 add coin-ID conditionals to `apps/key-derivation/src/ui` or `packages/export-core`.
 
-## Result-key stability
+### Result-key stability
 
 Field keys are an internal schema used by exports. Labels may improve without breaking role
 mappings, but changing a key requires updating its adapter role and tests. Avoid overloading one
@@ -103,7 +107,45 @@ example, deliberately have different keys.
 Keep complex official Rust integrations behind a narrow adapter. Validate every value crossing the
 WASM boundary (type, length, count, and sequential index), pin the upstream git commit in
 `Cargo.lock`, embed the resulting bytes, and add a runtime vector test against the generated
-WASM—not only native Rust tests.
+WASM in addition to the native Rust tests.
+
+## Updating MnemoCode
+
+[MnemoCode](https://github.com/hobby-eng/mnemocode) maintains its formats and recovery rules.
+Wallet Tools embeds the [published WASM files](../../packages/recovery-mnemocode-wasm/source.json)
+and supplies the page controls, file handling and local worker. The
+[profile selector](../../tooling/mnemocode-wasm-plugin.mjs) chooses one file per page.
+
+| Page                               | Embedded profile                                    |
+| ---------------------------------- | --------------------------------------------------- |
+| Multi-Chain Derivation Tool        | `multi-chain/key-derivation`                        |
+| Dash Community Derivation Tool     | `dash-community/key-derivation`                     |
+| Discovery Scanner in both editions | `multi-chain/discovery-scanner` for candidate lists |
+
+Custom builds keep the selected profile intact. Excluding `mnemocode-cards` removes the card
+controls. To omit the whole module from the Derivation Tool, exclude `mnemocode`.
+
+1. Follow [MnemoCode's download instructions](https://github.com/hobby-eng/mnemocode/blob/main/docs/CLI.md#download-verification)
+   to verify the release and its signed `SHA256SUMS`. Use the same release tag for the archive
+   and the Git checkout.
+2. Compare `decoy-sample-data.ts` and `decoy-samples.ts` in
+   [recovery-backup](../../packages/recovery-backup/src/) with `crates/mnemocode-cards/src/details.rs`
+   at that tag. The binding doesn't export the sample card identities.
+3. Set the paths, tag and verified signing fingerprint below. The
+   [importer](../../tooling/sync-mnemocode-wasm.mjs) takes the licence files from the named commit.
+   It checks the archive hash, each profile's files and the version across all three manifests.
+4. Review the changes to `source.json` and the profile files. Run the offline check and the
+   [browser checks](VERIFICATION.md#browser-checks) for both editions, including candidate import.
+
+```sh
+pnpm sync:mnemocode --archive "$ARCHIVE" --sums "$SUMS" --source "$MNEMOCODE_REPO" \
+  --ref "$TAG" --signing-key "$FINGERPRINT"
+pnpm verify:mnemocode
+```
+
+For local development, `--unreleased "reason"` records an unpublished revision. CI and the
+reproducible build require a published release. A provenance warning about an unreachable upstream
+leaves the tag and commit unconfirmed even if the local hashes match.
 
 ## Viewer network providers
 
@@ -197,8 +239,8 @@ For a new recovery coin:
    so it fails if the vault bundle reaches the new network implementation or the worker reaches
    secret derivation code; validate every structured-clone response inside the vault before
    accounting.
-9. Update `README.md`, `docs/SECURITY_AUDIT.md`, `docs/VERIFICATION.md` when relevant,
-   `docs/THIRD_PARTY_NOTICES.md`, and `docs/RELEASING.md` before publishing.
+9. Update `README.md`, `SECURITY.md`, `docs/dev/VERIFICATION.md` when relevant,
+   `docs/THIRD_PARTY_NOTICES.md`, and `docs/dev/RELEASING.md` before publishing.
 
 The current Dash implementation is split into `core-scanner.ts`, `platform-scanner.ts`,
 `identity-scanner.ts`, and `shielded-scanner.ts`. Bitcoin variants share one Bitcoin family
@@ -214,7 +256,7 @@ Adding another coin must not add coin-ID branches to the generic app, nor to the
 which the build composes from the selected coins (`discoveryAppEntry` in
 `tooling/discovery-composition.mjs`).
 
-## PSBT & Multisig Inspector protocol extensions
+## PSBT Inspector
 
 The fourth application is intentionally not part of the derivation or discovery adapter registries.
 Adding a chain or transaction/policy feature to the Inspector is a cross-cutting parser change:
@@ -240,8 +282,8 @@ providers and controls remain absent.
 ## Document a control
 
 Give the control a stable help tag. Write the field definition, limits and error messages once
-in `docs/<tool>/HELP.md`, for example [Derivation Tool help](derivation-tool/HELP.md). Put shared terms and
-network formats in the [common reference](HELP.md). An anchor belongs to exactly one file.
+in `docs/<tool>/HELP.md`, for example [Derivation Tool help](../derivation-tool/HELP.md). Put shared terms and
+network formats in the [common reference](../HELP.md). An anchor belongs to exactly one file.
 The build looks up that file when it adds the **More** link.
 
 Run `pnpm help:stubs` to find missing tags. Move any new placeholder from the common reference

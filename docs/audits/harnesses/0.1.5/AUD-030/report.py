@@ -34,7 +34,7 @@ class ParityReport(LEGACY["RemediationReport"]):
         "html-final", "artifacts-final",
     )
     PROCEDURES = (
-        "docs/FULL_AUDIT_GUIDE.md", "docs/audits/AUDIT_STANDARD.md",
+        "docs/dev/FULL_AUDIT_GUIDE.md", "docs/audits/AUDIT_STANDARD.md",
         "docs/audits/AUDIT_TEMPLATE.md", "docs/audit-report.schema.json",
     )
     FIX_PATHS = {

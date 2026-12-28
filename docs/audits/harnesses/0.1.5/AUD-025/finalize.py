@@ -121,7 +121,7 @@ checked = {
     "CHECK-DOC-002": ("failed", "pnpm check retains AUD-024's broken relative link to deleted mhfe-wallet-check.ts. Direct source typecheck passes; historical report not rewritten."),
     "CHECK-DOC-003": ("passed", "Paired record/schema/32-check ledger, exact source and command hashes, resolved new links, ignored evidence."),
 }
-guide = (ROOT / "docs/FULL_AUDIT_GUIDE.md").read_text()
+guide = (ROOT / "docs/dev/FULL_AUDIT_GUIDE.md").read_text()
 checks = []
 for check, title in re.findall(r"^### (CHECK-[A-Z]+-\d+) \u2014 (.+)$", guide, re.M):
     outcome, reason = checked.get(check, ("not-run", "Existing subsystem outside this chosen-word audit; not reaccepted by these checks."))

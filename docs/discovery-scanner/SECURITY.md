@@ -11,7 +11,7 @@
   XMLHttpRequest, WebSocket, direct Blob-URL, or download code.
   The outer page starts the **Network Worker**. A message port accepts only 18 fixed read operations.
   The worker validates the coin, network, checksum, address type and batch size before calling a
-  [configured provider](../PROVIDERS.md). It receives no recovery phrase, seed, private key,
+  [configured provider](../dev/PROVIDERS.md). It receives no recovery phrase, seed, private key,
   viewing key or derivation callback.
 
 For Cardano, the worker holds the Demeter key in a redacted `ProviderKey`. Only the two authorised
@@ -93,7 +93,7 @@ for one branch cannot establish the contents of another hardened branch.
 | Shielded activity     | A complete scan with a full viewing key can establish a spendable balance. Incoming or outgoing views alone cannot. Note counts and amounts do not establish transaction counts, fees or times. |
 
 Very large ranges increase memory use and reveal a distinctive pattern of requests to providers.
-Check the [data sources](../PROVIDERS.md) before deciding how much of a wallet to scan at once.
+Check the [data sources](../dev/PROVIDERS.md) before deciding how much of a wallet to scan at once.
 
 ## Clearing and exporting results
 
@@ -139,4 +139,4 @@ a minute unless you cleared the results or began a new scan.
   is served over HTTP, the server must add `Content-Security-Policy: frame-ancestors 'none'` (and
   preferably `X-Frame-Options: DENY`) to prevent clickjacking.
 
-See the root [security model](../SECURITY_AUDIT.md) for the complete threat model.
+See the root [security model](../../SECURITY.md#security-model) for the complete threat model.

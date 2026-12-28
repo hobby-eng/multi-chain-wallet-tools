@@ -1,4 +1,4 @@
-// Writes docs/SELF_TESTS.md from the built pages of both editions in dist/ (pnpm build:html):
+// Writes docs/dev/SELF_TESTS.md from the built pages of both editions in dist/ (pnpm build:html):
 // each page runs its startup self-test in Chromium, then its full one, and every page tells its
 // document which checks passed (self-test-events.mjs). A page
 // built from other sources than the checkout's is refused, so the document matches the code.

@@ -15,7 +15,10 @@ it("names the pinned Playwright and the engines it bundles (AUD-035-DOC003)", ()
   ).browsers;
   const major = (name) =>
     browsers.find((browser) => browser.name === name).browserVersion.split(".")[0];
-  expect(read("docs/BROWSER_ACCEPTANCE.md")).toContain(
+  const checks = read("docs/dev/VERIFICATION.md")
+    .split("\n## Browser checks\n")[1]
+    ?.split("\n## ")[0];
+  expect(checks?.replaceAll(/\s+/gu, " ")).toContain(
     `pinned Playwright ${version} bundles Chromium ${major("chromium")} and Firefox ${major("firefox")}.`,
   );
 });

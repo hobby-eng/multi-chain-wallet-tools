@@ -7,7 +7,7 @@ available, payments and token transfers. Each result identifies its network and 
 This tool connects to public providers. Never enter a recovery phrase or spending key. If a
 startup self-test fails, lookups stay disabled.
 
-[Viewer guide](GUIDE.md) · [Field reference](HELP.md) · [Providers and API versions](../PROVIDERS.md) · [How it works](#how-it-works) · [Security](SECURITY.md)
+[Viewer guide](GUIDE.md) · [Field reference](HELP.md) · [Providers and API versions](../dev/PROVIDERS.md) · [How it works](#how-it-works) · [Security](SECURITY.md)
 
 1. **Check one address or a batch.** Each row includes the network and lookup status. A confirmed
    zero balance can coexist with past payments. A failed request leaves the balance unknown.
@@ -27,21 +27,10 @@ startup self-test fails, lookups stay disabled.
 
 **Known address → provider lookup → balance and available history.**
 
-The page sends a public address or identifier to a [provider](../PROVIDERS.md). The
+The page sends a public address or identifier to a [provider](../dev/PROVIDERS.md). The
 provider can see the address and the connection's IP address. The Viewer checks the reply before
 displaying it. A service that reports only a balance can't tell you whether an
 empty address once held funds.
 
 Dash Orchard works differently. The Viewer asks for ranges of encrypted records. An isolated part
 of the page checks those records with the viewing key. The key stays on the computer.
-
-<details>
-<summary>Activity Viewer source code</summary>
-
-The [public address interface](../../apps/activity-viewer/src/external-activity.ts) uses the
-[provider clients](../../packages/public-data-providers/src). The
-[Dash controller](../../apps/activity-viewer/src/controller.ts)
-coordinates [Dash requests](../../packages/dash-network/src) and the
-[isolated Orchard frame](../../apps/activity-viewer/src/orchard-boundary-frame.ts).
-
-</details>

@@ -41,7 +41,7 @@ export default defineConfig({
     // Official-vector and large descriptor suites are CPU-heavy under full parallel CI.
     testTimeout: 20_000,
     include: ["apps/**/*.test.ts", "packages/**/*.test.ts", "tooling/**/*.test.mjs"],
-    // pnpm test:coverage; docs/COVERAGE.md records the results and what they leave out.
+    // pnpm test:coverage; docs/dev/COVERAGE.md records the results and what they leave out.
     coverage: {
       provider: "v8",
       include: ["apps/*/src/**/*.ts", "packages/*/src/**/*.ts", "tooling/**/*.mjs"],

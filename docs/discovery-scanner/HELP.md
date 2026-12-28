@@ -234,7 +234,7 @@ Identifies the build; the
 [Derivation Tool's passport](../derivation-tool/HELP.md#release-passport-derivation-tool) explains its rows.
 The Scanner adds the isolation check of the Secret Vault and Network Worker, and scanning stays
 disabled until the derivation and secret-egress self-tests pass;
-[SELF_TESTS.md](../SELF_TESTS.md) lists the checks.
+[SELF_TESTS.md](../dev/SELF_TESTS.md) lists the checks.
 
 <a id="scanner-passport-full-self-test"></a>
 
@@ -285,7 +285,7 @@ keeps the addresses it had checked, says **Cancelled** or **Stopped** and marks 
 
 During a scan, choose **Cancel** first. **Clear all** then removes phrases, passphrases, public
 keys, the API key, candidate lists, scan results and prepared exports. Look for confirmation below
-the workflow steps. Close the tab when finished. See [memory limits](../SECURITY_AUDIT.md#residual-risks-and-limitations).
+the workflow steps. Close the tab when finished. See [memory limits](../../SECURITY.md#secret-handling-and-memory).
 
 <a id="scanner-progress"></a>
 
@@ -349,7 +349,7 @@ take that total, not the sum of the CSV rows.
 
 #### Demeter API key (Scanner)
 
-For Cardano, enter your [Demeter key](../PROVIDERS.md#cardano-access). A key is 16 to
+For Cardano, enter your [Demeter key](../dev/PROVIDERS.md#cardano-access). A key is 16 to
 128 letters, digits, `-` or `_`; phrase-, seed- or key-like text is refused before sending.
 **Show** reveals it.
 
@@ -607,6 +607,6 @@ The **Secret Vault** derives addresses inside a network-blocked frame. The Netwo
 public queries, including addresses, stake addresses, identity key hashes, Orchard position ranges
 or transaction hashes. Your Demeter key is also needed for Cardano requests.
 
-The [provider directory](../PROVIDERS.md) lists destinations and versions. Each service
+The [provider directory](../dev/PROVIDERS.md) lists destinations and versions. Each service
 can associate the addresses in a batch with your IP address and request times. See
 [request validation and cancellation](SECURITY.md#request-limits-and-cancellation).

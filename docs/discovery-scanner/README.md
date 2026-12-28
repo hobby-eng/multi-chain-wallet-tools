@@ -8,7 +8,7 @@ This tool runs online. Prefer public account keys or descriptors. A sandbox deri
 locally and a separate worker makes the requests. Providers can link addresses you scan together.
 A failed startup self-test blocks scanning.
 
-[Scanner guide](GUIDE.md) · [Field reference](HELP.md) · [Providers and API versions](../PROVIDERS.md) · [How it works](#how-it-works) · [Security](SECURITY.md)
+[Scanner guide](GUIDE.md) · [Field reference](HELP.md) · [Providers and API versions](../dev/PROVIDERS.md) · [How it works](#how-it-works) · [Security](SECURITY.md)
 
 1. **Scan public accounts.** Enter one extended public key per line. An account `xpub` can
    cover receiving and change addresses. A branch key covers only that branch. The Scanner
@@ -51,14 +51,3 @@ to check. Two parts of the program handle different data.
 The Scanner keeps replies associated with the original wallet, even when a later request finishes
 first. If a request fails, the scan has a gap. The frame and worker still run on the same connected
 computer. A public export keeps the recovery phrase off that device.
-
-<details>
-<summary>Discovery Scanner source code</summary>
-
-The [outer page](../../apps/discovery-scanner/src/shell.ts) starts the
-[input frame](../../apps/discovery-scanner/src/index.html) and network worker.
-The [gateway](../../apps/discovery-scanner/src/network-gateway.ts) passes requests to the
-[worker](../../apps/discovery-scanner/src/network-service.ts) through a
-[fixed set of messages](../../packages/network-boundary/src).
-
-</details>

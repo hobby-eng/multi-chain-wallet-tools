@@ -104,7 +104,7 @@ const findings = [
   verificationScope:
     "Named targeted source-bound fixtures only; not release or complete real-browser acceptance.",
 }));
-const guide = read("docs/FULL_AUDIT_GUIDE.md");
+const guide = read("docs/dev/FULL_AUDIT_GUIDE.md");
 const scoped = new Set([
   "CHECK-SEC-005",
   "CHECK-SEC-006",
@@ -152,7 +152,7 @@ const artifacts = [
   ).sourceAfter,
 }));
 const procedures = [
-  "docs/FULL_AUDIT_GUIDE.md",
+  "docs/dev/FULL_AUDIT_GUIDE.md",
   "docs/audits/AUDIT_STANDARD.md",
   "docs/audits/AUDIT_TEMPLATE.md",
   "docs/audit-report.schema.json",

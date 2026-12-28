@@ -162,7 +162,7 @@ class FollowupReport:
         remediation.append(dict(id="AUD-023-ARC002", status="deferred", fixCommit=None, verificationCommit=None,
                                 evidence="Original owner deferral retained. Upstream ShareRestore now exists, but neither synchronization nor host delegation is complete."))
         coverage = []
-        titles = re.findall(r"^### (CHECK-[A-Z]+-\d+) — (.+)$", (self.root / "docs/FULL_AUDIT_GUIDE.md").read_text(), re.M)
+        titles = re.findall(r"^### (CHECK-[A-Z]+-\d+) — (.+)$", (self.root / "docs/dev/FULL_AUDIT_GUIDE.md").read_text(), re.M)
         performed = {
             "CHECK-SEC-005": ("passed", "BIP38 publication and selected recovery lifecycle fixtures pass; immutable-string erasure and complete exceptional paths not proven."),
             "CHECK-FUN-002": ("passed", "Child batching 50/51/200 passes; actual coin/address known answers not freshly recalculated."),

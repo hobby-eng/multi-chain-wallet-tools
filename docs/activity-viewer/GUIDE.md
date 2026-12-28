@@ -14,7 +14,7 @@ Use the Viewer when you already know the address. For a range of wallet addresse
 3. Choose **Load activity**. Check the address, network, units and query status before reading the
    balance.
 
-The Viewer contacts [public providers](../PROVIDERS.md). A provider can associate
+The Viewer contacts [public providers](../dev/PROVIDERS.md). A provider can associate
 addresses you look up together. A viewing key can reveal private activity even when
 it cannot spend funds.
 
@@ -30,7 +30,6 @@ it cannot spend funds.
 
 Check the [coverage table](../../README.md#supported-coins-and-networks) before treating an
 empty list as evidence of no transactions. Balance and history may refer to different heights.
-For Avalanche P-Chain, check how much of the total is locked or staked.
 
 ## Record types and prefixes
 
@@ -39,9 +38,8 @@ Use a prefix when several records on the same network share a format.
 
 | Lookup                                                | Input                                                                                                                                                                                 |
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Bitcoin, Bitcoin Cash, Dogecoin, Litecoin and Zcash   | A public address. For Zcash, use a transparent address.                                                                                                                               |
-| Avalanche                                             | Match the C, P or X chain to the address.                                                                                                                                             |
-| Cardano                                               | A payment address (`addr1…`) or stake address (`stake1…`). [Set up access](../PROVIDERS.md#cardano-access) first.                                                                     |
+| Bitcoin                                               | A public address.                                                                                                                                                                     |
+| Cardano                                               | A payment address (`addr1…`) or stake address (`stake1…`). [Set up access](../dev/PROVIDERS.md#cardano-access) first.                                                                 |
 | Dash                                                  | Use `core:` or `platform:` for addresses, `identity:` for IDs, `txid:` for transactions or `protx:` for registrations. [Viewing key formats](HELP.md#dash-orchard-viewing-key-viewer) |
 | Ethereum and other EVM networks                       | Use the `0x…` address on the selected network. Changing the network can change the balance.                                                                                           |
 | Hedera                                                | Enter an account number, alias or supported public key. Check which accounts the result includes.                                                                                     |

@@ -2,7 +2,7 @@
 
 This directory supports AUD-030's authorized remediation and P01–P60 browser parity follow-up in the existing multi-chain-wallet-tools checkout. The starting HEAD is `c5b62c2d489e7525326071128095ba95ecca92ac` with substantial pre-existing changes. That commit alone does not identify the reviewed or remediated bytes. Preserve the local `parity-start` identity, source, diff and artifact records; bind subsequent checks to their own dirty-source snapshots. The owner reports the final production core frozen; the parent's final tests, source binding and acceptance reconciliation remain separate deliverables.
 
-Use the canonical [execution guide](../../../../FULL_AUDIT_GUIDE.md), [audit standard](../../../AUDIT_STANDARD.md), [report template](../../../AUDIT_TEMPLATE.md) and [JSON schema](../../../../audit-report.schema.json). This README documents harness operation, not an executed audit or another report template. `P01`–`P60` are semantic obligations, distinct from the guide's `CHECK-*` tasks and immutable `AUD-030-*` finding IDs. Findings retain their original IDs and move from `fixed` to `verified` only with the required recorded verification.
+Use the canonical [execution guide](../../../../dev/FULL_AUDIT_GUIDE.md), [audit standard](../../../AUDIT_STANDARD.md), [report template](../../../AUDIT_TEMPLATE.md) and [JSON schema](../../../../audit-report.schema.json). This README documents harness operation, not an executed audit or another report template. `P01`–`P60` are semantic obligations, distinct from the guide's `CHECK-*` tasks and immutable `AUD-030-*` finding IDs. Findings retain their original IDs and move from `fixed` to `verified` only with the required recorded verification.
 
 ## Inputs and responsibilities
 
@@ -62,7 +62,7 @@ python3 -B docs/audits/harnesses/0.1.5/AUD-030/run.py check harness-input-hashes
   docs/audits/harnesses/0.1.5/AUD-028/capture.py \
   ../mnemocode/docs/audits/AUD-017-harnesses/run.py \
   ../mnemocode/docs/audits/AUD-014-harnesses/audit.py \
-  docs/FULL_AUDIT_GUIDE.md docs/audits/AUDIT_STANDARD.md \
+  docs/dev/FULL_AUDIT_GUIDE.md docs/audits/AUDIT_STANDARD.md \
   docs/audits/AUDIT_TEMPLATE.md docs/audit-report.schema.json
 ```
 

@@ -76,5 +76,5 @@ jobs:
         with:
           createIssues: false
           file: ${{ matrix.lockfile }}
-          # The advisories SECURITY_AUDIT.md accepts for this lockfile (tooling/rustsec-accepted.mjs).
+          # The advisories SECURITY.md accepts for this lockfile (tooling/rustsec-accepted.mjs).
           ignore: ${{ matrix.ignore }}

@@ -1,9 +1,9 @@
 # Verification map
 
-[Documentation](README.md) · [Browser acceptance](BROWSER_ACCEPTANCE.md) · [Test coverage](COVERAGE.md) · [Release procedure](RELEASING.md)
+[Developer documentation](README.md) · [Browser checks](#browser-checks) · [Live providers](#live-provider-checks) · [Test coverage](COVERAGE.md) · [Release procedure](RELEASING.md)
 
 Choose a check for the code you changed. Record the revision, local changes, environment, command
-and outcome. For an audit, use the [version record and procedure](audits/README.md).
+and outcome. For an audit, use the [version record and procedure](../audits/README.md).
 
 ## What runs where
 
@@ -40,9 +40,85 @@ against a fresh canonical build before release.
 
 ### Desktop
 
-The manually triggered [launcher workflow](../.github/workflows/launchers.yml) exercises the
+The manually triggered [launcher workflow](../../.github/workflows/launchers.yml) exercises the
 Linux x86-64, Windows and Apple silicon executables on their native systems. The release workflow
 adds Linux ARM64 and Intel Mac startup checks.
+
+## Browser checks
+
+Use the four HTML files from each edition. Open all eight directly with `file://` in Chromium
+and Firefox. Leave browser security, content policies and sandboxes enabled. Use public fixtures
+only. The runners record requests, console messages and screenshots.
+
+Release checks require Chromium 156 or newer and Firefox 157 or newer.
+The pinned Playwright 1.66.0 bundles Chromium 160 and Firefox 162.
+Install both browsers once with `pnpm exec playwright install chromium firefox`.
+
+| Command                         | What it exercises                                                  |
+| ------------------------------- | ------------------------------------------------------------------ |
+| `pnpm test:browser:files`       | Startup, edition defaults and basic workflows in the actual files  |
+| `pnpm test:browser:regressions` | State changes, isolation, error handling, cancellation and exports |
+| `pnpm test:browser:selective`   | Startup and removal of excluded features in smaller builds         |
+| `pnpm check:layout`             | Chromium layout at 1280, 768 and 390 pixels                        |
+
+Check the reports from both browsers. A run with no matching cases, a missing browser or an
+unmonitored frame leaves acceptance incomplete. A normal page load must have no unexpected
+requests, script errors or content policy violations. The boundary tests deliberately inject
+blocked scripts and styles. Confirm that the browser refused them.
+
+### Inspect the final files
+
+Check the **Release passport**, startup result, keyboard navigation, narrow layouts, clipboard
+fallback and downloads in each file. Multi-Chain defaults to Bitcoin wherever available. Dash
+Community should offer only Dash.
+
+#### Derivation Tool
+
+- Generate a phrase, reveal and hide it, then clear it. Check that derivation makes no HTTP
+  requests.
+- Compare receive and change results, including a known address on the change branch.
+  Check selection, pagination, exported rows and cancellation.
+- Derive a BIP85 child wallet. Check the parent and child results independently.
+- Restore a backup, cancel an MHFE operation and check MnemoCode cards, page sizes, orientation,
+  shares, file formats and heir sheets.
+
+#### Activity Viewer
+
+- Check Single and Batch with public inputs. Inspect mixed results and CSV, XLSX and JSON exports.
+- Compare balances and transaction histories with the fixtures. Where available, include
+  Dash Core history, Platform state and identity results.
+- Check the Orchard frame's isolation and behaviour after reload. A partial scan must warn
+  the reader about incomplete results.
+
+#### Discovery Scanner
+
+- Check one phrase and a batch with separate passphrases. Repeat with public keys.
+- Check the range, gap extension, used addresses with a zero balance, cancellation and restart.
+- Verify that the sandbox cannot read the outer document. Inspect requests and exported CSV and
+  JSON for secret values. Only Demeter should receive its Cardano credential.
+
+#### PSBT & Multisig Inspector
+
+- Decode a PSBT and a script offline. Check addresses, amounts, warnings and fee calculations.
+- Rebuild a multisig policy and compare receive and change addresses. Verify that changing an input
+  clears any earlier verification result.
+
+### Diagnose a browser failure
+
+The file runner saves `report.json`, browser versions, source revision, artifact hashes, request
+details and screenshots under `test-results/browser-files/<timestamp>/`. Review the screenshots
+as well as the result codes.
+
+- `HEADED=1` shows browser windows. `PLAYWRIGHT_MODULE` selects a matching local Playwright copy.
+- `BROWSER_ENGINES` and `BROWSER_PROFILE` narrow file and regression runs. `BROWSER_TOOLS` selects
+  tools in the file runner. `BROWSER_CASES` selects regression cases.
+- `pnpm check:layout -- --self-test` checks the layout detector against deliberately broken
+  controls.
+  [Layout exceptions](../../tooling/layout-allowlist.json) record the reasons for permitted
+  differences.
+
+A filtered rerun covers only the selected cases. Check [live providers](#live-provider-checks)
+separately. Browser fixtures cannot establish compatibility with every signing wallet.
 
 ## Live provider checks
 
@@ -73,7 +149,7 @@ outcome. Live data can change between runs. Keep these observations separate fro
 
 ## Existing evidence and coverage limits
 
-Use the [audit index](audits/README.md) to find results for a specific revision. For a new build,
+Use the [audit index](../audits/README.md) to find results for a specific revision. For a new build,
 check its own verification record.
 
 After a successful run, `pnpm verify` and `pnpm verify:ci` write `dist/verification-record.json`.
@@ -104,7 +180,7 @@ upstream produces a warning. The local integrity checks still apply.
 
 ## Upstream versions and test vectors
 
-The Inspector's [upstream vectors](../apps/psbt-inspector/tests/upstream/) include Bitcoin Core,
+The Inspector's [upstream vectors](../../apps/psbt-inspector/tests/upstream/) include Bitcoin Core,
 Litecoin Core, Dash Core and Bitcoin Cash Node records. Compare the decoded transaction, script
 and address with the corresponding node output. The [startup test list](SELF_TESTS.md) identifies
 the checks that also run in the browser.
@@ -130,9 +206,9 @@ note-encryption fork. A comparison that reaches GitHub's 300-file limit also nee
 The checker leaves the pin unchanged.
 
 The native and browser tests compare the incoming viewing key and address from the same public
-seed. A separate [Platform wallet fixture](../packages/dash-shielded-wasm/rust/fixtures/README.md)
+seed. A separate [Platform wallet fixture](../../packages/dash-shielded-wasm/rust/fixtures/README.md)
 tests incoming and outgoing recovery, including the 216-byte encrypted note and memo.
-See [AUD-001](audits/0.1.4.md#aud-001) for the original review.
+See [AUD-001](../audits/0.1.4.md#aud-001) for the original review.
 
 When updating a dependency, compare the path rules, address prefixes, byte lengths and test vectors
 before accepting the new native and WASM results.

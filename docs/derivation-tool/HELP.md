@@ -1373,7 +1373,7 @@ file's checksum, which the release lists in `SHA256SUMS`.
 The Self-test cell gives the startup self-test's result, number of checks and time, such as "191
 passed · 1.7 s", then "Full: not run" or "Full: running…". The startup self-test covers the
 randomness check, BIP39 vectors, the backup methods and the derivation worker's vectors;
-[SELF_TESTS.md](../SELF_TESTS.md) lists every check.
+[SELF_TESTS.md](../dev/SELF_TESTS.md) lists every check.
 
 A failed check, at startup, in the full self-test or in a backup method's own self-test, shows in
 red in the cell and under the grid as "Failed:" and its name, such as "Failed: Solana Ledger ·
@@ -3136,12 +3136,9 @@ optionally masked with dates (Seedshift); its
 [documentation](https://github.com/hobby-eng/mnemocode/blob/main/docs/README.md) explains the
 formats, shares and searches.
 
-The panel runs MnemoCode's WebAssembly, release 0.3.0, vendored byte for byte and checked against
-its signed release ([MnemoCode source](../MNEMOCODE_SOURCE.md)); the page adds no
-network behaviour. Shares also need the `sskr` feature, cards and the heirs' sheet the
-`mnemocode-cards` feature.
-
-Both editions include the panel.
+Both editions run [MnemoCode 0.3.0](https://github.com/hobby-eng/mnemocode/releases/tag/v0.3.0)
+locally. In custom builds, shares require `sskr` and cards and heir sheets require
+`mnemocode-cards`.
 
 **Representations and date shifts are obfuscation, not encryption, and not authenticated: a backup can reveal the wallet. A wrong date can give another valid phrase without any error, so keep every date separately in exact `DD-MM-YYYY` form, with a fingerprint or address of the original wallet.**
 

@@ -35,4 +35,4 @@ and saved exports can survive a reset.
 The executable Derivation Tool serves its embedded page only on this computer for MHFE fast mode.
 {{DESKTOP_VERSION_NOTE}} Closing the executable leaves any open browser tab running.
 
-[Security model](https://github.com/hobby-eng/multi-chain-wallet-tools/blob/{{SOURCE_SHA}}/docs/SECURITY_AUDIT.md) · [Download verification](https://github.com/hobby-eng/multi-chain-wallet-tools/blob/{{SOURCE_SHA}}/docs/GETTING_STARTED.md#verify-the-download)
+[Security model](https://github.com/hobby-eng/multi-chain-wallet-tools/blob/{{SOURCE_SHA}}/SECURITY.md#security-model) · [Download verification](https://github.com/hobby-eng/multi-chain-wallet-tools/blob/{{SOURCE_SHA}}/docs/GETTING_STARTED.md#verify-the-download)

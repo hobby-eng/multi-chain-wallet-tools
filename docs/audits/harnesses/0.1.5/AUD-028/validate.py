@@ -31,7 +31,7 @@ class AuditReportValidator:
         self._home = str(pathlib.Path.home())
         self._expected_checks = set(re.findall(
             r"CHECK-(?:SEC|FUN|API|BLD|UI|ARC|DOC)-\d{3}",
-            (self._root / "docs/FULL_AUDIT_GUIDE.md").read_text(),
+            (self._root / "docs/dev/FULL_AUDIT_GUIDE.md").read_text(),
         ))
         if len(self._expected_checks) != 32:
             raise RuntimeError("Canonical procedure must contain32 distinct checks.")

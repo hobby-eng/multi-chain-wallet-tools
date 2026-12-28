@@ -43,8 +43,7 @@
 //
 // It does not read whether a step runs, in which order or under which condition, the values of the
 // inputs and variables it admits, the triggers, the runner beyond its `ubuntu-` label, or which
-// jobs a workflow runs after this check. The residual risk "The grant check reads only part of a
-// workflow" in SECURITY_AUDIT.md names what this leaves open and what a refusal stops.
+// jobs a workflow runs after this check. See "Build and release integrity" in SECURITY.md.
 //
 // The workflows are read as bytes with workflow-yaml.mjs, a strict reader that refuses every form
 // outside the plain subset they are written in, so that no shape the gate would misread passes. It

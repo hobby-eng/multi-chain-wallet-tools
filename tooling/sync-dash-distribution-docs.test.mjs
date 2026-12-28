@@ -18,9 +18,9 @@ describe("Dash distribution documentation", () => {
     );
     expect(files.get("README.md")).toContain("gordian-envelope");
     expect(files.get("README.md")).not.toContain("`silent-payments`");
-    expect(files.get("ATTRIBUTION.md")).toContain(`${sha}/docs/VERIFICATION.md`);
+    expect(files.get("ATTRIBUTION.md")).toContain(`${sha}/docs/dev/VERIFICATION.md`);
     expect(files.get("THIRD_PARTY_NOTICES.md")).toContain("bc-envelope");
-    expect(files.get("THIRD_PARTY_NOTICES.md")).toContain(sha + "/docs/PROVIDERS.md");
+    expect(files.get("THIRD_PARTY_NOTICES.md")).toContain(sha + "/docs/dev/PROVIDERS.md");
     expect(files.get("ATTRIBUTION.md")).toContain(sha + "/LICENSE");
     expect(files.get("LICENSE")).toBe(readFileSync(resolve(root, "LICENSE"), "utf8"));
     for (const content of files.values()) expect(content).not.toMatch(/\{\{[A-Z_]+\}\}/u);

@@ -96,7 +96,7 @@ export function inlineSafeJavascript(javascript) {
 /** Where a page template's CSP takes the hash of its one style element. */
 export const STYLE_CSP_MARKER = "__INLINE_STYLE_CSP__";
 
-/** The CSP source that lets a realm's scripts compile WebAssembly (SECURITY_AUDIT.md). */
+/** The CSP source that lets a realm's scripts compile WebAssembly (SECURITY.md). */
 export const WASM_SCRIPT_SOURCE = "'wasm-unsafe-eval'";
 
 /**
@@ -115,7 +115,7 @@ export function withoutUnusedWasmGrant(template, javascript) {
  * page will run and of its one style element, template white space included. `label` names the
  * page in a refusal; `cspMarker` is where the template takes the script's hash and
  * `extraScriptSources` adds sources the script needs, such as 'wasm-unsafe-eval' (which lets the
- * page's script compile any WebAssembly bytes; SECURITY_AUDIT.md records it);
+ * page's script compile any WebAssembly bytes; SECURITY.md records it);
  * `__INLINE_STYLE_CSP__` is where it takes the style's hash, and `extraStyleSources` adds the hash
  * of a srcdoc document's style, which the page's policy must allow too.
  */
