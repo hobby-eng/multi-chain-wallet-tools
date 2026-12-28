@@ -1898,10 +1898,19 @@ even where the address is the same, as on the EVM networks. Bridged copies such 
 Binance-Peg USDT are further tokens backed by originals locked elsewhere, and
 only their bridge redeems them.
 
-The Derivation Tool offers the networks where the issuer mints the token itself, and one copy, Binance-Peg
-USDT and USDC on BNB Smart Chain, labelled as Binance's in the picker, the results and the
-connected tools. Recognise a token by its contract, mint, token ID or issuer, never by its symbol,
-which anyone can copy.
+Choose the [network](derivation-tool/HELP.md#network-of-a-stablecoin) first. It sets the wallet
+tabs, signing formats and address search. The payment QR contains the plain address because a
+coin payment URI would request the native coin. Check the contract, mint, issuer or token ID
+against the tables for [USDC](#usdc) and [USDT](#usdt-tether). Anyone can copy a symbol.
+
+On Solana, the sender's wallet usually creates the associated token account. On NEAR the recipient
+must register with the token contract. The [Activity Viewer](activity-viewer/HELP.md#stablecoin-address-viewer)
+shows balances and available transfers. The [Scanner](discovery-scanner/HELP.md#usdt-and-usdc-in-a-scan)
+checks balances and signs of prior use.
+
+**BNB Smart Chain.** The two [Binance-Peg tokens](https://www.binance.com/en/academy/glossary/b-tokens)
+are backed and redeemed by Binance. Circle and Tether do not issue these copies. Both have
+18 decimals. The tools label them separately and show balances only.
 
 <a id="format-ton"></a>
 
@@ -2195,23 +2204,13 @@ do not reveal the phrase.
 
 ## Coins and networks
 
-One section per coin and network follows, in alphabetical order, the stablecoins USDC and USDT
-among them. Each names the tools that offer the coin, its networks, coin type and paths, its
-address form with a link to the format, and, for the Discovery Scanner and the Activity Viewer, the
-provider that answers a lookup and its limits.
+Choose a network for wallet formats and lookup limits. In the connected tools the menus
+group EVM networks separately from **Other networks**. The [support table](../README.md#supported-coins-and-networks)
+lists the tools for each coin. Follow the coin name in [Paths by coin](DERIVATION_PATHS.md#paths-by-coin)
+to compare the original wallet with the available [derivation types](derivation-tool/HELP.md#derivation-type).
 
-The Derivation Tool's tabs for the coin
-([Derivation type](derivation-tool/HELP.md#derivation-type)) follow as subsections and
-name the wallets they match. Every coin here is in the Multi-Chain Edition; the Dash Community
-Edition offers Dash only, in every tool.
-
-The connected tools' menus group the EVM networks under "EVM networks" and the account networks
-under "Other networks".
-
-A provider sees the addresses, stake addresses or account IDs it is asked about, the IP address the
-request comes from and the time of each request. A recovery phrase, a private key or an extended
-key never leaves the page; the Scanner sends only public values it derived locally: addresses,
-stake addresses or, for Dash identities, public-key hashes.
+See [providers and endpoints](dev/PROVIDERS.md) for destinations and
+[network access](../SECURITY.md#network-access-and-isolation) for what a lookup reveals.
 
 Unless a section says otherwise, no API key is needed, and the Scanner checks each layout the
 section names until 20 unused addresses follow the last used one
@@ -2221,13 +2220,11 @@ section names until 20 unused addresses follow the last used one
 
 ### Arbitrum One
 
-The Discovery Scanner (seed, watch-only and custom paths) and the Activity Viewer read Arbitrum One
-mainnet, chain ID 42161. Its accounts are [Ethereum](#ethereum)'s, so the Derivation Tool's Ethereum rows
-are your Arbitrum addresses too, and the Scanner checks Ethereum's three layouts.
-
-Balances and nonces come from PublicNode's JSON-RPC endpoint `arbitrum-one-rpc.publicnode.com`,
-read as the Ethereum section describes. Transaction history is not read: this
-network has no history provider.
+Select **Arbitrum One** for ETH on chain 42161. A balance on Ethereum mainnet or another
+rollup belongs to a different network even when the address matches. Use the
+[Ethereum layouts](#ethereum) to find the account. For [USDC](#usdc), check the contract
+against the native token. The Viewer reports balances here. It cannot reconstruct a transfer
+list from them or tell when an account was emptied.
 
 <a id="coin-avalanche"></a>
 
@@ -2241,14 +2238,8 @@ Core, the Avalanche Wallet and the Ledger Avalanche app use these two roots and 
 the testnet, uses the same paths and keys, so the Derivation Tool shows its forms beside the mainnet ones
 instead of a Network choice.
 
-The connected tools read Avalanche C-Chain mainnet, chain ID 43114, native asset AVAX. Its accounts
-are [Ethereum](#ethereum)'s, so the Scanner checks Ethereum's three layouts. The provider is
-PublicNode, `avalanche-c-chain-rpc.publicnode.com`, read as the Ethereum section describes; no
-transaction history is read.
-
-In builds with X-Chain and P-Chain support, the tools query the Avalanche Data API for AVAX. The
-P-Chain balance includes staked and locked funds. Neither balance includes AVAX
-in transit between chains.
+The connected tools use [Ethereum layouts](#ethereum) to check the AVAX balance on C-Chain
+mainnet (chain ID 43114). They do not list native C-Chain transactions.
 
 <a id="coin-avalanche-c-chain"></a>
 
@@ -2286,19 +2277,19 @@ chains is not offered.
 
 ### Base
 
-The Scanner (seed, watch-only and custom paths) and the Viewer read Base mainnet, chain ID 8453,
-native asset ETH. An Ethereum wallet's address is also its Base address ([Ethereum](#ethereum)),
-and the Scanner's seed scan checks Ethereum's three layouts.
-
-Balances and nonces come from PublicNode's JSON-RPC at `base-rpc.publicnode.com`, read as the
-Ethereum section describes. Transaction history is not available for Base in these tools.
+Base uses ETH for fees on chain 8453. Start with the address shown under
+[Ethereum](#ethereum) and select **Base** for the lookup. The Viewer can check the current
+ETH balance and, separately, [USDC transfers](activity-viewer/HELP.md#stablecoin-address-viewer).
+A token transfer list covers only the selected contract. To confirm a specific ETH payment,
+compare the transaction hash in a Base explorer. The Viewer cannot list native ETH payments
+on Base.
 
 <a id="coin-bitcoin"></a>
 
 ### Bitcoin
 
-Bitcoin is in all four tools, each with mainnet and testnet: the Derivation Tool, the Discovery Scanner
-(seed, watch-only and custom paths), the Activity Viewer and the PSBT & Multisig Inspector.
+Bitcoin mainnet and testnet are available in all four tools. In the Scanner, start
+with the wallet's address type or use a public account key to check a branch.
 
 Keys are [secp256k1](#secp256k1) keys in a [BIP32](#bip32-hierarchical-deterministic-wallets) tree
 at `m/purpose'/coin_type'/account'/branch/index`, coin type 0 on mainnet and 1 on testnet; extended
@@ -2310,9 +2301,9 @@ The Derivation Tool has one tab per address type and selects Taproot first;
 [multisig wallet](derivation-tool/HELP.md#multisig-wallet-from-recovery-phrases) also
 work with Bitcoin.
 
-Balances are read in batches of at most 100 addresses: on mainnet from Blockchain.com's balance
-endpoint (`blockchain.info`), then BlockCypher (`api.blockcypher.com`), then Blockchain.com's
-multi-address endpoint; on testnet from BlockCypher alone.
+For up to 100 addresses at once, the mainnet lookup tries Blockchain.com's balance service,
+then BlockCypher, then Blockchain.com's multi-address service. On testnet it tries only
+BlockCypher. [Service endpoints](dev/PROVIDERS.md)
 
 If every batch source fails, each address is read from the Esplora APIs of Blockstream.info, then
 mempool.space, three at a time, with a 15-second timeout and up to three attempts. History comes
@@ -2375,10 +2366,9 @@ keys has different outputs.
 
 ### Bitcoin Cash
 
-The Derivation Tool offers Bitcoin Cash on mainnet, and the
-[PSBT & Multisig Inspector](psbt-inspector/HELP.md#psbt--multisig-inspector) handles
-its PSBTs, scripts, multisig policies, messages and BIP38 keys on mainnet, testnet (Chipnet shares
-its prefixes) and regtest.
+Derive Bitcoin Cash addresses on mainnet. For PSBTs, check the
+[Inspector's network options](psbt-inspector/GUIDE.md#coins-and-formats).
+Chipnet shares its prefixes with testnet.
 
 Its keys are Bitcoin's: [secp256k1](#secp256k1) BIP32 keys at
 `m/44'/coin_type'/account'/branch/index`, `xpub`/`xprv` versions and WIF version 0x80. Addresses
@@ -2418,19 +2408,15 @@ for a wallet made as a Bitcoin Cash wallet; if its addresses do not appear here,
 
 ### BNB Smart Chain
 
-The Derivation Tool offers BNB Smart Chain mainnet, chain ID 56, native coin BNB, as one tab, BIP44 · coin
-type 60. It is an EVM chain, and its wallets (MetaMask, Trust Wallet and others) derive it at
-Ethereum's path `m/44'/60'/account'/branch/index` with an Address branch field, so its `0x…`
-address is your Ethereum address; message signing offers `personal_sign`
-([EIP-191](#eip-191-signed-data)).
+On BNB Smart Chain mainnet (chain ID 56), BNB pays the fees. The BIP44 tab uses
+[Ethereum's address](#ethereum) at coin type 60, as in MetaMask and Trust Wallet.
+Message signing uses [`personal_sign`](#eip-191-signed-data).
 
 The older BNB Beacon Chain's `bnb1…` addresses are not derived. BNB Smart Chain is also where
 Binance's copies of USDT and USDC live ([USDT](#usdt-tether), [USDC](#usdc)).
 
-The Scanner (seed, watch-only and custom paths) and the Viewer read it under the name BNB Chain.
-The Scanner checks Ethereum's three layouts. Balances and nonces come from PublicNode's JSON-RPC at
-`bsc-rpc.publicnode.com`, read as the Ethereum section describes. No transaction
-history is read for this network.
+In the Viewer and Scanner, choose **BNB Chain**.
+The tools report native balances here without transaction history.
 
 <a id="coin-cardano"></a>
 
@@ -2450,9 +2436,7 @@ The Derivation Tool has one tab per master key and a
 [Role](derivation-tool/HELP.md#branch-address-branch-and-role) field. A BIP39
 passphrase changes all Cardano keys; Yoroi, Lace and Trust Wallet use none.
 
-Both connected tools read Demeter's Blockfrost-compatible API at
-`cardano-mainnet.blockfrost-m1.dmtr.host`, only with your own key
-([Your Demeter API key](discovery-scanner/HELP.md#demeter-api-key-scanner)).
+Both connected tools require [your Demeter API key](discovery-scanner/HELP.md#demeter-api-key-scanner).
 
 Requests go one at a time, at least 210 ms apart (the Free tier allows 5 a second); after an HTTP
 429 the page waits as asked, at most 60 seconds, then retries once. Lists are read 100 entries per
@@ -2524,7 +2508,7 @@ Addresses are `cosmos1…` ([Cosmos and Injective addresses](#cosmos-and-injecti
 message signing follows [ADR-036](#adr-036-cosmos-arbitrary-message-signing) as Keplr's
 signArbitrary writes it.
 
-PublicNode's REST gateway `cosmos-rest.publicnode.com` gives, one address per request and 20 per
+PublicNode's REST gateway gives, one address per request and 20 per
 batch, the auth module's account and the bank balance in uatom (1 ATOM = 1,000,000 uatom); staked
 ATOM and history are not read. The Scanner checks the BIP44 address index and Ledger Live's account
 index `m/44'/118'/i'/0/0`.
@@ -2533,9 +2517,8 @@ index `m/44'/118'/i'/0/0`.
 
 ### Dash
 
-Dash is in both editions and all four tools, each with mainnet and testnet: the Derivation Tool, the
-Discovery Scanner (seed, watch-only and custom paths), the Activity Viewer and the PSBT & Multisig
-Inspector. The coin type is 5 on mainnet and 1 on testnet.
+Both editions support Dash mainnet and testnet across all four tools. Use coin type 5
+for mainnet and 1 for testnet. The Scanner accepts phrases, public inputs and custom paths.
 
 Core, Platform payment, identity, DashPay and masternode owner and voting keys are
 [secp256k1](#secp256k1) BIP32 keys; the masternode operator key is on [BLS12-381](#bls12-381), an
@@ -2545,15 +2528,11 @@ Core addresses are [Base58Check](#base58check) P2PKH (`X…`, testnet `y…`) an
 `8…`); [Platform addresses](#dash-platform-address) begin `dash1k…` or `dash1s…` and
 [Orchard addresses](#dash-shielded-address) `dash1z…`, with `tdash` on testnet.
 
-DashScan (`dashscan.pshenmic.dev`, testnet `testnet.dashscan.pshenmic.dev`) answers for Core
-addresses, up to 100 per request, after its status reports `ok`. Platform address state, identities
-and Orchard notes come with proofs from Dash Platform's DAPI through the Evo SDK, which asks
-`quorums.mainnet.networks.dash.org` (testnet `quorums.testnet.networks.dash.org`) for the evonode
-list and then talks to evonodes it finds at run time, on ports 443 and 1443, up to 100 Platform
-addresses per request.
-
-Platform address history comes from Platform Explorer (`platform-explorer.pshenmic.dev`, testnet
-`testnet.platform-explorer.pshenmic.dev`); where it disagrees with the DAPI proof, DAPI wins.
+DashScan handles up to 100 Core addresses per request after reporting `ok`. For Platform,
+the Evo SDK discovers evonodes from a quorum list. DAPI provides proofs for address state,
+identities and Orchard notes. Address queries take up to 100 Platform addresses at once.
+If [indexed history](dev/PROVIDERS.md) disagrees with a verified balance, the proof takes
+precedence.
 
 An Orchard viewing key stays in the page: DAPI receives only public pool position ranges, read in
 chunks of 2,048 actions, at most 4,096 pages per scan. In the Scanner, Core receive and change,
@@ -2729,9 +2708,9 @@ What you paid the contact lies on the contact's chain and cannot be derived from
 
 ### Dogecoin
 
-The Derivation Tool offers Dogecoin on mainnet, and the
-[PSBT & Multisig Inspector](psbt-inspector/HELP.md#psbt--multisig-inspector) handles
-its PSBTs, scripts, multisig policies, messages and BIP38 keys on mainnet and testnet.
+The Derivation Tool displays Dogecoin mainnet addresses. The
+[Inspector](psbt-inspector/GUIDE.md#coins-and-formats) can also review testnet transactions.
+It supports multisig policies for Dogecoin but has no descriptor decoder for this coin.
 
 The Derivation Tool's single tab, BIP44, derives [secp256k1](#secp256k1) keys at
 `m/44'/3'/account'/branch/index` (coin type 3) and gives the `D…` P2PKH addresses
@@ -2763,12 +2742,11 @@ The Scanner checks three layouts: standard BIP44 `m/44'/60'/a'/0/i` (MetaMask, T
 accounts `m/44'/60'/i'/0/0` and legacy Ledger/MEW `m/44'/60'/0'/i`. Its watch-only scan takes a
 public key or an account, branch or leaf xpub.
 
-Balances and nonces come from PublicNode's JSON-RPC (`ethereum-rpc.publicnode.com`, Sepolia
-`ethereum-sepolia-rpc.publicnode.com`). On every EVM network a lookup first asks `eth_chainId` and
-refuses an endpoint of another chain, then reads the balance and nonce of up to 100 addresses at
-one block height in one JSON-RPC batch.
+For all EVM networks, a lookup checks `eth_chainId` against the
+[network configuration](dev/PROVIDERS.md) and rejects a mismatch. It reads balances and nonces
+for up to 100 addresses in one JSON-RPC batch at a single height.
 
-History comes from Blockscout (`eth.blockscout.com`, Sepolia `eth-sepolia.blockscout.com`), at most
+On Ethereum and Sepolia, the Viewer reads at most
 20 pages of 50 entries per stream. An internal transfer counts only when its transaction is in the
 address's own list and succeeded; one inside a transaction the address did not send or receive
 itself has no status there, so the history is partial.
@@ -2790,21 +2768,18 @@ The Scanner checks, in order, coin type 61's address index and Ledger Live accou
 legacy path `m/44'/60'/160720'/0'/i` (Ledger Live's `etcM` mode and MyEtherWallet's Ledger path,
 which the Derivation Tool does not show), then Ethereum's three layouts at coin type 60.
 
-Balances and nonces come from HebeBlock's JSON-RPC `etc.etcdesktop.com` (100 addresses per batch,
-chain ID checked first), history from Blockscout `etc.blockscout.com` (at most 20 pages of 50
-entries). Internal transfers count as on Ethereum.
+The [provider directory](dev/PROVIDERS.md) lists separate sources for the balance and
+for transaction history. Pagination and internal transfer rules follow [Ethereum](#ethereum).
 
 <a id="coin-gnosis"></a>
 
 ### Gnosis
 
-The Scanner (seed, watch-only and custom paths) and the Viewer read Gnosis Chain mainnet, chain ID
-100, native asset xDAI. Its accounts are [Ethereum](#ethereum)'s, so the Derivation Tool's Ethereum rows
-are the Gnosis addresses of the same phrase, and the Scanner's seed scan
-checks Ethereum's three layouts.
-
-Balances and nonces come from PublicNode's JSON-RPC at `gnosis-rpc.publicnode.com`, read as the
-Ethereum section describes. Transaction history is not read for Gnosis.
+Select **Gnosis** for the native xDAI balance on chain 100. Use the
+[Ethereum address](#ethereum) for the same key. An account can hold xDAI here even when
+no ETH appears on mainnet. The Scanner can use the account nonce as evidence of previous
+use. The Viewer has no transaction history for this network, so a balance alone cannot
+identify the sender or date of an earlier payment.
 
 <a id="coin-hedera"></a>
 
@@ -2818,7 +2793,7 @@ instead ([HIP-32](https://hips.hedera.com/hip/hip-32),
 
 Sending HBAR to an alias creates the account, and wallets then show its number.
 
-The public mirror node `mainnet.mirrornode.hedera.com` is asked one request at a time, 20 per
+The public mirror node is asked one request at a time, 20 per
 batch. An account number or EVM address reads that account; a key's alias reads every account that
 key alone controls (one page of at most 100), and an ECDSA key's alias also the account
 of its EVM address alias.
@@ -2875,7 +2850,7 @@ rows show both. Message signing offers [ADR-036](#adr-036-cosmos-arbitrary-messa
 Keplr writes it (with Keccak-256) and [EIP-191](#eip-191-signed-data) for EVM
 wallets such as MetaMask.
 
-PublicNode's REST gateway `injective-rest.publicnode.com` gives, one address per request and 20 per
+PublicNode's REST gateway gives, one address per request and 20 per
 batch, the auth account and the bank balance in inj (10^-18 INJ); staked INJ and history are not
 read. The Scanner checks the BIP44 address index and Ledger Live's account index; the Viewer takes
 an `inj1…` or `0x…` address.
@@ -2884,9 +2859,9 @@ an `inj1…` or `0x…` address.
 
 ### Litecoin
 
-The Derivation Tool offers Litecoin on mainnet, and the
-[PSBT & Multisig Inspector](psbt-inspector/HELP.md#psbt--multisig-inspector) handles
-its PSBTs, scripts, multisig policies, messages and BIP38 keys on mainnet, testnet and regtest.
+Use the Derivation Tool for mainnet addresses. For Litecoin testnet or regtest transactions,
+choose the network in the [Inspector](psbt-inspector/GUIDE.md#coins-and-formats) before checking
+an address.
 
 Keys are [secp256k1](#secp256k1) BIP32 keys at `m/purpose'/2'/account'/branch/index` under coin
 type 2, extended keys with Bitcoin's `xpub`/`xprv` versions and [WIF](#wif-wallet-import-format)
@@ -2944,7 +2919,7 @@ The address is the key's implicit account, the 64 lowercase hex digits of its pu
 ([NEAR implicit account and keys](#near-implicit-account-and-keys)); the tools do not find named
 accounts such as `name.near`. Message signing follows [NEP-413](#nep-413-near-message-signing).
 
-FastNEAR's free JSON-RPC `free.rpc.fastnear.com` answers `view_account` of each implicit account at
+FastNEAR's free JSON-RPC answers `view_account` of each implicit account at
 final finality, one request at a time, 20 per batch. The balance is the liquid amount in yoctoNEAR
 (10^24 per NEAR); staked or locked NEAR is not read.
 
@@ -2968,29 +2943,22 @@ wallet must check, so for an unknown phrase compare both tabs.
 
 ### OP Mainnet
 
-The Scanner (seed, watch-only and custom paths) and the Viewer read OP Mainnet, chain ID 10, native
-asset ETH, under the coin id `optimism`. Its accounts are [Ethereum](#ethereum)'s, so the Derivation Tool's
-Ethereum rows show your OP Mainnet addresses, and the Scanner checks Ethereum's three layouts.
-
-Balances and nonces come from PublicNode's JSON-RPC at `optimism-rpc.publicnode.com`, whose chain
-ID a lookup checks against 10 first. OP Mainnet has no history provider in these tools.
+The menu calls this network **OP Mainnet**. Its build identifier is `optimism` and its chain
+ID is 10. Use the [Ethereum address](#ethereum) and check ETH and [USDC](#usdc) separately.
+The Viewer can list token transfers for the supported contract. It does not show a native
+ETH transaction list for OP Mainnet. A transfer on Ethereum mainnet will appear under a
+different network.
 
 <a id="coin-polygon"></a>
 
 ### Polygon
 
-The Derivation Tool offers Polygon PoS mainnet, chain ID 137, as one tab, BIP44 · coin type 60. Polygon's
-own coin is POL, which replaced MATIC as its fee coin in September 2024. It is an EVM chain whose
-wallets derive it at Ethereum's path `m/44'/60'/account'/branch/index` with an Address branch
-field, so its `0x…` address is your Ethereum address; message signing offers `personal_sign`
-([EIP-191](#eip-191-signed-data)).
-
-USDC on Polygon arrives at this address.
-
-The Scanner (seed, watch-only and custom paths) and the Viewer read Polygon PoS mainnet, and the
-Scanner checks Ethereum's three layouts. Balances and nonces come from PublicNode's JSON-RPC at
-`polygon-bor.publicnode.com`, read as the Ethereum section describes. Transaction
-history is not read for Polygon.
+Polygon PoS mainnet uses chain ID 137. POL replaced MATIC as its fee coin in September 2024.
+The Derivation Tool's BIP44 tab uses [Ethereum's path](#ethereum) and coin type 60. Your
+`0x…` address receives both POL and [USDC](#usdc). Sign messages with
+[`personal_sign`](#eip-191-signed-data). The Viewer can list USDC transfers on Polygon.
+For native POL it reports the balance only. Check the asset name before comparing two balances
+at the same address.
 
 <a id="coin-solana"></a>
 
@@ -3004,7 +2972,7 @@ The address is the base58 public key without a checksum, and the private key is 
 64-byte keypair, the form Solana wallets import
 ([Solana address and key](#solana-address-and-key)).
 
-PublicNode's JSON-RPC `solana-rpc.publicnode.com` gets one batch per lookup, of up to 10 addresses:
+PublicNode's JSON-RPC gets one batch per lookup, of up to 10 addresses:
 `getMultipleAccounts` for the balances and `getSignaturesForAddress` with limit 1 for each address,
 which tells an emptied, used address from an unused one as far as the node keeps signatures.
 
@@ -3046,7 +3014,7 @@ The account ID begins with `G` and the secret seed with `S`
 ([Stellar StrKey](#sep-23-stellar-strkey)). Message signing follows
 [SEP-53](#sep-53-stellar-message-signing), as Freighter and the Stellar SDKs write it.
 
-Horizon at `horizon.stellar.org` answers `GET /accounts/{G…}` for each address, one request at a
+Horizon answers `GET /accounts/{G…}` for each address, one request at a
 time, 20 per batch. Balances are read exactly in stroops (10^7 per XLM), including any reserve the
 network keeps locked; tokens and history are not read, apart from USDC under
 [its own entry](activity-viewer/HELP.md#stablecoin-address-viewer).
@@ -3064,7 +3032,7 @@ form (`EQ…`) in Advanced mode ([TON address](#ton-address)); the secret key is
 
 Message signing follows TON Connect's signData, as Tonkeeper writes it.
 
-TON Center's API v3 at `toncenter.com` answers `walletInformation` for each address with
+TON Center's API v3 answers `walletInformation` for each address with
 `use_v2=true` (the chain's own state, not the indexer), one request at a time and at least 1,100 ms
 apart, because TON Center answers 429 to a client without a key that sends more than about one
 request a second; a 429 is retried once.
@@ -3141,7 +3109,7 @@ Address branch field, 0 being the common path, and gives the `T…` accounts of 
 Message signing follows TronLink and the Ledger Tron app
 ([TIP-191](#tip-191-tron-signed-messages)).
 
-TronGrid at `api.trongrid.io` answers `GET /v1/accounts/{T…}` for each address, one request at a
+TronGrid answers `GET /v1/accounts/{T…}` for each address, one request at a
 time, 20 per batch; an account exists once it was activated. The balance counts sun (10^6 per TRX);
 frozen (staked) TRX, tokens and history are not read, apart from USDT under
 [its own entry](activity-viewer/HELP.md#stablecoin-address-viewer).
@@ -3152,25 +3120,10 @@ The Scanner checks the BIP44 address index and Ledger Live's account index `m/44
 
 ### USDC
 
-Circle issues USDC and lists its networks and contracts at
-[developers.circle.com](https://developers.circle.com/stablecoins/usdc-contract-addresses). The
-Derivation Tool offers it on Ethereum, Arbitrum One, OP Mainnet, Base, Polygon, Avalanche C-Chain, Solana,
-Stellar, NEAR, Hedera, the XRP Ledger and Injective, where Circle mints it, and then Binance's copy
-on BNB Smart Chain; the Activity Viewer reads its
-[balances and history](activity-viewer/HELP.md#stablecoin-address-viewer), and the
-Discovery Scanner its balances
-[in scans](discovery-scanner/HELP.md#usdt-and-usdc-in-a-scan).
-
-USDC has no keys or addresses of its own ([Tokens and coins](#tokens-and-coins)), so once its
-[Network](derivation-tool/HELP.md#network-of-a-stablecoin) is chosen the Derivation Tool shows
-the tabs and rows of that network's coin.
-
-Each result names the token, its network and identifier, the
-[fee](derivation-tool/HELP.md#fees-of-a-token-transfer) and anything the network needs
-before the address can hold the token.
-
-Message signing, the address search, exports and copies work as for that coin; the payment QR code
-shows the plain address, because a coin's payment URI would ask for the coin.
+Compare the identifier below with [Circle's contract list](https://developers.circle.com/stablecoins/usdc-contract-addresses)
+for the network you plan to use. The BNB Smart Chain entry is a
+[Binance-Peg token](#tokens-and-coins). Check the fee coin and account requirements before
+sending. If an address is valid on more than one chain, confirm the network with the recipient.
 
 | Network                                            | Standard                          | Identifier                                                                                              | Decimals                   | Address that receives it               | Fee coin |
 | -------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------- | -------------------------- | -------------------------------------- | -------- |
@@ -3193,23 +3146,11 @@ account, but USDC there is an EVM contract, so the result also shows the account
 same 20 bytes) in Simple mode: a sender on Injective's EVM side, such as MetaMask or an exchange
 that withdraws on Injective EVM, needs it.
 
-Some networks need a step before an address can hold USDC. On Solana the token sits in an
-associated token account of the address, which a sending wallet usually creates. Stellar needs a
-trustline to the issuer and the XRP Ledger a trust line, each of which
-raises the account's reserve.
-
-On Hedera the account must be associated with the token or have a free automatic association slot,
-and on NEAR it must be registered with the token contract.
-
-The last row is not Circle's. Circle does not list BNB Smart Chain; Binance mints Binance-Peg USDC
-there against USDC it holds, and only Binance redeems it
-([Binance Academy, B-Tokens](https://www.binance.com/en/academy/glossary/b-tokens)). It has 18
-decimals, not 6, so one USDC is 10^18 units.
-
-The picker, the results and the connected tools show this, and the Derivation Tool's note warns: "Not
-issued by Circle: Binance mints it against tokens it holds, and only Binance redeems it." The
-Viewer and the Scanner read its balance only; no provider without an API key
-serves its transfer history.
+To receive USDC on [Stellar](https://developers.stellar.org/docs/tokens/anatomy-of-an-asset)
+or the [XRP Ledger](https://xrpl.org/docs/tutorials/payments/send-a-trust-line-token),
+your account needs a trust line to the USDC issuer. Opening one can increase the account's
+required reserve. A Hedera account needs a token association or a free automatic association slot.
+See [Tokens and coins](#tokens-and-coins) for Solana and NEAR.
 
 Some networks are left out. Circle stopped minting USDC on Tron in February 2024 and ended its
 Circle Mint support there in February 2025
@@ -3228,19 +3169,12 @@ or Starknet, are not offered either.
 
 ### USDT (Tether)
 
-Tether issues USDT and lists its networks and contracts at
-[tether.to](https://tether.to/en/supported-protocols). The Derivation Tool offers it on Ethereum, Avalanche
-C-Chain, Tron, Solana, NEAR and TON, where Tether mints it, and then Binance's copy on BNB Smart
-Chain; the Activity Viewer reads its
-[balances and history](activity-viewer/HELP.md#stablecoin-address-viewer), and the
-Discovery Scanner its balances
-[in scans](discovery-scanner/HELP.md#usdt-and-usdc-in-a-scan).
-
-Like USDC it has no keys or addresses of its own ([Tokens and coins](#tokens-and-coins)), and the
-Derivation Tool handles it as the [USDC](#usdc) section describes: after the
-[Network](derivation-tool/HELP.md#network-of-a-stablecoin) choice the tabs are the
-network coin's, such as Phantom and Ledger on Solana, or the Telegram wallet,
-Trust Wallet and Ledger on TON.
+Check [Tether's supported protocols](https://tether.to/en/supported-protocols) before choosing
+a network. The [network picker](derivation-tool/HELP.md#network-of-a-stablecoin) determines
+which addresses you see. On Solana, compare Phantom and Ledger. On TON, check the Telegram
+wallet, Trust Wallet or Ledger tab. The first incoming USDT transfer on TON creates a
+[jetton wallet](https://docs.ton.org/contracts/standard/tokens/jettons/how-it-works) for USDT
+if the recipient doesn't have one yet.
 
 | Network                                            | Standard               | Identifier                                                       | Decimals | Address that receives it               | Fee coin |
 | -------------------------------------------------- | ---------------------- | ---------------------------------------------------------------- | -------- | -------------------------------------- | -------- |
@@ -3252,20 +3186,9 @@ Trust Wallet and Ledger on TON.
 | TON                                                | Jetton (TEP-74)        | jetton master `EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs` | 6        | [TON](#ton) UQ…                        | TON      |
 | BNB Smart Chain · Binance-Peg (bridged by Binance) | BEP-20, chain ID 56    | contract `0x55d398326f99059fF775485246999027B3197955`            | 18       | [BNB Smart Chain](#bnb-smart-chain) 0x | BNB      |
 
-Tether's symbol is `USDt` on Avalanche C-Chain and NEAR and `USDT` elsewhere; the identifier, not
-the symbol, tells the real token from a copy. On Solana the token sits in an associated token
-account of the address, which a sending wallet usually creates; on NEAR the account must be
-registered with the token contract; on TON the first transfer creates the jetton
-wallet of the address.
-
-The last row is not Tether's: Tether lists BNB Smart Chain for its gold token XAU₮ only. Binance
-mints Binance-Peg USDT there against USDT it holds, and only Binance redeems it
-([Binance Academy, B-Tokens](https://www.binance.com/en/academy/glossary/b-tokens)); the contract
-calls itself "Tether USD", so the name proves nothing.
-
-It has 18 decimals, not 6. The Derivation Tool's note warns: "Not issued by Tether: Binance mints it
-against tokens it holds, and only Binance redeems it." The Viewer and the Scanner
-read its balance only.
+Tether uses `USDt` on Avalanche C-Chain and NEAR and `USDT` elsewhere in this table.
+On BNB Smart Chain the contract calls itself “Tether USD” but represents
+[Binance-Peg USDT](#tokens-and-coins). Check the contract address.
 
 Some networks are left out. USDT0 on Arbitrum One, OP Mainnet and Polygon is a bridged token,
 minted against USDT locked on Ethereum; Tether does not list it, so the Derivation Tool does not offer it.
@@ -3287,7 +3210,7 @@ The address is the classic `r…` address, and the private key is shown as hex
 ([XRP classic address](#xrp-classic-address)). A family seed (`s…`), which some XRP wallets use
 instead of a BIP39 phrase, is a different secret and is not derived.
 
-The public rippled cluster `xrplcluster.com` answers JSON-RPC `account_info` of each address in the
+The public rippled cluster answers JSON-RPC `account_info` of each address in the
 latest validated ledger, one request at a time, 20 per batch, since rippled has no batch call.
 
 Balances count drops (10^6 per XRP), including the locked reserve; tokens and history are not read,

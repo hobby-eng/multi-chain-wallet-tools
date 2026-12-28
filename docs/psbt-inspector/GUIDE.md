@@ -44,9 +44,9 @@ may lack enough information to identify its chain.
 | Recreate a shared address            | [Build multisig policy](HELP.md#build-multisig-policy)                       | Threshold, key order and any timelocks                                                           |
 | Compare receive and change addresses | [Multisig wallet from public keys](HELP.md#multisig-wallet-from-public-keys) | Account origins, branch and index                                                                |
 | Check a signed message               | [Verify message](HELP.md#verify-message)                                     | Exact message, address and signature format. Transaction signatures need separate checks.        |
-| Encrypt or decrypt one private key   | [BIP38 keys](HELP.md#bip38-keys)                                             | Use this separate operation only on a trusted offline computer. Never give it a recovery phrase. |
+| Encrypt or decrypt private keys      | [BIP38 keys](HELP.md#bip38-keys)                                             | Use this separate operation only on a trusted offline computer. Never give it a recovery phrase. |
 
 An address alone cannot tell you whether your signers support the policy. Test the complete signing
 and recovery procedure with a valueless wallet.
 
-[Inspector security](SECURITY.md) · [Transaction fields](HELP.md#inspect-psbt)
+[Inspector security](../../SECURITY.md#psbt-inspector) · [Transaction fields](HELP.md#inspect-psbt)

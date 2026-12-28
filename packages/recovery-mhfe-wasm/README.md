@@ -20,8 +20,7 @@ version 0.8.0 and build ID `3325bf7b05692a50`; its SHA-256 is
 `8084647fe6fe28b39e219785c92b7ee3e2c3d081c8fd398925890ec34a0b968b`. [source.json](source.json)
 records the release, its tag and commit, a SHA-256 of the commit's `git archive`, the archive with
 its signing key, the whole package's fingerprint and the hash of every vendored file. Every vendored
-runtime file is unchanged. The Python fast-mode launcher is omitted here because the executable
-Deriver replaces it.
+runtime file is unchanged.
 
 MHFE 0.8.0 builds on mhfe-core 0.4.0 and secret-protection-core 0.3.1 from crates.io. The
 WebAssembly frees its memory through secret-protection-core's allocator, which wipes every block

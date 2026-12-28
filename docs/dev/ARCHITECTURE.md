@@ -6,8 +6,7 @@ from the Derivation Tool in the Viewer, copy the address yourself. Both editions
 ## Data flow and trust boundaries
 
 The arrows show what each tool can send and where. Only the Viewer and Scanner contact
-[network providers](PROVIDERS.md). The table links to each tool’s overview. The [source map](#source-map) lists
-entry points for each tool.
+[network providers](PROVIDERS.md). The [source map](#source-map) links to each tool's entry points.
 
 ```mermaid
 flowchart LR
@@ -28,22 +27,8 @@ flowchart LR
     Psbt["PSBT / script / descriptor"] --> Inspector["Offline Inspector"]
 ```
 
-| Tool                                                         | What you enter                                       | What leaves the device                                                                                      |
-| ------------------------------------------------------------ | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| [Derivation Tool](../derivation-tool/README.md#how-it-works) | A phrase, key or backup                              | No network requests. You control what you copy or export.                                                   |
-| [Inspector](../psbt-inspector/README.md#how-it-works)        | A transaction, script or wallet policy               | No network requests. The Inspector cannot check whether an output is still unspent.                         |
-| [Viewer](../activity-viewer/README.md#how-it-works)          | A known address, identifier or supported viewing key | The requested public identifiers or a range of encrypted records. The viewing key stays local.              |
-| [Scanner](../discovery-scanner/README.md#how-it-works)       | A public account key, descriptor or recovery phrase  | The worker sends public queries derived in the isolated frame. It never needs the phrase or its passphrase. |
-
-**What a provider can learn.** A service can associate requests by IP address and timing.
-A batch can reveal that addresses belong together. When an API requires a key, the provider
-also receives that credential.
-
-**What isolation covers.** The Scanner's input frame has no direct network access. It can ask
-the worker for a fixed set of lookups. In the Viewer, an isolated frame checks encrypted Dash
-Orchard records locally. Neither boundary protects against a compromised browser or operating
-system. See [Scanner isolation](../discovery-scanner/SECURITY.md) and
-[Viewer privacy](../activity-viewer/SECURITY.md).
+See the [security policy](../../SECURITY.md#network-access-and-isolation) for privacy risks,
+browser permissions and the limits of isolation.
 
 ## Source map
 
@@ -60,27 +45,103 @@ in [packages](../../packages). A shared package is a library that the build incl
 | Private data | [DerivationSecrets](../../packages/crypto-core/src/secrets.ts)                                                                                                                                                                       | Holds private fields and invalidates access when the result is discarded. |
 | Display      | [RenderedSecrets](../../apps/key-derivation/src/ui/secrets.ts)                                                                                                                                                                       | Controls the copy of a secret shown in the page.                          |
 
+The [desktop launcher](../../apps/key-derivation/launcher) checks the embedded page's SHA-256
+and binds a system-assigned port on `127.0.0.1`. It accepts only `GET` and `HEAD` for `/` with
+the expected `Host`. Requests and responses have ten-second deadlines and the server accepts up
+to 16 connections.
+
+Changing the wallet or range or pressing **Clear** terminates a known-address search. The
+page clears its retained seed buffer and ignores late replies. The worker's Blob URL
+stays available until startup succeeds, fails or times out.
+
 ### Activity Viewer
 
-The [public address interface](../../apps/activity-viewer/src/external-activity.ts) uses the
+The [public address interface](../../apps/activity-viewer/src/external-activity.ts) uses
 [provider clients](../../packages/public-data-providers/src). The
-[Dash controller](../../apps/activity-viewer/src/controller.ts)
-coordinates [Dash requests](../../packages/dash-network/src) and the
+[controller](../../apps/activity-viewer/src/controller.ts) coordinates
+[Dash requests](../../packages/dash-network/src) and the
 [isolated Orchard frame](../../apps/activity-viewer/src/orchard-boundary-frame.ts).
+
+In builds with Orchard, the frame owns both input modes, the key decoder and trial decryption.
+Its policy blocks network requests, workers and child frames. It removes WebRTC in its own
+environment. The outer page receives validated public inputs, pool ranges, progress and
+matching records. Editing the input or cancelling a query invalidates outstanding results.
 
 ### Discovery Scanner
 
 The [outer page](../../apps/discovery-scanner/src/shell.ts) starts the
-[input frame](../../apps/discovery-scanner/src/index.html) and network worker.
-The [gateway](../../apps/discovery-scanner/src/network-gateway.ts) passes requests to the
-[worker](../../apps/discovery-scanner/src/network-service.ts) through a
-[fixed set of messages](../../packages/network-boundary/src).
+[Secret Vault](../../apps/discovery-scanner/src/index.html) and the Network Worker. Inside another
+frame it starts neither. The vault runs in an opaque-origin `srcdoc` frame without same-origin
+or download permissions. Its policy denies connections and workers. It asks the outer page to
+copy public results to the clipboard.
+
+#### Request validation
+
+The [gateway](../../apps/discovery-scanner/src/network-gateway.ts) and
+[worker](../../apps/discovery-scanner/src/network-service.ts) use a message port that accepts
+only 18 fixed read operations. The [protocol](../../packages/network-boundary/src) carries no
+arbitrary URL or derivation callback. The worker validates the network, address type, checksum
+and batch size. Separate protocol checks apply to pool ranges.
+
+The vault checks public requests against registered secret values. A request made entirely of
+protocol constants and a cursor needs [a different check](EXTENDING.md#discovery-scanner-coin-adapters).
+These filters assume trusted vault code. An opaque field such as a 20-byte identity hash cannot
+establish how its sender constructed the bytes.
+
+For Cardano the worker holds a redacted `ProviderKey`. Only two permitted reads attach
+`project_id`. The vault checks the order of stake accounts, ownership of each address and
+unspent output, and rejects duplicates.
+
+#### Request limits and cancellation
+
+Each phrase has its own seed, checks and results. A shared queue limits the batch to five
+concurrent network operations and observes cancellation while waiting. Results retain input
+order. Orchard reads each page once across the batch. The vault processes it with each
+wallet's viewing key and clears the byte arrays before advancing. A trapped scan cannot export
+a report. See [WASM memory limits](../../SECURITY.md#secret-handling-and-memory).
+
+[Platform queries](../../apps/discovery-scanner/src/dash-platform-network.ts) use separate SDK
+connections for addresses, identities and shielded records. The SDK has an eight-second connection
+timeout and a ten-second request timeout. The worker makes at most three attempts with fresh
+connections and a delay between attempts. It disables SDK retries and stops on cancellation
+or an invalid argument. A failed proof leaves that section unavailable.
+
+#### Export checks
+
+Before caching CSV or JSON the vault checks individual values for registered secrets, including
+hexadecimal, Base64, percent-encoded and separator-obscured forms. It then clears the pattern
+guard. A second port takes an approved report and format to the shell, which builds XLSX from
+the JSON when requested. The shell chooses the filename and MIME type and creates a local Blob.
+Both sides use the same [monotonic deadline](../../packages/network-boundary/src/iframe-protocol.ts).
+[Late download messages](../discovery-scanner/HELP.md#export-scanner)
+
+#### Build checks
+
+The build rejects network SDK imports in the vault and secret derivation or guard code in
+the Network Worker. The shell permits HTTPS and Blob workers. It revokes the worker URL after
+the ready message. Startup checks the sandbox, the vault's policy, parent DOM isolation and
+the worker handshake. Inline scripts and styles use SHA-256 hashes.
+
+For builds with Evo, the verifier checks permitted SDK imports and rejects known write and
+key-handling functions. The pinned worker bundle has two reviewed dynamic constructors in
+generic or Node-only glue. A count change or a constructor in the shell or vault fails the build.
+Browser policy denies `unsafe-eval`. These checks cover the reviewed SDK surface only.
+The Orchard build remaps local paths and verification rejects known home-directory prefixes.
 
 ### PSBT Inspector
 
 The [application](../../apps/psbt-inspector/src/app.ts) connects the controls to the
 [PSBT parser](../../apps/psbt-inspector/src/psbt.ts) and the
 [coin-specific implementations](../../apps/psbt-inspector/src/coins).
+
+The parser rejects duplicate keys, non-minimal CompactSize encodings, trailing bytes and
+unsupported versions. It bounds collection sizes and checks known fields, previous output
+references and partial signature encodings. Editing an input invalidates its verification result.
+The descriptor decoder checks origins, argument counts and multipath bounds before expanding
+scripts. The compiler checks literal x-only points in custom Tapscript.
+
+The Multi-Chain build embeds `btcutil-js` for BIP-322 message verification. The Dash Community
+build omits it. Both work without network access, storage, child frames or external assets.
 
 [Bitcoin Core test vectors](../../apps/psbt-inspector/tests/upstream/bitcoin-core-rpc-psbt.json)
 

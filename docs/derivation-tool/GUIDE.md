@@ -1,6 +1,6 @@
 # Derivation Tool
 
-[Derivation Tool README](README.md) · [Getting started](../GETTING_STARTED.md) · [Field reference](HELP.md) · [Security](SECURITY.md)
+[Derivation Tool README](README.md) · [Getting started](../GETTING_STARTED.md) · [Field reference](HELP.md) · [Security](../../SECURITY.md#derivation-tool)
 
 Choose **Generate & Derive** to work with a phrase and its addresses. Choose
 **Recover & Back Up** to read or create a backup, compare candidate phrases or rebuild a shared
@@ -219,8 +219,7 @@ Choose the row for the address you want to prove control of. Use the pen button 
 
 To verify, enter the exact original message and signature and use **Verify signature**.
 A failed check can result from a changed line ending or a different signature format.
-Share only the address, message, format and signature.
-[Supported message formats](../reference/MESSAGE_SIGNING.md)
+[What to send with a signature](../reference/MESSAGE_SIGNING.md#what-to-send-with-a-signature)
 
 ## Copy or export results
 

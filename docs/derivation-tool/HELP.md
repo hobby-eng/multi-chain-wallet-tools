@@ -186,11 +186,10 @@ by hand is safer.
 
 #### Use in Recover & Back Up
 
-Passes the phrase and its passphrase to a Recover & Back Up panel of the build (Wallet Matcher,
-SeedQR, MHFE, SLIP-39, SSKR, Seed Envelope, Codex32, MnemoCode) as an in-memory reference that
-expires when the phrase changes; see
-[Linked phrase from Generate & Derive](#linked-phrase-from-generate--derive). Only a checksum-valid
-phrase is offered, and a build without such panels has no menu.
+Choose a destination to use the current phrase without copying the words. The menu accepts only
+a phrase with a valid checksum. It appears if the build includes at least one compatible panel.
+See [linked phrases](#linked-phrase-from-generate--derive) for the destinations and what happens
+to the passphrase.
 
 <a id="deriver-generation-progress"></a>
 
@@ -216,13 +215,9 @@ under that domain tag begins with 16 zero bits, as one phrase in 2^16 = 65,536 d
 checks the profile's test vector first and refuses a random source that repeats its bytes; MHFE's
 wallet module checks the result again.
 
-The passphrase must be non-empty and at most 8,192 bytes of UTF-8. Without a secret passphrase,
-anyone who sees the phrase, or the phrase an MHFE password guess recovers, could test it; with one,
-someone holding the container must search MHFE password and passphrase as pairs.
-
-Theorem 5 of the specification proves this when every word comes from the draw, the secrets are
-independent, all funds stay under the passphrase and the wallet without it stays unused. The page
-warns when MHFE rates the passphrase weak.
+Enter an independent BIP39 passphrase of up to 8,192 UTF-8 bytes. The page requires a nonempty
+value and warns when MHFE rates it weak. Keep all funds in the passphrase wallet. Leaving funds
+in the wallet that opens with the words alone defeats this protection.
 
 The check uses 16 of the 256 random bits. The [generation outlook](#generation-outlook)
 estimates the average time on this computer. About one search in twenty takes more than
@@ -237,24 +232,30 @@ master fingerprint too. A passing phrase also shows how it was drawn: MHFE's den
 cover uniformly random phrases only, and a decoy opened by another password fails the check about
 65,535 times in 65,536 with the real passphrase.
 
-Use the option for a new wallet under MHFE whose strong, independent passphrase holds all funds;
-never with a decoy, without a passphrase, or with the
-[Telegram option](#why-not-the-telegram-phrase-with-the-wallet-check). It is
-absent from builds without MHFE.
+Avoid this option if you rely on decoys. Builds without MHFE omit it.
 
-See [The wallet check and its proof](SECURITY.md#the-wallet-check-and-its-proof).
+##### The wallet check and its proof
+
+[Theorem 5](https://github.com/hobby-eng/mhfe-spec/blob/main/docs/DESIGN-NOTES.md#a6-theorem-5-a-24-word-source-with-an-unknown-bip39-passphrase)
+covers a random 24-word source with an unknown, independent BIP39 passphrase when the wallet
+without that passphrase stays unused. It allows the number of trials to be shown. Choosing or
+excluding a word or requiring Telegram compatibility changes the distribution of phrases.
+Those combinations fall outside the [proof's assumptions](https://github.com/hobby-eng/mhfe-spec/blob/main/docs/DESIGN-NOTES.md#a7-what-the-proofs-do-not-cover).
+
+The proof also assumes trial duration and completion order are independent of the input.
+Normalising and encoding a phrase takes time that varies with its byte length. The page
+displays elapsed time, and a parallel draw takes the first successful result. Neither timing
+nor the choice between simultaneous successes is covered by that guarantee.
 
 <a id="deriver-draw-threads"></a>
 
 #### Threads
 
-How many workers draw for the MHFE wallet check, from 1 to what the browser reports, locked during
-a draw. The default two use the browser's WebCrypto and were fastest on the test laptop; more
-threads compute in JavaScript, help only with power to spare, and always add heat.
-
-One thread follows the specification's sequential procedure exactly; with several, the first worker
-to find a phrase wins, which the specification covers only approximately
-(see [security notes](SECURITY.md)).
+Choose from one worker up to the number the browser reports. You cannot change this setting
+during a draw. The first two workers use WebCrypto. Additional workers use JavaScript and
+may slow the search on a busy computer. Compare the [generation outlook](#generation-outlook)
+on your device. One worker follows the sequential draw and avoids the race between workers
+described in [the wallet check and its proof](#the-wallet-check-and-its-proof).
 
 <a id="deriver-ton-phrase"></a>
 
@@ -281,30 +282,22 @@ differ. A note under the option says "This BIP39 phrase is also a TON phrase" wh
 wallet accepts the phrase, or marks one that passes TON's check but fails BIP39's checksum as
 TON-only, derived by that tab alone.
 
-Under MHFE, TON's check sets aside about 255 of 256 wrong passwords, and tells a decoy from the
-real phrase about 255 times in 256, without the passphrase; once the Telegram wallet has a history,
-its address does so outright
-([details](SECURITY.md#a-phrase-the-telegram-wallet-accepts-protected-with-mhfe)).
-
-The option suits one phrase for the Telegram wallet and BIP39 wallets without MHFE decoys. Only
-builds with TON have it.
+Builds without TON omit this option.
 
 <a id="deriver-ton-wallet-check"></a>
 
 #### Why not the Telegram phrase with the wallet check
 
-With both options ticked, the Telegram option is marked "Not recommended". The
-[MHFE wallet check](#generate-with-the-mhfe-wallet-check) assumes all funds sit under the
-passphrase, so that someone holding the container must try password and passphrase as pairs.
+The Telegram wallet ignores the BIP39 passphrase. If you encrypt a Telegram-compatible phrase
+with MHFE, most decoys fail TON's own check. A known Telegram address can also identify the
+real wallet. This privacy risk applies even without the MHFE wallet check.
 
-The Telegram wallet's key ignores the passphrase, so once used its address tests every password
-guess, and TON's check sets aside about 255 of 256 wrong passwords, and a decoy, before any
-passphrase is tried; the specification places such a check outside its proof.
+The page marks the combination **Not recommended** because a Telegram-compatible phrase
+falls outside [the assumptions behind the wallet check](#the-wallet-check-and-its-proof).
 
-Keep a separate Telegram phrase, or draw with the wallet check alone and hold TON at its
-[Ledger](../HELP.md#ton-ledger) or
-[Trust Wallet](../HELP.md#ton-trust-wallet) path in a wallet that accepts the
-passphrase. The combination also takes about 2^24 draws instead of 2^16.
+Use a separate phrase for Telegram. To use TON with a BIP39 passphrase, choose a wallet that
+supports passphrases and the [Ledger](../HELP.md#ton-ledger) or
+[Trust Wallet](../HELP.md#ton-trust-wallet) path. These give different addresses from Telegram.
 
 <a id="deriver-chosen-word"></a>
 
@@ -334,18 +327,9 @@ With a check on top, one line counts both: with the MHFE wallet check (16 bits) 
 keeps about 240 bits, 229 with a fixed word, 228 adding a word never to use, and about 233 with a
 word anywhere; TON's check takes 8 more. Any wish on top of a check is "Not recommended".
 
-The figures assume the word is known or guessed, as a meaningful word can be; if nobody can guess
-it, the phrase is as strong as a random one, so never write it beside the phrase or tell anyone.
-
-Under MHFE the word tests passwords: a wrong password recovers a phrase with the word in place only
-about once in 2,048 (anywhere: once in 85 for 24 words, once in 170 for 12), so someone who knows
-it rules out about 99.95% of wrong passwords offline (about 99% for a word anywhere) and tells your
-wallet from a decoy, passphrase or not.
-
-Choose no word for a wallet with a decoy. With the MHFE wallet check any wish takes the phrase
-outside MHFE's proof, known or not, and the Telegram condition has already taken 8 bits. Even
-without MHFE or decoys, and with a word nobody could link to you stored apart, an ordinary phrase
-is stronger ([A chosen word](SECURITY.md#a-chosen-word)).
+Keep the chosen word separate from the backup. If someone knows which word you chose, they
+may recognise the real phrase among MHFE decoys, even without the wallet check. Leave this
+option off if you rely on decoys. See [the limits of the MHFE wallet check](#the-wallet-check-and-its-proof).
 
 <a id="deriver-chosen-word-fields"></a>
 
@@ -502,69 +486,14 @@ sending wallet; the Derivation Tool neither signs nor sends.
 
 #### Derivation type
 
-Each tab is one wallet convention: a [derivation path](../HELP.md#derivation-path), a
-curve, a key tree and an address form, which differ between coins and often between wallets of one
-coin. One phrase gives unrelated addresses under each tab, so pick the tab of the wallet that holds
-your funds and compare the [path preview](#standard-derivation-path).
+Choose the tab that matches the original wallet. Two tabs for the same coin can use different
+key trees, paths or address formats. Check the [path preview](#standard-derivation-path)
+against your wallet settings and compare the first address before increasing the range.
 
-In `m/44'/0'/a'/c/i`, `'` marks a
-[hardened step](../HELP.md#hardened-and-normal-derivation), `a` is the account, `c` the
-branch (0 receive, 1 change) and `i` the index; `b` is the Address branch of the account-based
-coins and `role` Cardano's role (0 receive, 1 change, 2 stake key).
-
-The Ed25519 coins (Hedera's Ed25519 keys, NEAR, Solana, Stellar and TON's BIP39 tabs) use
-[SLIP-10](../HELP.md#slip-10-key-derivation-on-other-curves), hardened at every level.
-
-The tabs of each coin, in short; the coin's own section gives the paths, address formats, standards
-and the tab selected first:
-
-- [Bitcoin](../HELP.md#bitcoin): Legacy BIP44, Nested SegWit BIP49, Native SegWit BIP84
-  and Taproot BIP86, whose addresses begin with 1, 3, bc1q and bc1p.
-- [Avalanche](../HELP.md#avalanche): C-Chain at Ethereum's coin type 60, the same 0x
-  address as Ethereum; X-Chain and P-Chain at coin type 9000, with X-avax1… and P-avax1… addresses
-  of one key.
-- [Bitcoin Cash](../HELP.md#bitcoin-cash): BIP44 at coin type 145, or at Bitcoin's coin
-  type 0, which wallets made around the 2017 fork kept.
-- [BNB Smart Chain](../HELP.md#bnb-smart-chain): BIP44 at Ethereum's coin type 60; the
-  0x address is the Ethereum address.
-- [Cardano](../HELP.md#cardano): Icarus for Yoroi, Lace, Daedalus, Trust Wallet and
-  Trezor; Ledger for Ledger devices and BitBox02, always with other addresses; Icarus-Trezor for 24
-  words on older Trezor firmware.
-- [Cosmos](../HELP.md#cosmos): BIP44 at coin type 118, with cosmos1… accounts.
-- [Dash](../HELP.md#dash): Core BIP44 for Dash Core and the Dash mobile wallets; the
-  other tabs give multisig cosigner keys and Platform, identity, DashPay, masternode and shielded
-  keys.
-- [Dogecoin](../HELP.md#dogecoin): BIP44 at coin type 3, with D… addresses.
-- [Ethereum](../HELP.md#ethereum): EOA, BIP44 at coin type 60; the same 0x address is
-  yours on every EVM network.
-- [Ethereum Classic](../HELP.md#ethereum-classic): BIP44 at coin type 61; a wallet that
-  keeps it at Ethereum's coin type 60 shows the Ethereum addresses.
-- [Hedera](../HELP.md#hedera): the Hedera SDK's Ed25519 and ECDSA keys; the network
-  numbers the account (0.0.N) when it is created.
-- [Injective](../HELP.md#injective): BIP44 at Ethereum's coin type 60, with inj1…
-  accounts.
-- [Litecoin](../HELP.md#litecoin): Legacy, Nested SegWit and Native SegWit at coin type
-  2, whose addresses begin with L, M and ltc1q.
-- [NEAR](../HELP.md#near): keys at m/44'/397'/i', and the NEAR Ledger app's at
-  m/44'/397'/0'/0'/i'; the address is the key's implicit account.
-- [Polygon](../HELP.md#polygon): BIP44 at Ethereum's coin type 60; the 0x address is the
-  Ethereum address.
-- [Solana](../HELP.md#solana): Phantom and Solflare derive account i at
-  m/44'/501'/i'/0', Ledger at m/44'/501'/i'.
-- [Stellar](../HELP.md#stellar): SEP-0005 accounts at m/44'/148'/i'.
-- [TON](../HELP.md#ton): Telegram wallet reads a TON phrase; Trust Wallet and Ledger
-  derive TON keys from a BIP39 phrase.
-- [Tron](../HELP.md#tron): BIP44 at coin type 195, with T… accounts.
-- [USDT (Tether)](../HELP.md#usdt-tether) and [USDC](../HELP.md#usdc): pick
-  the [Network](#network-of-a-stablecoin) first; the tabs are then that network's own coin's, whose
-  address receives the token.
-- [XRP](../HELP.md#xrp): BIP44 at coin type 144, with r… accounts; Ledger Live counts
-  accounts with the Account field.
-- [Zcash](../HELP.md#zcash): Transparent BIP44 gives t1… addresses; Shielded ZIP-32
-  gives Orchard and Sapling addresses (u1…, zs1…).
-
-A matching coin type does not guarantee another wallet's account layout, so compare a first address
-before you move funds.
+Find the coin in [Paths by coin](../DERIVATION_PATHS.md#paths-by-coin). The wallet column
+identifies the convention and the coin name links to its supported variants. For USDT or USDC,
+choose the [network](#network-of-a-stablecoin) first. Its native coin determines which tabs
+you see.
 
 <a id="deriver-legacy-mobile"></a>
 
@@ -622,9 +551,19 @@ after a feature level, on [Platform](../HELP.md#dash-platform-dip17-and-dip18),
 script type `0'` after it.
 
 On the [identity funding](../HELP.md#dash-identity-funding-dip13) tab the field holds
-the identity index of the bound top-up key. Hedera's Ed25519 tab, the tabs of NEAR, Solana and
-Stellar, TON's three tabs and Dash's identity and masternode tabs have no Account field;
-[Start index and number of results](#start-index-and-number-of-results) gives their paths.
+the identity index of the bound top-up key.
+
+The following tabs have no **Account** field. The links explain what identifies the wallet
+in each case.
+
+- [Hedera Ed25519](../HELP.md#hedera-ed25519), [NEAR](../HELP.md#near),
+  [NEAR Ledger](../HELP.md#near-ledger) and [Stellar](../HELP.md#stellar)
+- [Solana Phantom and Solflare](../HELP.md#solana-phantom-and-solflare) and
+  [Solana Ledger](../HELP.md#solana-ledger)
+- TON [Telegram](../HELP.md#ton-telegram-wallet-ton-phrase),
+  [Trust Wallet](../HELP.md#ton-trust-wallet) and [Ledger](../HELP.md#ton-ledger)
+- Dash [identity](../HELP.md#dash-identity-dip13) and
+  [masternode keys](../HELP.md#dash-masternode-keys-dip9)
 
 <a id="deriver-branch"></a>
 
@@ -666,31 +605,15 @@ It may reach the tab's highest index but not pass it: 2,147,483,647 on every tab
 shielded Orchard tab, whose diversifier index goes up to 4,294,967,295. On most tabs, then, one
 result from 2,147,483,647 is allowed, while two from there, or one from 2,147,483,648, are refused.
 
-Some tabs rename the fields, such as "Start Identity index" or "First diversifier index"; TON's
-[Telegram wallet](../HELP.md#ton-telegram-wallet-ton-phrase) has neither, since a TON
-phrase gives one key and no path.
+The label changes with the tab. **Start Identity index** counts identities and **First
+diversifier index** counts shielded addresses. TON's Telegram wallet has neither field,
+since the phrase gives one key and no path.
 
-In BIP44's layout the index is the last level, a normal one, as in `m/44'/0'/0'/0/7` for index 7.
-These tabs place it elsewhere, and each one's section gives the whole path:
-
-| Tab                                                                                                                                                | Where index i stands                                                                                | Path                                                                                                   |
-| -------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| [NEAR](../HELP.md#near), [Solana Ledger](../HELP.md#solana-ledger), [Stellar](../HELP.md#stellar), [TON Trust Wallet](../HELP.md#ton-trust-wallet) | third level, hardened                                                                               | `m/44'/397'/i'`, `m/44'/501'/i'`, `m/44'/148'/i'`, `m/44'/607'/i'`                                     |
-| [Solana Phantom and Solflare](../HELP.md#solana-phantom-and-solflare)                                                                              | third level, hardened, before a fixed `0'`                                                          | `m/44'/501'/i'/0'`                                                                                     |
-| [Hedera Ed25519](../HELP.md#hedera-ed25519), [NEAR Ledger](../HELP.md#near-ledger)                                                                 | fifth level, hardened                                                                               | `m/44'/3030'/0'/0'/i'`, `m/44'/397'/0'/0'/i'`                                                          |
-| [TON Ledger](../HELP.md#ton-ledger)                                                                                                                | fifth level, hardened, before a fixed `0'`                                                          | `m/44'/607'/0'/0'/i'/0'`                                                                               |
-| [Dash identity](../HELP.md#dash-identity-dip13)                                                                                                    | the identity index, hardened, before the four key IDs                                               | `m/9'/5'/5'/0'/0'/i'/key_id'`                                                                          |
-| [Dash identity funding](../HELP.md#dash-identity-funding-dip13)                                                                                    | last, after the funding feature; hardened on the invitation key of the DIP13 text and Dash Core v24 | `m/9'/5'/5'/feature'/i`, bound top-up `m/9'/5'/5'/2'/identity_index'/i`, invitation `m/9'/5'/5'/3'/i'` |
-| [Dash masternode keys](../HELP.md#dash-masternode-keys-dip9)                                                                                       | last, after the key's sub-feature; hardened on the Platform node key                                | `m/9'/5'/3'/sub_feature'/i`, Platform node `m/9'/5'/3'/4'/i'`                                          |
-| [DashPay](../HELP.md#dashpay-dip15)                                                                                                                | last, after the two identity IDs                                                                    | `m/9'/5'/15'/account'/(your ID)/(contact ID)/i`                                                        |
-| [Dash shielded Orchard](../HELP.md#dash-shielded-orchard-zip-32)                                                                                   | the account's diversifier index, not a path level                                                   | `m/32'/5'/account'`, diversifier i                                                                     |
-| [Zcash shielded](../HELP.md#zcash-shielded-orchard-and-sapling-zip-32)                                                                             | the account's diversifier index, not a path level                                                   | `m/32'/133'/account'`, diversifier i                                                                   |
-
-The Dash paths show the mainnet coin type 5; on testnet it is 1.
-[Legacy mobile](../HELP.md#dash-legacy-mobile-core),
-[Platform](../HELP.md#dash-platform-dip17-and-dip18) and
-[Purpose48 multisig](../HELP.md#dash-multisig-purpose48) keep the index last; only their
-[account](#account) and [branch](#branch-address-branch-and-role) levels differ.
+In [Paths by coin](../DERIVATION_PATHS.md#paths-by-coin), look for `index`. In BIP44 it
+usually comes last. Some wallets put it earlier, before a fixed suffix. On the shielded
+[Dash](../HELP.md#dash-shielded-orchard-zip-32) and
+[Zcash](../HELP.md#zcash-shielded-orchard-and-sapling-zip-32) tabs, this number selects a
+diversifier within the same account. The key path stays the same.
 
 A request of 10,000 or more results, receive and change together, first asks for confirmation with
 a memory estimate, and an automatic derivation that size is skipped. The limit protects the
@@ -965,40 +888,10 @@ After a restore, a signature proves control to a support desk, an heir's lawyer 
 without moving funds, and one that verifies against the expected address confirms that the restore
 gave the right wallet.
 
-Each coin offers the formats its wallets use; the first is the default.
-
-| Coin and address type                                                                       | Formats                                                                                                                           |
-| ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Bitcoin Legacy P2PKH                                                                        | [BIP-322](../HELP.md#bip322-generic-signed-messages) full; compact P2PKH ([BIP137](../HELP.md#bip137-compact-message-signatures)) |
-| Bitcoin Nested SegWit / Native SegWit / Taproot                                             | BIP-322 full · P2SH-P2WPKH / BIP-322 simple · P2WPKH / BIP-322 simple · P2TR                                                      |
-| Dash Core, legacy mobile, CoinJoin                                                          | Dash Core compact P2PKH                                                                                                           |
-| Litecoin legacy, nested, native                                                             | Litecoin compact (Core, BIP137)                                                                                                   |
-| Dogecoin, Bitcoin Cash, Zcash t1                                                            | compact P2PKH of each coin                                                                                                        |
-| Ethereum (every EVM network), Ethereum Classic, Avalanche C-Chain, BNB Smart Chain, Polygon | `personal_sign` ([EIP-191](../HELP.md#eip-191-signed-data))                                                                       |
-| Tron                                                                                        | `signMessageV2` ([TIP-191](../HELP.md#tip-191-tron-signed-messages))                                                              |
-| Solana                                                                                      | raw-bytes `signMessage`; off-chain message, solana-sdk/CLI v0                                                                     |
-| Stellar                                                                                     | [SEP-53](../HELP.md#sep-53-stellar-message-signing) signed message                                                                |
-| NEAR                                                                                        | [NEP-413](../HELP.md#nep-413-near-message-signing) `signMessage`                                                                  |
-| TON                                                                                         | TON Connect `signData`, text or binary                                                                                            |
-| Cosmos; Injective                                                                           | [ADR-036](../HELP.md#adr-036-cosmos-arbitrary-message-signing); Injective ADR-036 or EIP-191                                      |
-| Hedera                                                                                      | `hedera_signMessage` ([HIP-820](../HELP.md#hip-820-hedera-message-signing)), Ed25519 or ECDSA                                     |
-| Cardano                                                                                     | [CIP-30](../HELP.md#cip-8-and-cip-30-cardano-message-signing) `signData` (CIP-8 COSE_Sign1)                                       |
-
-BIP-322 signatures are built with btcutil's BIP-322 code and verified against the address before
-they are shown; full signatures start with `ful`, simple ones with `smp`. Solana's off-chain
-message is the version 0 that solana-sdk and the Solana CLI's `sign-offchain-message` write; the
-version 0 of Anza's specification adds an application domain and the signers, and the specification
-recommends version 1, so a wallet that follows it will not verify this signature.
-
-A message is at most 64 KiB of UTF-8 text, signed exactly as typed.
-
-A signature binds the exact message, and a message can be worded to look like something else, so
-sign only text you have read in full. It proves control at the time of signing, not
-that the funds are still there.
-
-A compact Bitcoin signature is also valid for the Bitcoin Cash address of the same key, and a
-verifier that expects another format, such as legacy compact instead of BIP322, may refuse a
-signature. The Dash Community Edition offers the Dash compact format only.
+The dialog accepts up to 64 KiB of UTF-8 text. Sign only a message you have read in full.
+Check the [format for your address](../reference/MESSAGE_SIGNING.md#formats-in-the-derivation-tool)
+against the receiving wallet before sharing the signature. The Dash Community Edition offers
+only the Dash compact format.
 
 <a id="deriver-message-signing-open"></a>
 
@@ -1840,9 +1733,9 @@ or a reset of the page's shared reveal state conceals it again.
 
 #### Use in Recover & Back Up (child phrase)
 
-For a BIP39 child only: sends it as a [linked phrase](#linked-phrase-from-generate--derive), by the
-same in-memory reference as the main phrase, to a panel of the build (Wallet Matcher, SeedQR, MHFE,
-SLIP-39 shares, SSKR, Seed Envelope, Codex32 or MnemoCode).
+Choose this button beside a BIP39 child to back up that child instead of the parent.
+Other BIP85 outputs have no phrase to send. Check the source on the
+[linked phrase card](#linked-phrase-from-generate--derive) before creating the backup.
 
 <a id="deriver-bip85-open-wallet"></a>
 
@@ -2110,18 +2003,11 @@ stays beside new fields.
 
 #### QR codes of shares and records
 
-"Ordinary QR codes" puts each share's or record's own QR code in its card, in SLIP-39, Shamir
-shares (SSKR), Codex32 and Seed Envelope. "Hidden in decoy QR codes", only in builds with
-[MnemoCode](#mnemocode), keeps each one as the hidden record of its own MnemoCode QR showing a
-decoy, as the [hidden SeedQR](#qr-form-seedqr) does: scanners show the decoy, and this Derivation Tool, or
-MnemoCode's `qr-open`, reads the share.
-
-Its card then shows that decoy QR in place of its own QR code, and Save PNG saves the PNG as
-MnemoCode made it. **Import QR images** under a restore field reads the hidden share of such a PNG.
-It is camouflage, not encryption: anyone who knows the format reads each share.
-
-Put nothing private in the decoys, and print each saved PNG at actual size: a QR rebuilt from the
-visible text loses the share.
+SLIP-39, SSKR, Codex32 and Seed Envelope create one QR code per share or record.
+Choose **Ordinary QR codes** to show the record directly. In builds with MnemoCode,
+**Hidden in decoy QR codes** puts each record behind its own decoy. Anyone familiar with
+the format can read it. Keep the [original PNG](#qr-form-seedqr) and use **Import QR images**
+in the restore panel.
 
 <a id="deriver-slip39-decoy"></a>
 
@@ -2133,18 +2019,16 @@ visible text loses the share.
 
 #### Decoys of shares and records
 
-The decoy's kind and fields, as for the [hidden SeedQR](#decoy-seedqr): contact card, website,
-plain text, Wi-Fi network, email, phone number or location. **Generate** fills the fields with
-invented values and gives every other share its own invented values of the same kind,
-so that the QR codes differ.
+Choose a [decoy type](#decoy-seedqr). **Generate** fills in the fields and gives each
+share a different decoy of that type. If you type your own values, all shares use them.
 
 A kind repeats a value only when a set has more shares than it has values: plain text, with its 20
 notes, beyond 20 shares, Location, with its 29 landmarks, beyond 29, a website beyond about 100 and
 an email beyond about 160 (an SSKR set may have 256 shares, a Codex32 set 31); the other kinds draw
 from far more values.
 
-Values you type are the decoy of every share. Each decoy and its share must fit one QR code (at
-most 2,324 bytes at version 40-M), which a long Seed Envelope record may not.
+A long Seed Envelope record may leave too little room for a decoy. Check the
+[QR size limit](#decoy-seedqr) before filling in the fields.
 
 <a id="deriver-recovery-qr-import"></a>
 
@@ -3336,22 +3220,15 @@ Print at actual size. See
 it. The QR code holds the codes as written, or one share each with a split; a cross-stitch pattern
 has its legend's QR code instead.
 
-A decoy QR shows ordinary scanners only the text you choose, a contact card, website, plain text,
-Wi-Fi network, email, phone number or place, and this page and MnemoCode read
-the codes hidden behind it.
-
-That is camouflage, not encryption: see
-[hidden QR records](https://github.com/hobby-eng/mnemocode/blob/main/docs/HIDDEN_QR.md). Cards
-print the same choice on their sheets, but a hidden one there shows the contact printed on the
-cards, as MnemoCode makes it, and separate business cards print none.
+For a hidden record, choose a [decoy](#decoy-seedqr) and keep the
+[original image](#qr-form-seedqr). On card sheets the visible QR contains the printed contact.
+Separate business cards have no QR code.
 
 The result's **QR code** block shows each image hidden until **Show**, with **Save as PNG** while
 shown; a backup's ZIP holds it as `qr-code.png`.
 
-**Generate**, beside the decoy's kind, fills its fields with invented values, a new set on each
-click: names and companies from fixed lists, `.example` addresses and phone numbers reserved for TV
-and radio drama, as [Decoy (SeedQR)](#decoy-seedqr) describes. The lists ship with this tool, so
-change at least one field.
+**Generate** fills the decoy fields with invented values. Check
+[how to recognise generated values](#decoy-seedqr) before using them.
 
 <a id="deriver-mnemocode-card-source"></a>
 
@@ -3844,12 +3721,15 @@ passphrase is never part of a SeedQR.
 [MnemoCode](#mnemocode), keeps a Standard SeedQR as the hidden record of a MnemoCode
 QR showing a decoy.
 
-Scanners and wallets such as SeedSigner see the decoy; this Derivation Tool, or MnemoCode's `qr-open` and
-then SeedQR decoding, reads the record. It is camouflage, not encryption: anyone who knows the
-format reads the phrase, so protect it first, for example by encoding the container phrase of an
-MHFE backup instead of the seed phrase.
+In a [hidden QR](https://github.com/hobby-eng/mnemocode/blob/main/docs/HIDDEN_QR.md),
+ordinary readers such as SeedSigner display the decoy or reject the padding. The Derivation
+Tool and MnemoCode's `qr-open` can read the hidden record. Decode the record as SeedQR to get
+the words. CompactSeedQR uses raw bytes, so only Standard SeedQR supports this option.
 
-Put nothing private in the decoy, and print the saved PNG at actual size.
+**Hiding a record leaves it readable to anyone familiar with the format.** Protect the phrase
+first, for example by using an encrypted MHFE container. Keep the decoy free of private data.
+Print the saved PNG at actual size. Rebuilding a QR from the visible text loses the hidden
+record, including any share or backup it held.
 
 <a id="deriver-seedqr-format"></a>
 
@@ -3868,16 +3748,8 @@ The visible text of a hidden SeedQR: contact card, website, plain text, Wi-Fi ne
 number or location, each with its fields. Decoy and record must fit one QR code (at most 2,324
 bytes at version 40-M).
 
-A hidden SeedQR is camouflage, not encryption: a raw-codeword tool can detect its padding, and
-anyone who knows the public format reads the record and so has the phrase. Protect the phrase
-first, for example by hiding the container phrase of an MHFE backup instead of the seed phrase.
-
-Only this Derivation Tool, or MnemoCode's qr-open followed by SeedQR decoding, reads the record; SeedSigner
-and other wallets show the decoy or reject the code, and some scanners reject the nonstandard
-padding. Only Standard SeedQR can be hidden, because CompactSeedQR is raw bytes rather than text.
-
-Put nothing private in the decoy, and print the saved PNG at actual size: a QR rebuilt from the
-visible text loses the record.
+The [QR form](#qr-form-seedqr) explains compatibility and printing. A reader that inspects
+raw codewords can detect hidden data in the padding.
 
 **Generate**, beside the decoy's kind, fills every field of that kind with invented values and
 replaces what was there; each click draws a new set. A contact gets a whole name, a company and a

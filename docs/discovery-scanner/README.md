@@ -8,7 +8,7 @@ This tool runs online. Prefer public account keys or descriptors. A sandbox deri
 locally and a separate worker makes the requests. Providers can link addresses you scan together.
 A failed startup self-test blocks scanning.
 
-[Scanner guide](GUIDE.md) · [Field reference](HELP.md) · [Providers and API versions](../dev/PROVIDERS.md) · [How it works](#how-it-works) · [Security](SECURITY.md)
+[Scanner guide](GUIDE.md) · [Field reference](HELP.md) · [Providers and API versions](../dev/PROVIDERS.md) · [How it works](#how-it-works) · [Security](../../SECURITY.md#discovery-scanner)
 
 1. **Scan public accounts.** Enter one extended public key per line. An account `xpub` can
    cover receiving and change addresses. A branch key covers only that branch. The Scanner

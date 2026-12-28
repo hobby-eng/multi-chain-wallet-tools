@@ -202,25 +202,25 @@ Chain 18, the XRP Ledger as many as needed), exports carry `decimals`, `token_ne
 `token_id` per row.
 
 A result on BNB Smart Chain is titled "BNB Smart Chain · Binance-Peg (bridged by Binance)" and has
-an Issuer line that says Tether or Circle does not issue it. Balances come from the provider the
-Viewer uses for each network's coin: PublicNode (EVM networks, Solana), TronGrid, TON Center,
-FastNEAR, the Hedera mirror node, Horizon, the XRP Ledger cluster or Injective's REST gateway.
+an Issuer line explaining who mints and redeems the token. See the [provider directory](../dev/PROVIDERS.md)
+for the service, endpoint and API version used on each network.
 
-History comes from:
+**Transfer history limits**
 
-| Network                               | Provider                                                        | Limits                                                                                                                                      |
-| ------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ethereum, Avalanche C-Chain           | Routescan (`api.routescan.io`), powered by Routescan.io APIs    | 2 requests a second without a key; 20 pages of 100                                                                                          |
-| OP Mainnet                            | Blockscout (`explorer.optimism.io`)                             | 20 pages of 50                                                                                                                              |
-| Base, Polygon                         | Blockscout (`base.blockscout.com`, `polygon.blockscout.com`)    | 20 pages of 50; Polygon's token filter can be slow                                                                                          |
-| Injective                             | Blockscout (`blockscout.injective.network`)                     | Always partial: ERC-20 transfers; bank-module sends not established                                                                         |
-| Tron                                  | TronGrid                                                        | 20 pages of 200, one request a second                                                                                                       |
-| TON                                   | TON Center                                                      | 20 pages of 100, about one request a second; no mints or burns                                                                              |
-| NEAR                                  | NearBlocks (`api.nearblocks.io`), powered by NearBlocks.io APIs | 5 pages of 100, one request per 10 seconds                                                                                                  |
-| Hedera                                | Mirror node                                                     | From account creation, about 60 days a page, 40 pages; partial for a deleted account                                                        |
-| Stellar                               | Horizon                                                         | Always partial: one year kept; claimable balances, pool operations and trades are not payments                                              |
-| XRP Ledger                            | XRP Ledger cluster (full history)                               | 10 pages of 200, one request per 5 seconds; every trust-line change counts, including offers, AMM trades, checks, escrows and transfer fees |
-| Arbitrum One, Solana, BNB Smart Chain | none                                                            | Balance only: no keyless provider serves their token history                                                                                |
+| Network                               | What the Viewer can retrieve                                                                                               |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Ethereum, Avalanche C-Chain           | 20 pages of 100, up to two requests a second without a key                                                                 |
+| OP Mainnet, Base, Polygon             | 20 pages of 50. The Polygon token filter can be slow.                                                                      |
+| Injective                             | Partial. ERC-20 transfers omit bank-module sends.                                                                          |
+| Tron                                  | 20 pages of 200, one request a second                                                                                      |
+| TON                                   | 20 pages of 100, about one request a second. Mints and burns are missing.                                                  |
+| NEAR                                  | 5 pages of 100, one request per 10 seconds                                                                                 |
+| Hedera                                | Up to 40 pages of about 60 days each from account creation. Deleted accounts can have gaps.                                |
+| Stellar                               | Partial. One year of payments. Trades, claimable balances and pool operations can also change the balance.                 |
+| XRP Ledger                            | 10 pages of 200, one request per 5 seconds. Includes trust-line changes from offers, AMM trades, checks, escrows and fees. |
+| Arbitrum One, Solana, BNB Smart Chain | Balance only                                                                                                               |
+
+Ethereum and Avalanche C-Chain data powered by Routescan.io APIs. NEAR data powered by NearBlocks.io APIs.
 
 A complete history shows totals, transaction count and dates. A history cut by its page limit, kept
 only in part or missing movements (Injective, Stellar) is partial: no totals or dates, and a note
@@ -437,7 +437,10 @@ Viewing keys stay out of the report. See [report fields and units](EXPORT_SCHEMA
 
 #### Orchard results
 
-Notes in order of their pool position. The current DAPI note query gives no state-transition hash
+The Viewer lists notes in pool order. A complete scan starts at position zero and ends after
+two consecutive proof-verified empty reads. A partial scan leaves the spendable balance unknown.
+
+The current DAPI note query gives no state-transition hash
 or exact time for an encrypted note, so no transaction IDs or dates are shown. With a full viewing
 key, "External sent outputs" leave out notes that also decrypt as the wallet's own change.
 
@@ -449,10 +452,9 @@ show as unavailable. Protocol fees are not reconstructed.
 
 ### What stays local and what the Viewer sends
 
-In builds with Orchard, the lookup frame checks the input before releasing public values. It
-keeps viewing keys local and requests encrypted notes by position. The page can observe input
-types, counts and timing. See [viewing key isolation](SECURITY.md#how-viewing-keys-stay-local).
-
-The [provider directory](../dev/PROVIDERS.md) lists the services for each network. A
-[stablecoin lookup](#stablecoin-address-viewer) can contact several of them. Public reports omit
-viewing keys but can still link addresses to one person.
+A [stablecoin lookup](#stablecoin-address-viewer) can contact several services for the same
+address. Check the [provider directory](../dev/PROVIDERS.md) before submitting a batch.
+If the wallet uses Orchard, confirm that you have the right
+[viewing key](#dash-orchard-viewing-key-viewer). A key can reveal private activity even if it
+cannot spend funds. See [what the outer page receives](../../SECURITY.md#activity-viewer) and
+[how the lookup frame works](../dev/ARCHITECTURE.md#activity-viewer).

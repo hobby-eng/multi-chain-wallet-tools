@@ -5,9 +5,9 @@ It shows what each output pays and what the script requires to spend it. Signing
 stay in your wallet.
 
 Use public test data to evaluate this review build. A failed startup self-test keeps the controls
-locked. An offline inspection cannot establish whether an input is still unspent.
+locked.
 
-[Inspector guide](GUIDE.md) · [Field reference](HELP.md) · [Coins and formats](GUIDE.md#coins-and-formats) · [How it works](#how-it-works) · [Security](SECURITY.md)
+[Inspector guide](GUIDE.md) · [Field reference](HELP.md) · [Coins and formats](GUIDE.md#coins-and-formats) · [How it works](#how-it-works) · [Security](../../SECURITY.md#psbt-inspector)
 
 1. **Review a PSBT.** Inspect inputs, output amounts and destination addresses. Check each
    proposed change address against your wallet. Missing input values can prevent a fee calculation.

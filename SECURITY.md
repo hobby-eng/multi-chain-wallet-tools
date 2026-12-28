@@ -20,23 +20,61 @@ Use the least sensitive input that answers your question. If you know the addres
 in the Viewer. To check an entire account, transfer a public account key or descriptor to the
 Scanner and keep the recovery phrase on the offline computer.
 
-| Tool                                                           | Network | What to protect                                                                                                          |
-| -------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------ |
-| [Derivation Tool](docs/derivation-tool/SECURITY.md)            | Offline | Disconnect before entering a phrase, passphrase or private key. Keep backups and private exports offline.                |
-| [Wallet Activity Viewer](docs/activity-viewer/SECURITY.md)     | Online  | Address associations, viewing keys and API credentials. A viewing key can reveal private activity.                       |
-| [Wallet Discovery Scanner](docs/discovery-scanner/SECURITY.md) | Online  | A connected computer can see any phrase you enter. Public account keys reveal related addresses.                         |
-| [PSBT & Multisig Inspector](docs/psbt-inspector/SECURITY.md)   | Offline | Unsigned transactions, cosigner paths, BIP38 keys and passwords. Check payment and change addresses against your wallet. |
+| Tool                                           | Network | What to protect                                                                                    |
+| ---------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------- |
+| [Derivation Tool](#derivation-tool)            | Offline | Recovery phrases, BIP39 passphrases, keys and backups.                                             |
+| [Wallet Activity Viewer](#activity-viewer)     | Online  | Address associations, viewing keys and API credentials. A viewing key can reveal private activity. |
+| [Wallet Discovery Scanner](#discovery-scanner) | Online  | Recovery candidates, passphrases and the links between addresses in an account.                    |
+| [PSBT & Multisig Inspector](#psbt-inspector)   | Offline | Unsigned transactions, cosigner paths, BIP38 keys and passwords.                                   |
 
 ## Network access and isolation
 
-The standalone Derivation Tool and Inspector block network requests. The desktop launcher
-serves the Derivation Tool to a browser on the same computer over loopback.
+The offline tools block external requests. In the two connected tools, a
+[data provider](docs/dev/PROVIDERS.md) can see the public identifiers you request, your IP address
+and the timing of your queries. A batch can link several accounts. Cardano requests to
+`cardano-mainnet.blockfrost-m1.dmtr.host` also carry your [Demeter key](docs/dev/PROVIDERS.md#cardano-access).
 
-The Scanner derives addresses in an isolated frame. A separate worker handles provider requests.
-The Viewer also isolates viewing keys in builds that support them. A [data provider](docs/dev/PROVIDERS.md)
-can see the requested public identifiers, your IP address and request timing. A batch can link
-several accounts. Cardano requests to `cardano-mainnet.blockfrost-m1.dmtr.host` also carry the
-user's [Demeter key](docs/dev/PROVIDERS.md#cardano-access).
+### Derivation Tool
+
+Disconnect before you [open a wallet](docs/GETTING_STARTED.md#open-the-tool). Keep the recovery phrase,
+passphrase and private exports on a trusted device. The desktop launcher serves the embedded
+page to a browser on the same computer. Closing the launcher leaves the tab open. Close it too.
+
+If you use MHFE, check the [limits of the wallet check](docs/derivation-tool/HELP.md#the-wallet-check-and-its-proof)
+before choosing a word or enabling Telegram compatibility.
+
+### Activity Viewer
+
+Enter public identifiers or a supported viewing key. Never paste a recovery phrase or spending
+key. Input screening cannot distinguish every secret from a permitted value. For example, an
+Orchard outgoing viewing key and a spending key can both be 32 bytes.
+
+When Orchard is available, the [lookup frame](docs/dev/ARCHITECTURE.md#activity-viewer)
+keeps the viewing key local. The outer page can still see input types, counts, timing and
+matching records. A compromised page could imitate the form. Keep [exports](docs/activity-viewer/EXPORT_SCHEMA.md)
+private even when they contain only public records.
+
+### Discovery Scanner
+
+Prefer a [public account key or descriptor](docs/discovery-scanner/GUIDE.md#check-public-input).
+The isolated frame keeps phrases and viewing keys out of provider requests, but a compromised
+computer or extension can read the input. If recovery requires entering a phrase online, use a
+dedicated device. Move recovered funds to a new wallet created offline.
+
+The Scanner checks outgoing requests and reports for known secrets. Those checks can miss
+unrecognised encodings or fragments spread across fields. Verify the file before opening it.
+[Request and export checks](docs/dev/ARCHITECTURE.md#discovery-scanner)
+
+### PSBT Inspector
+
+A decoded transaction can contain misleading amounts, change addresses or signer details.
+[Check the payment](docs/psbt-inspector/GUIDE.md#check-a-payment) against your own records.
+Offline inspection cannot establish that an input is still unspent. Test a new policy and
+its recovery path with a valueless wallet before using it. An unsupported script can lock funds.
+
+Only the [BIP38 panel](docs/psbt-inspector/HELP.md#bip38-keys) needs private keys or passwords.
+Use public keys for policies, descriptors and message verification. **Clear tab** cancels a
+BIP38 batch and removes its inputs and results.
 
 <details>
 <summary>Browser permissions and isolation limits</summary>
@@ -46,17 +84,13 @@ for nodes discovered at runtime. The fetch policy restricts requests to configur
 quorum hosts and public IPv4 addresses on ports 443 and 1443. It excludes cookies, redirects and
 referrers. An allowed IP address alone tells you little about who operates the host.
 
-The Viewer runs provider code in the outer page. A compromised page can imitate the lookup form.
-The isolated frame's requests for encrypted records can still reveal page ranges and timing.
-The Scanner's frame asks the outer page to copy public results to the clipboard. Pattern checks
-can catch a secret sent verbatim and miss an encoded or fragmented value.
-
 The build checks worker creation and restrictions. These checks cannot establish which bytes
 every dynamic worker will execute. Where the policy grants `wasm-unsafe-eval`, scripts can
 compile WebAssembly bytes at runtime.
 
-A content security policy in a `meta` tag cannot enforce `frame-ancestors`. Open the verified
-file directly. If you serve it over HTTP, set a response header that prevents framing.
+Open the verified file directly. If you serve it over HTTP, set the response header
+`Content-Security-Policy: frame-ancestors 'none'`. A policy in a `meta` tag cannot enforce that
+restriction.
 
 [Data flow and trust boundaries](docs/dev/ARCHITECTURE.md#data-flow-and-trust-boundaries)
 
@@ -73,7 +107,8 @@ browser extensions or operating system.
 
 ## Secret handling and memory
 
-Hiding a value conceals it on screen. Clearing the page releases results and wipes mutable
+Switching tabs or leaving the window hides revealed secrets in the Derivation Tool and Inspector.
+Hidden values can remain in memory. Clearing the page releases results and wipes mutable
 buffers where possible. JavaScript strings, browser copies, clipboard history, screenshots,
 swap, crash reports and saved exports can retain data.
 

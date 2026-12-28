@@ -219,9 +219,8 @@ For a new recovery coin:
    tell a short passphrase such as `0` from the position it equals. Hold such a request to an exact
    format check instead, in the vault (as
    `apps/discovery-scanner/src/coins/dash/shielded-stream.ts` does for the Orchard page) and in the
-   Network Worker's payload validators (`apps/discovery-scanner/src/network-executor.ts`);
-   `docs/discovery-scanner/SECURITY.md` names the exception. The guard is defense in depth;
-   opaque-origin sandboxing and `connect-src 'none'` are the primary barrier.
+   Network Worker's payload validators (`apps/discovery-scanner/src/network-executor.ts`).
+   See [request validation](ARCHITECTURE.md#request-validation) for the limits of these checks.
 4. Do not impose a convenience maximum on address counts. Validate against the protocol's actual
    index space, derive in bounded batches, emit progress/findings after each batch, and check
    cancellation while queued and between batches. Keep batch size and user total separate concepts.

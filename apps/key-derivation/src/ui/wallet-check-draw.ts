@@ -6,7 +6,7 @@
 // (packages/crypto-core/src/pbkdf2-sha512.ts has the measurements). Every worker computes the same
 // conditions, so which one finds first depends on how many draws each needed and on its speed,
 // and on the phrase it found only through its byte length (the NFKD and UTF-8 work before PBKDF2
-// takes time per byte), and negligibly (SECURITY.md, "The wallet check and its proof"). Stop
+// takes time per byte), and negligibly (docs/derivation-tool/HELP.md, "The wallet check and its proof"). Stop
 // terminates them all; nothing they held survives. The same workers measure the speed of a draw
 // before one starts.
 import { wordlist } from "@scure/bip39/wordlists/english.js";

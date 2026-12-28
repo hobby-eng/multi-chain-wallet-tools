@@ -166,11 +166,8 @@ upstream produces a warning. The local integrity checks still apply.
   independent cryptographic implementations.
 - The BitcoinerLab compiler is production code here; comparing its result to another call into
   itself is not an independent script oracle.
-- `pnpm test:coverage` measures the coverage of every TypeScript source of the apps and packages
-  and of the tooling's scripts, and [the coverage record](COVERAGE.md) holds the latest result with
-  its scope. The browser suites, the scripts under `apps/*/scripts` and the Rust crates, the
-  launcher's included, are outside it. There is no minimum threshold, and the normal suite does not
-  generate coverage reports.
+- The [coverage record](COVERAGE.md#scope-and-exclusions) lists what the measurement excludes.
+  The normal test suite has no coverage threshold.
 - Vector acquisition in `apps/psbt-inspector/tests/independent-audit/update-vectors.mjs` is pinned
   and explicit. Tests use stored fixtures without network access. Changes to its parsers must
   assert expected suite counts so that silently extracting fewer vectors cannot look like success.

@@ -122,6 +122,11 @@ spending or viewing key, or Demeter key is in the report.
 
 File names carry the time, as in `wallet-discovery-report-<time>.csv`.
 
+**If a download times out**, check your downloads before trying again. The page allows 15 seconds
+to save the file and another two seconds to receive confirmation. If the file was saved in time,
+a late confirmation can correct the message for up to a minute, unless you cleared the results
+or started another scan.
+
 <a id="scanner-handoff"></a>
 
 #### Recommended recovery path
@@ -306,6 +311,11 @@ Check the [receive and change minimums](#receive-and-change-minimums) if the wal
 gap between addresses. A minimum tells the Scanner how far to look even when it finds nothing.
 The [gap limit](#gap-limit-and-large-scans) determines how far to continue after a match.
 
+A missing history response leaves earlier activity unknown. A token balance can mark an address
+as used even when there are no native coins left. If several identifiers resolve to the same
+Hedera account, count that account once. Before acting on a match, verify the address, path and
+amount in a trusted wallet. Even a synchronised index can return an incorrect balance.
+
 <a id="scanner-coin-note"></a>
 
 #### What a coin's scan covers
@@ -409,8 +419,13 @@ Scans the whole Orchard shielded pool for notes of the account `m/32'/5'/a'`
 the vault decrypts with the account's viewing key. It stops after two empty answers in a
 row or at 4,096 pages.
 
-A full pool scan costs time and traffic however little the wallet holds, so untick it for a wallet
-that never held shielded Dash.
+**Spendable balance** requires a complete scan with a full viewing key. An incoming viewing key
+shows received notes but cannot tell whether you spent them. An outgoing viewing key shows
+only sent notes. Neither gives a current balance. Note counts and amounts alone cannot tell
+you how many transactions took place, when they happened or what fees you paid.
+
+Skip the pool scan if the wallet never held shielded funds. It reads the whole pool regardless
+of how many notes belong to you.
 
 <a id="scanner-legacy-mobile"></a>
 
@@ -609,4 +624,4 @@ or transaction hashes. Your Demeter key is also needed for Cardano requests.
 
 The [provider directory](../dev/PROVIDERS.md) lists destinations and versions. Each service
 can associate the addresses in a batch with your IP address and request times. See
-[request validation and cancellation](SECURITY.md#request-limits-and-cancellation).
+[request limits and cancellation](../dev/ARCHITECTURE.md#request-limits-and-cancellation).

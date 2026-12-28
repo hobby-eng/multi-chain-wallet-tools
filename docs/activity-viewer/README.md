@@ -7,7 +7,7 @@ available, payments and token transfers. Each result identifies its network and 
 This tool connects to public providers. Never enter a recovery phrase or spending key. If a
 startup self-test fails, lookups stay disabled.
 
-[Viewer guide](GUIDE.md) · [Field reference](HELP.md) · [Providers and API versions](../dev/PROVIDERS.md) · [How it works](#how-it-works) · [Security](SECURITY.md)
+[Viewer guide](GUIDE.md) · [Field reference](HELP.md) · [Providers and API versions](../dev/PROVIDERS.md) · [How it works](#how-it-works) · [Security](../../SECURITY.md#activity-viewer)
 
 1. **Check one address or a batch.** Each row includes the network and lookup status. A confirmed
    zero balance can coexist with past payments. A failed request leaves the balance unknown.

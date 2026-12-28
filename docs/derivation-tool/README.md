@@ -53,10 +53,7 @@ The **Release passport** identifies the failed check.
 
 ## Backup methods
 
-**Password protection for a steel plate.** The author of this project developed
-[MHFE](https://github.com/hobby-eng/mhfe), an experimental encryption scheme for recovery phrases.
-Its [specification](https://github.com/hobby-eng/mhfe-spec) describes how to restore the
-original words. The encrypted backup itself is a list of words you can stamp on a plate.
+**Choosing a size for an MHFE backup**
 
 - A 24-word phrase always produces 24 words.
 - A 12-, 15-, 18- or 21-word phrase can keep its length or use a 24-word container.
@@ -64,10 +61,8 @@ original words. The encrypted backup itself is a list of words you can stamp on 
   and store it separately. Keep the [recovery settings](HELP.md#mhfe-encrypted-backup).
   MHFE encrypts the words only. A wallet's BIP39 passphrase is a separate secret.
 
-**Alternative ways to record words.** [MnemoCode](https://github.com/hobby-eng/mnemocode)
-can encode each word as a number, a Unicode code or a colour. For a less conspicuous backup,
-you can embed the codes in the legend of a cross-stitch pattern. Keep the legend intact.
-Changing the notation or masking it with dates leaves the underlying phrase unencrypted.
+**MnemoCode records.** A cross-stitch backup needs its legend. Store any masking dates
+separately. Anyone who knows the dates can reverse the masking.
 
 | Goal                                              | Method                                                 | What you need to recover                                                                                           |
 | ------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
@@ -79,8 +74,8 @@ Changing the notation or masking it with dates leaves the underlying phrase unen
 | Require several groups of holders                 | [SSKR](HELP.md#sskr-shares)                            | Enough shares within each required group and enough complete groups                                                |
 | Give several recipients ways to unlock one backup | [Gordian Seed Envelope](HELP.md#gordian-seed-envelope) | The envelope and a valid unlock method, such as its password, a recipient key or enough shares                     |
 
-**Original Seedshift** can return more than one phrase if the last word is missing. Store that
-word and the exact dates separately from the codes. The dates cannot authenticate the backup.
+**Original Seedshift** can return more than one phrase if the last word is missing. Keep that
+word with your dates. The dates cannot authenticate the backup.
 
 Shares from different schemes or different splits cannot be mixed. A threshold of two out of three
 means any two matching shares can recover the secret. Store them separately.
@@ -89,7 +84,7 @@ means any two matching shares can recover the secret. Store them separately.
 in a fresh session. Apply the original BIP39 passphrase and compare a complete receiving address
 at a known path. An incorrect MHFE password can produce a plausible phrase.
 
-[Security and memory limits](SECURITY.md) · [Startup and full self-tests](../dev/SELF_TESTS.md#key-derivation-tool)
+[Security and memory limits](../../SECURITY.md#derivation-tool) · [Startup and full self-tests](../dev/SELF_TESTS.md#key-derivation-tool)
 
 ## How it works
 

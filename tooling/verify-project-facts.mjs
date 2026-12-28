@@ -59,7 +59,6 @@ const security = read("SECURITY.md");
 const architecture = read("docs/dev/ARCHITECTURE.md");
 const scannerHelp = read("docs/discovery-scanner/HELP.md").replaceAll(/\s+/gu, " ");
 const verification = read("docs/dev/VERIFICATION.md");
-const scannerSecurity = read("docs/discovery-scanner/SECURITY.md");
 const notices = read("docs/THIRD_PARTY_NOTICES.md");
 const scannerEstimate = read("apps/discovery-scanner/src/scan-estimate.ts");
 // The Scanner's coin registry as the canonical Multi-Chain build composes it, the one it ships.
@@ -136,7 +135,7 @@ for (const path of [
 }
 for (const tool of PRODUCT_FACTS.tools) requireText(security, tool, "Security policy tool list");
 requireText(
-  scannerSecurity,
+  architecture,
   `only ${networkOperationCount} fixed read operations`,
   "Discovery network-operation count",
 );
@@ -195,7 +194,7 @@ for (const [path, text] of [
   ["docs/dev/VERIFICATION.md", verification],
   ["docs/dev/ARCHITECTURE.md", architecture],
   ...profileToolIds(BUILD_PROFILES["multi-chain"]).flatMap((id) =>
-    ["README.md", "GUIDE.md", "HELP.md", "SECURITY.md"].map((name) => {
+    ["README.md", "GUIDE.md", "HELP.md"].map((name) => {
       const path = toolDocs(id) + "/" + name;
       return [path, read(path)];
     }),

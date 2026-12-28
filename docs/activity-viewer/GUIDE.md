@@ -53,4 +53,4 @@ report private if it ties addresses to one another.
 
 See [report columns and accounting rules](EXPORT_SCHEMA.md) before adding balances across rows.
 
-[Privacy and limits](SECURITY.md) · [Stablecoin lookups](HELP.md#viewer-input-stablecoins)
+[Privacy and limits](../../SECURITY.md#activity-viewer) · [Stablecoin lookups](HELP.md#viewer-input-stablecoins)

@@ -96,13 +96,9 @@ path only after the [timelock](#additional-condition-timelocks).
 - **Recovery key**: M-of-N now, or one recovery key later.
 - **Recovery multisig**: M-of-N now, or R-of-K recovery keys later.
 - **Flexible multisig**: a primary M-of-N now, or a backup committee later.
-- **Decaying multisig**: M-of-N now, a lower threshold of the same keys later. Over Bitcoin's P2WSH
-  and Taproot, where Bitcoin Core's Miniscript allows no repeated key, it is one `thresh()` of the
-  keys and one timelock for each signature the threshold drops; Legacy P2SH and the other coins
-  keep two branches.
-- **Expanding multisig**: M-of-N now, the same keys plus additional ones later. Over Bitcoin's
-  P2WSH and Taproot it is one `thresh()` in which each additional key counts only after the
-  timelock, so the later threshold is at most the immediate one.
+- **Decaying multisig** needs fewer signatures from the same group after the lock expires.
+- **Expanding multisig** lets additional keys sign later. For Bitcoin P2WSH and Taproot, the later
+  threshold cannot exceed the initial one. See [timed policies](../reference/MULTISIG.md#timed-policies-in-the-inspector).
 - **Escalating timelocked recovery**: M-of-N now, recovery keys after the first lock, emergency
   keys after the second.
 - **Custom Bitcoin Miniscript**: your own fragment (Multi-Chain Edition, Bitcoin only).
@@ -423,14 +419,13 @@ Two sub-tabs, Encrypt first. **Encrypt** makes
 strings of paper wallets and some exports, from private keys under a password; **Decrypt** recovers
 the private keys from such strings.
 
-The keys and the password stay in this page, and scrypt takes about 16 MiB of memory per key. The
-page derives the address and checks it against the address hash in the key, so a wrong password
-fails instead of giving a wrong key, and so does a coin or network whose address differs.
+The page processes one key at a time. Scrypt needs about 16 MiB per key. Only keys without
+EC multiplication (prefix bytes `0x01 0x42`) are supported. Keys made from an intermediate
+code are refused. The [coin and network](#coin-network-keys-and-password) determine the address
+hash used to check a key.
 
-Where two write the same address, such as Bitcoin and Bitcoin Cash in its legacy form, the hash
-matches for both and does not tell which one the key was made for. Only keys without EC
-multiplication (prefix bytes `0x01 0x42`) are supported; keys made from an
-intermediate code are refused.
+**Clear tab** cancels the batch, removes the fields and results in both sub-tabs and restores
+the initial settings.
 
 Sweep a recovered key into a new wallet address rather than importing it.
 
@@ -452,8 +447,8 @@ CashAddr text is refused as a wrong password.
 separated by lines, spaces, commas or semicolons, with repeats read once. **BIP38 password** is
 masked until **Show**.
 
-**Decrypt keys** works one key at a time ("Decrypting 3 of 10…"); **Clear tab** in the heading
-empties the fields and results of both sub-tabs and puts their settings back.
+**Decrypt keys** shows progress for the batch. A password or address mismatch stops the
+affected key from appearing as a verified result.
 
 <a id="inspector-bip38-results"></a>
 
@@ -472,20 +467,16 @@ against your backup before importing.
 
 #### Encrypt: coin, keys and password
 
-**Coin** and **Network** choose the P2PKH address that BIP38 hashes into the encrypted key, as on
-Decrypt: a key encrypted for Litecoin reads as a wrong password in a Bitcoin wallet. Bitcoin Cash
-keys hash the legacy form of the address, as Bitcoin Cash wallets with BIP38 read them.
+Check the [coin and network](#coin-network-keys-and-password) against the wallet that will
+decrypt the key. A wrong selection can look like a password error.
 
 **BIP38 password** and **Confirm password** must match, and both are masked until **Show**, as the
 private keys are. **Encrypt keys** works one key at a time ("Encrypting 3 of 10…"), and each
 encrypted key is decrypted again before it shows: one that does not give back its key is refused.
 
-When it ends, the passwords are emptied and the key field is masked again; **Clear tab** in the
-heading empties the fields and results of both sub-tabs and puts their settings back. A weak
-password is the weak point: anyone with the encrypted key can test guesses against its address
-hash, slowed only by scrypt.
-
-Losing the password loses the key.
+After encryption the page empties the password fields and masks the keys again.
+Keep the password separate from the backup. A weak password leaves the key at risk,
+and a lost password can leave you unable to recover it.
 
 <a id="inspector-bip38-plain-keys"></a>
 
