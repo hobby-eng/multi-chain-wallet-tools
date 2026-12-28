@@ -245,7 +245,7 @@ Encryption starts when you leave the field or press Enter. The password is norma
 
 ##### BIP38 status and error lines
 
-The status line shows "Encrypting n of N…", then "Encrypted N generated private keys. Press Show private keys to view or copy them." A change of the results or the password discards the encrypted keys and starts again. So does another result tab, such as Change: the keys encrypted are always those of the rows shown. The error line says why encryption stopped: the self-test has not passed, the address branch is no longer available, or the worker failed; keys encrypted before the failure are discarded with the request. With an empty password, or a result type that has no BIP38 encoding, nothing starts.
+The status line shows "Encrypting n of N…", then "Encrypted N generated private keys. Press Show private keys to view or copy them." A change of the results or the password discards the encrypted keys and starts again. So does another result tab, such as Change: the keys encrypted are always those of the rows shown. The error line says why encryption stopped: the self-test has not passed, the address branch is no longer available, or the worker failed; keys encrypted before the failure stay in the results until the next attempt or a change of the results or the password. With an empty password, or a result type that has no BIP38 encoding, nothing starts.
 
 <a id="feature-bip85"></a>
 
@@ -2043,7 +2043,7 @@ Sign message signs in the derivation worker and checks the signature against the
 
 #### Signature, Copy and local verification
 
-The signature, labelled by format: Base64 for BIP-322 and compact signatures, 0x hex (r, s, v) for EIP-191 and TIP-191, Base58 for Solana, JSON for NEAR, TON and ADR-036, COSE hex for Cardano. Copy puts it on the clipboard; it is public data meant for the verifier, but other programs can read the clipboard, so paste it promptly, with the exact message. The line "Verified locally against the selected address" and the format, such as "BIP-322 simple", confirms that this page's verifier accepts it; check it with the software that will verify it as well.
+The signature, labelled by format: Base64 for BIP-322, compact and Stellar SEP-53 signatures, a Base64 SignatureMap for Hedera, 0x hex (r, s, v) for EIP-191 and TIP-191, Base58 for Solana, JSON for NEAR, TON and ADR-036, COSE hex for Cardano. Copy puts it on the clipboard; it is public data meant for the verifier, but other programs can read the clipboard, so paste it promptly, with the exact message. The line "Verified locally against the selected address" and the format, such as "BIP-322 simple", confirms that this page's verifier accepts it; check it with the software that will verify it as well.
 
 <a id="deriver-message-verification-signature"></a>
 
@@ -2511,7 +2511,7 @@ The bar counts finished scans ("Completed 1 of 3 scans"), and a row per phrase o
 
 ### Scan coverage
 
-The second panel sets what is checked and how far: component boxes for Dash, the coin's own path profiles otherwise, and an optional custom derivation path with its range. Each part or profile has its own box and its own help, and a part left unticked is not scanned. Its estimate counts the minimum address batches, each custom path's own batches, the 20-address gaps after used addresses, the identity proof calls (from the empty-gap limit, where a scan that finds none stops, to the maximum attempts) and the parallel requests, and changes with every box and with the custom path's range.
+The second panel sets what is checked and how far: component boxes for Dash, the coin's own path profiles otherwise, and an optional custom derivation path with its range. Each Dash part has its own box and its own help, and a part left unticked is not scanned; the path profiles of any other coin are all scanned, and one **?** describes them. Its estimate counts the minimum address batches, each custom path's own batches, the 20-address gaps after used addresses, the identity proof calls (from the empty-gap limit, where a scan that finds none stops, to the maximum attempts) and the parallel requests, and changes with every box and with the custom path's range.
 
 <a id="scanner-dash-core"></a>
 
@@ -2811,7 +2811,7 @@ Starts the lookup; the label follows the coin and type, such as **Detect type an
 
 ### Query and scan diagnostics
 
-Stays visible during and after every query, so a failure shows where it stopped. **State** reads Idle, Running, then passed or failed; **Mode / network** shows the type or coin and network, such as `auto · mainnet`; **Remote source** names the provider; **Requests / pages** counts requests or pool pages, and reads Not measured for the coins besides Dash, whose lookups count none; **Height / protocol** gives the platform height and protocol version of a Dash proof; **Remote time** and **Timing** give the provider's time and the remote, local and total milliseconds, or only the total where remote time is not measured. The line below names the current or failed stage. Each lookup, a coin or network change and Clear all start the panel afresh.
+Stays visible during and after every query, so a failure shows where it stopped. **State** reads Idle, Running, then Complete or Stopped; **Mode / network** shows the type or coin and network, such as `auto · mainnet`; **Remote source** names the provider; **Requests / pages** counts requests or pool pages, and reads Not measured for the coins besides Dash, whose lookups count none; **Height / protocol** gives the platform height and protocol version of a Dash proof; **Remote time** and **Timing** give the provider's time and the remote, local and total milliseconds, or only the total where remote time is not measured. The line below names the current or failed stage. Each lookup, a coin or network change and Clear all start the panel afresh.
 
 ### Query settings
 
@@ -2889,7 +2889,7 @@ Run the full self-test runs the startup checks again, on public test data only: 
 
 ### Results (Viewer)
 
-The heading names what was read, such as "Bitcoin address activity" or "Recovered shielded activity". The summary gives the balance and totals, and a completeness line says whether the history is complete or capped and what is missing. The **Activity ledger** runs oldest to newest. A batch gives each value its own result and lists failed values apart.
+The heading names what was read, such as "Bitcoin address activity" or "Recovered shielded activity". The summary gives the balance and totals, and a completeness line says whether the history is complete or capped and what is missing. The list is named for the lookup: the **Activity ledger** of an Orchard key runs oldest to newest; the **Transaction ledger** of a Dash Core address, the **Platform transition ledger** of a Platform address and the transactions of a Cardano address run newest first. A batch gives each value its own result and lists failed values apart.
 
 <a id="viewer-export"></a>
 
@@ -3308,7 +3308,7 @@ TON's 24-word phrase has no proposal document; its reference implementation, [to
 
 ### BIP16: Pay to script hash
 
-[BIP16](https://github.com/bitcoin/bips/blob/master/bip-0016.mediawiki) defines pay to script hash (P2SH): an output commits to the HASH160 of a redeem script, which the spender reveals and satisfies. [BIP13](https://github.com/bitcoin/bips/blob/master/bip-0013.mediawiki) gives P2SH its own address version, 3… on Bitcoin and 7… on Dash. A redeem script holds at most 520 bytes, so a P2SH multisig has at most 15 compressed keys. The Deriver's [multisig panel](#multisig-wallet-from-recovery-phrases) and the Inspector's [multisig wallet](#multisig-wallet-from-public-keys), [script decoder](#decode-script-or-descriptor) and [policy builder](#build-multisig-policy) handle P2SH for Bitcoin and Dash, in both editions.
+[BIP16](https://github.com/bitcoin/bips/blob/master/bip-0016.mediawiki) defines pay to script hash (P2SH): an output commits to the HASH160 of a redeem script, which the spender reveals and satisfies. [BIP13](https://github.com/bitcoin/bips/blob/master/bip-0013.mediawiki) gives P2SH its own address version, 3… on Bitcoin and 7… on Dash. A redeem script holds at most 520 bytes, so a P2SH multisig has at most 15 compressed keys. The Deriver's [multisig panel](#multisig-wallet-from-recovery-phrases) handles P2SH for Bitcoin and Dash. The Inspector's [script decoder](#decode-script-or-descriptor) and [policy builder](#build-multisig-policy) handle it for Bitcoin, Bitcoin Cash, Dash, Dogecoin and Litecoin, and its [multisig wallet](#multisig-wallet-from-public-keys) for all of these but Dogecoin. The Dash Community Edition handles Dash only.
 
 <a id="standard-bip21"></a>
 
@@ -3442,6 +3442,7 @@ The length is part of the path, so a 12-word and a 24-word child at one index ar
 | HRP                                   | Encoding                               | Format                                                                                                                                                             |
 | ------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | cosmos, inj                           | Bech32                                 | [Cosmos and Injective accounts](#cosmos-and-injective-addresses)                                                                                                   |
+| avax, fuji                            | Bech32                                 | [Avalanche X-Chain and P-Chain addresses](#avalanche-x-chain-and-p-chain-addresses)                                                                                |
 | addr, stake, acct_xvk…                | Bech32, no length limit                | [Cardano addresses and keys](#cardano-addresses-and-keys) ([CIP-5](#cip-5-bech32-prefixes-for-cardano))                                                            |
 | zs, zxviews, secret-extended-key-main | Bech32, no length limit                | [Zcash Sapling](#zcash-address-and-key-forms) ([ZIP-173](#zip-173-bech32-for-zcash))                                                                               |
 | u, uview, uivk                        | Bech32m with F4Jumble, no length limit | [Zcash unified encodings](#zcash-address-and-key-forms) ([ZIP-316](#zip-316-unified-addresses-and-viewing-keys))                                                   |
@@ -3510,7 +3511,7 @@ Children follow Khovratovich and Law's [BIP32-Ed25519](https://input-output-hk.g
 
 ### CIP-5: Bech32 prefixes for Cardano
 
-[CIP-5](https://github.com/cardano-foundation/CIPs/blob/master/CIP-0005/README.md) fixes the [Bech32](#bip173-and-bip350-bech32-and-bech32m) prefixes of Cardano's texts: `addr` and `stake` for addresses, and for keys prefixes such as `root_xsk`, `acct_xsk`, `acct_xvk`, `addr_xvk`, `addr_vk` and `stake_vk`, where `_sk` or `_xsk` marks a secret key and `_vk` or `_xvk` a public one. The Deriver shows Cardano keys under these prefixes without BIP173's length limit ([Cardano addresses and keys](#cardano-addresses-and-keys)); the Activity Viewer accepts the public ones, and the connected tools' public-input guard refuses any secret-key prefix.
+[CIP-5](https://github.com/cardano-foundation/CIPs/blob/master/CIP-0005/README.md) fixes the [Bech32](#bip173-and-bip350-bech32-and-bech32m) prefixes of Cardano's texts: `addr` and `stake` for addresses, and for keys prefixes such as `root_xsk`, `acct_xsk`, `acct_xvk`, `addr_xvk`, `addr_vk` and `stake_vk`, where `_sk` or `_xsk` marks a secret key and `_vk` or `_xvk` a public one. The Deriver shows Cardano keys under these prefixes without BIP173's length limit ([Cardano addresses and keys](#cardano-addresses-and-keys)); the Activity Viewer takes only `addr1…` and `stake1…` texts and refuses a public key, which names no address, and the connected tools' public-input guard refuses any secret-key prefix.
 
 <a id="standard-cip8"></a>
 
@@ -3590,7 +3591,7 @@ An Ethereum address is 0x and 40 hex digits, the last 20 bytes of Keccak-256 of 
 
 ### EIP-191: Signed data
 
-[EIP-191](https://eips.ethereum.org/EIPS/eip-191) starts every signed message with 0x19 and a version byte, so that it can never be read as a transaction. Version 0x45 is `personal_sign`: "\x19Ethereum Signed Message:\n", the message's length in bytes in decimal and the message, hashed with Keccak-256 and signed with a recoverable secp256k1 signature. The Deriver's [message signing](#message-signing-and-verification) writes it for Ethereum (valid on every EVM network) and Ethereum Classic and verifies by recovering the signer's address. Tron ([TIP-191](#tip-191-tron-signed-messages)) and Hedera ([HIP-820](#hip-820-hedera-message-signing)) use the same envelope under another name. Versions 0x00 and 0x01 are not offered.
+[EIP-191](https://eips.ethereum.org/EIPS/eip-191) starts every signed message with 0x19 and a version byte, so that it can never be read as a transaction. Version 0x45 is `personal_sign`: "\x19Ethereum Signed Message:\n", the message's length in bytes in decimal and the message, hashed with Keccak-256 and signed with a recoverable secp256k1 signature. The Deriver's [message signing](#message-signing-and-verification) writes it for Ethereum (valid on every EVM network), Ethereum Classic, Avalanche's C-Chain, BNB Smart Chain, Polygon and, as one of two formats, Injective, and verifies by recovering the signer's address. Tron ([TIP-191](#tip-191-tron-signed-messages)) and Hedera ([HIP-820](#hip-820-hedera-message-signing)) use the same envelope under another name. Versions 0x00 and 0x01 are not offered.
 
 <a id="standard-hip820"></a>
 
@@ -3696,7 +3697,7 @@ BLS12-381 is a pairing-friendly Weierstrass curve that Sean Bowe designed for Zc
 
 ### Curves, signatures and addresses by coin
 
-The table lists every coin and the key types of Dash Platform, Dash masternodes and the Zcash shielded pools. Each coin's section names its [key tree and paths](#derivation-path). Arbitrum One, OP Mainnet, Base and Gnosis appear only in the Discovery Scanner and the Activity Viewer, which derive them at Ethereum's path; the Deriver shows their addresses under Ethereum.
+The table lists every coin and the key types of Dash Platform, Dash masternodes and the Zcash shielded pools. Each coin's section names its [key tree and paths](#derivation-path). Arbitrum One, OP Mainnet, Base and Gnosis are entries of their own only in the Discovery Scanner, which derives them at Ethereum's paths, and in the Activity Viewer. The Deriver shows their addresses under Ethereum, and names the first three as networks of USDC.
 
 | Coin or key type                      | Curve                   | Signatures                        | Address format                                                                                                                            |
 | ------------------------------------- | ----------------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
@@ -3957,7 +3958,7 @@ A private key is a secret number: whoever knows it can sign for the coins and ac
 
 A public key is the private key times the curve's base point, a fast calculation that cannot practically be reversed. It can be given to anyone who needs to verify signatures or derive addresses. An address is usually a hash of it, which keeps the address short and hides the key until it first signs; Taproot (its tweaked output key), Solana, Stellar and NEAR put the key itself in the address, and TON and Cardano hash it.
 
-A [secp256k1](#secp256k1) public key has three encodings: compressed (33 bytes), which Bitcoin, Dash and the other UTXO coins hash; uncompressed (65 bytes), whose coordinates Ethereum hashes with Keccak-256, so the Deriver shows it for Ethereum and Ethereum Classic; and x-only (32 bytes, [BIP340](#bip340-schnorr-signatures)), which Taproot uses for the internal and output keys. The compressed and uncompressed forms of one key give different addresses, which is why a [WIF](#wif-wallet-import-format) records which one the wallet used. Orchard and Sapling addresses carry a diversified transmission key pk_d rather than the spending public key.
+A [secp256k1](#secp256k1) public key has three encodings: compressed (33 bytes), which Bitcoin, Dash and the other UTXO coins hash; uncompressed (65 bytes), whose coordinates Ethereum hashes with Keccak-256, so the Deriver shows it for Ethereum, Ethereum Classic, Avalanche's C-Chain, BNB Smart Chain and Polygon; and x-only (32 bytes, [BIP340](#bip340-schnorr-signatures)), which Taproot uses for the internal and output keys. The compressed and uncompressed forms of one key give different addresses, which is why a [WIF](#wif-wallet-import-format) records which one the wallet used. Orchard and Sapling addresses carry a diversified transmission key pk_d rather than the spending public key.
 
 <a id="concept-receive-and-change"></a>
 
@@ -4421,7 +4422,7 @@ Path `m/49'/2'/account'/branch/index` ([BIP49](#bip49-nested-segwit-accounts)). 
 
 The Deriver, the Scanner (seed scan) and the Viewer offer NEAR mainnet. Keys are [Ed25519](#ed25519) keys by [SLIP-10](#slip-10-key-derivation-on-other-curves), every level hardened, on two tabs: `m/44'/397'/i'`, where i = 0 is the path of the `near-seed-phrase` library, and Ledger. The address is the key's implicit account, the 64 lowercase hex digits of its public key ([NEAR implicit account and keys](#near-implicit-account-and-keys)); the tools do not find named accounts such as `name.near`. Message signing follows [NEP-413](#nep-413-near-message-signing).
 
-FastNEAR's free JSON-RPC `free.rpc.fastnear.com` answers `view_account` of each implicit account at final finality, one request at a time, 20 per batch. The balance is the liquid amount in yoctoNEAR (10^24 per NEAR); staked or locked NEAR is not read. The Viewer takes the public key (`ed25519:…`) or the 64-hex account, and the Scanner checks both layouts.
+FastNEAR's free JSON-RPC `free.rpc.fastnear.com` answers `view_account` of each implicit account at final finality, one request at a time, 20 per batch. The balance is the liquid amount in yoctoNEAR (10^24 per NEAR); staked or locked NEAR is not read. The Viewer takes the account's public key (`ed25519:…`) and refuses the 64-hex account ID, which cannot be told from a private key; the Scanner checks both layouts.
 
 <a id="coin-near-ledger"></a>
 
