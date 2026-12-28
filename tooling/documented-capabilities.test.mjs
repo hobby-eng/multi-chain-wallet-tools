@@ -1,6 +1,6 @@
 // The documents state what the code does (AUD-036-DOC002): the Inspector's coins, the EVM networks,
-// the Network Worker's operations, the MnemoCode version and record, MHFE's lack of a QR route, and
-// the Deriver's path guide and watch-only exports.
+// the Network Worker's operations, the MnemoCode version and record, MHFE's lack of a QR route, the
+// README's coins and derivation paths, and the Deriver's path guide and watch-only exports.
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { helpSections } from "./help-document.mjs";
@@ -9,8 +9,9 @@ import { PSBT_INSPECTOR_COIN_IDS } from "./psbt-inspector-coins.mjs";
 import { PublicActivityReport } from "../apps/activity-viewer/src/export-public.ts";
 import { deriveDashMultisig } from "../packages/coin-protocols/src/coins/dash/multisig.ts";
 import { DerivationInput } from "../packages/coin-protocols/src/coins/derivation-input.ts";
-import { COIN_ADAPTERS } from "../packages/coin-protocols/src/coins/registry.ts";
+import { COIN_ADAPTERS, COIN_FAMILIES } from "../packages/coin-protocols/src/coins/registry.ts";
 import { clearDerivationResult } from "../packages/crypto-core/src/secrets.ts";
+import ACCOUNT_COINS from "../packages/public-data-providers/src/account-coins.json" with { type: "json" };
 import EVM_NETWORKS from "../packages/public-data-providers/src/evm-networks.json" with { type: "json" };
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -98,6 +99,38 @@ describe("the documented capabilities", () => {
     expect(dash).toContain(`**MnemoCode ${version}**`);
     expect(dash).toContain("MNC1, or MNC2 with repair words");
     expect(dash).not.toMatch(/QR transfer, cancellation/u);
+  });
+
+  // The README's overview named three coins, and its derivation table Bitcoin, Dash and Ethereum alone.
+  it("name every coin and derivation path of the Deriver in the README", () => {
+    const readme = read("README.md");
+    const section = (heading) => readme.split(`# ${heading}\n`)[1]?.split(/\n#+ /u)[0] ?? "";
+    const rows = section("Supported standard derivation defaults")
+      .split("\n")
+      .filter((line) => line.startsWith("| ["))
+      .map((line) => line.replaceAll(/account|branch|role|index/gu, "0"));
+    const coins = COIN_ADAPTERS.filter(({ token }) => token === undefined);
+    const missing = coins.filter(({ group, pathPreview }) => {
+      const [path] = pathPreview({
+        network: "mainnet",
+        account: 0,
+        branch: 0,
+        start: 0,
+        count: 1,
+      }).split(" · ");
+      // A type of several keys a row, or of none, has its path in words; its coin must be there.
+      const shown = /^m(?:\/\d+'?)+$/u.test(path) ? `\`${path}\`` : "";
+      return !rows.some((row) => row.startsWith(`| [${group}]`) && row.includes(shown));
+    });
+    expect(missing.map(({ id }) => id)).toEqual([]);
+    const overview = section("Coins and networks of each tool");
+    const names = [
+      ...COIN_FAMILIES.map(({ label }) => label),
+      ...Object.values(ACCOUNT_COINS).map(({ label }) => label),
+      ...Object.values(EVM_NETWORKS).map(({ label }) => label),
+    ];
+    // The Deriver's "BNB Smart Chain" is the connected tools' "BNB Chain".
+    expect(names.filter((name) => name !== "BNB Chain" && !overview.includes(name))).toEqual([]);
   });
 
   // AUD-043-DOC002: the guide put every index at the third level and later called it the last
