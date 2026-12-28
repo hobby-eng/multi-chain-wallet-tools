@@ -1,6 +1,6 @@
 # Activity Viewer Dash export schema
 
-Dash JSON exports use `schema: "wallet-activity-viewer-export"` and `version: 3`. CSV and XLSX detail rows carry `schema_version=3`. The same rules apply to individual results and Dash or mixed batches. Bitcoin and Ethereum use their separate normalized public-activity export schema.
+Dash JSON exports use `schema: "wallet-activity-viewer-export"` and `version: 3`. CSV and XLSX detail rows carry `schema_version=3`. The same rules apply to individual results and Dash or mixed batches. Every other coin uses the separate normalized public-activity export schema.
 
 Text report entry points accept only `csv` or `json`; the public-address file exporter also accepts `xlsx`. `PublicReportFormat` supplies the common runtime admission and format types. Unsupported, empty or missing choices fail with `export.report.format` before timestamp formatting, file naming or serialization. They never select another format as a fallback. Existing function entry points remain available alongside their class owners.
 
