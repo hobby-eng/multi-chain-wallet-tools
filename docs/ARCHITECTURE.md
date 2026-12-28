@@ -10,21 +10,22 @@ The arrows show what each tool can send and where. Only the Viewer and Scanner c
 code and processing steps.
 
 ```mermaid
-flowchart TB
-    subgraph offline["Offline tools"]
-        direction LR
-        D["Deriver"] --> Keys["Addresses, keys and backups"]
-        I["Inspector"] --> Review["Transaction and policy review"]
-    end
-    subgraph connected["Connected tools"]
-        direction LR
-        V["Viewer"] -->|"Public queries or pool ranges"| P["Network providers"]
-        Vault["Scanner · isolated frame"] -->|"Public lookups or pool ranges"| W["Scanner · network worker"]
-        W -->|"Allowed requests"| P
-        P -->|"Records"| V
-        P -->|"Records"| W
-        W -->|"Results"| Vault
-    end
+flowchart LR
+    Seed["BIP39 seed phrase"] --> Offline["Offline Deriver"]
+    Offline --> Material["Addresses, keys, descriptors"]
+
+    Seed --> Vault["Scanner Secret Vault<br/>network denied"]
+    Watch["Public key or descriptor"] --> Vault
+    Vault --> Public["Validated public lookup material"]
+    Public --> Worker["Network Worker"]
+    Worker --> Providers["Blockchain data providers"]
+    Providers --> Worker
+    Worker --> Results["Discovery results"]
+
+    Known["Known public address,<br/>Identity, or viewing capability"] --> Viewer["Connected Viewer"]
+    Viewer --> Providers
+
+    Psbt["PSBT / script / descriptor"] --> Inspector["Offline Inspector"]
 ```
 
 | Tool                                                        | What you enter                                       | What leaves the device                                                                                      |
