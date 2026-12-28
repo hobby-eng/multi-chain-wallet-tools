@@ -1,7 +1,8 @@
 # Wallet Activity Viewer
 
-The Viewer looks up a known address, a list of addresses or a Dash record. It shows balances and,
-where available, payments and token transfers. Each result identifies its network and data source.
+The Viewer checks public addresses on Bitcoin, Ethereum, Dash, Solana, Cardano and
+[other networks](../../README.md#supported-coins-and-networks). It shows balances and, where
+available, payments and token transfers. Each result identifies its network and data source.
 
 This tool connects to public providers. Never enter a recovery phrase or spending key. If a
 startup self-test fails, lookups stay disabled.
@@ -21,7 +22,7 @@ startup self-test fails, lookups stay disabled.
 5. **Export the results.** Use CSV or Excel for a spreadsheet and JSON for nested records.
    Check which rows overlap and which histories are partial before calculating totals.
 
-[Report fields and units](docs/EXPORT_SCHEMA.md) · [Supported networks](../../README.md#supported-coins-and-networks)
+[Report fields and units](docs/EXPORT_SCHEMA.md)
 
 ## How it works
 

@@ -48,31 +48,52 @@ between applications.
 3. **Create child wallets with BIP85.** Derive a separate recovery phrase for each wallet and
    inspect its addresses alongside the parent wallet. The same parent and child settings reproduce
    the same phrase.
-4. **Recover a wallet.** Find a known address across a range of indexes or compare several
-   candidate phrases with their own BIP39 passphrases. You can also rebuild a multisig wallet
-   from its cosigners' keys and spending policy.
+4. **Recover a wallet.** Search for missing words or find a known address across a range of
+   indexes. Wallet Matcher checks each candidate phrase with its own BIP39 passphrase. You can
+   also rebuild a multisig wallet from its cosigners' keys and spending policy.
 5. **Sign and verify messages.** Choose a supported address to sign with its private key.
    The Deriver checks the signature locally before displaying it.
-6. **Protect a physical backup.** MHFE can turn a phrase into password-protected words that fit
-   on a steel plate. For a backup kept in several places, split the secret into shares and choose
-   how many you need to restore it.
-7. **Print or scan a backup.** [**MnemoCode 0.3.0**](https://github.com/hobby-eng/mnemocode)
-   makes printable cards from numbers, colours or symbols. The Deriver also reads and writes
-   SeedQR and CompactSeedQR.
+6. **Encrypt a seed phrase with [MHFE](https://github.com/hobby-eng/mhfe).** The author of
+   Multi-Chain Wallet Tools developed this experimental encryption method. With MHFE, you can
+   stamp a password-protected backup on a steel plate. A 24-word phrase produces 24 words, and
+   shorter phrases can keep their original length. The
+   [MHFE specification](https://github.com/hobby-eng/mhfe-spec) describes both formats.
+7. **Choose who can open an encrypted backup.** A
+   [Gordian Seed Envelope](apps/key-derivation/docs/HELP.md#gordian-seed-envelope) can store the
+   seed and its BIP39 passphrase together. You can allow access with a password, a recipient's
+   private key or enough SSKR shares.
+8. **Split a backup across locations.** [SLIP-39](apps/key-derivation/docs/HELP.md#slip-39-shares)
+   can encrypt the secret with a passphrase before splitting it into word shares.
+   [SSKR](apps/key-derivation/docs/HELP.md#sskr-shares) supports groups with separate recovery
+   thresholds. [Codex32](apps/key-derivation/docs/HELP.md#codex32-shares) adds error correction
+   to a single record or a set of shares.
+9. **Protect keys and recovery files.**
+   [BIP38](apps/key-derivation/docs/HELP.md#bip38-encryption-of-private-keys) encrypts individual
+   private keys for supported address types. You can also encrypt a
+   [list of candidate phrases](apps/key-derivation/docs/HELP.md#deriver-mnemocode-candidate-list)
+   with **age** using a passphrase or the Scanner's one-time public key.
+10. **Mask, print or scan a phrase.** [**MnemoCode 0.3.0**](https://github.com/hobby-eng/mnemocode)
+    makes printable cards from numbers, colours or symbols. Its **Seedshift** option uses dates
+    to obscure the words. Anyone with the dates can reverse the masking. The Deriver also reads
+    and writes SeedQR and CompactSeedQR.
 
 [Deriver](apps/key-derivation/README.md) · [Backup methods](apps/key-derivation/README.md#backup-methods) · [Derivation paths](docs/DERIVATION_PATHS.md)
 
 ## Activity Viewer
 
-The Viewer checks a known address or a list of addresses online. You don't need a recovery phrase.
+The Viewer checks balances and payment activity across multiple blockchains using public
+addresses. You can look up one address or paste a list without entering a seed phrase.
 
-1. **Check balances.** Look up native coins or find which network holds a USDC or USDT balance.
-   Results identify the network, asset and data source.
-2. **Trace payments.** Review available transaction history, token transfers and amounts received
-   or sent. A balance-only provider can't tell you whether an empty address once held funds.
-3. **Check specialised records.** Look up Cardano stake accounts, Platform identities or
+1. **Check coin balances.** Choose Bitcoin, Ethereum, Dash, Cardano, Solana, XRP, TON, Tron or
+   [another supported network](#supported-coins-and-networks). Each result shows the asset,
+   network and data source.
+2. **Trace payments.** Where the provider supplies transaction history, you can see what an
+   address received and spent, even if its balance is now zero. Some networks report balances only.
+3. **Check token holdings.** Compare USDC and USDT balances across
+   [supported networks](#stablecoins-on-mainnet) and review transfers where available.
+4. **Inspect account details.** Look up Cardano stake accounts, Dash Platform identities or
    masternodes. An Orchard viewing key lets the browser check shielded Dash activity locally.
-4. **Save a report.** CSV and XLSX suit spreadsheets. JSON keeps nested records and exact amounts.
+5. **Save a report.** CSV and XLSX suit spreadsheets. JSON keeps nested records and exact amounts.
    Failed lookups remain distinguishable from zero balances.
 
 [Activity Viewer](apps/activity-viewer/README.md) · [Providers and APIs](docs/PROVIDERS.md)
