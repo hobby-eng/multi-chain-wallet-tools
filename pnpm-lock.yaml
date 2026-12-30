@@ -16,8 +16,8 @@ importers:
         specifier: 2.0.1
         version: 2.0.1
       '@dashevo/evo-sdk':
-        specifier: 5.1.2
-        version: 5.1.2
+        specifier: 5.1.3
+        version: 5.1.3
       '@noble/ciphers':
         specifier: 2.5.0
         version: 2.5.0
@@ -175,12 +175,12 @@ packages:
   '@bitcoinerlab/miniscript@2.0.1':
     resolution: {integrity: sha512-6HW8S9DvObqetkaP7gt8mxXFXQ9Og5d4lLAw5yUB6ykr97zXElC7GLPPsOQJg+PGBzc/NX/G0OMv0EwJ71Xksg==}
 
-  '@dashevo/evo-sdk@5.1.2':
-    resolution: {integrity: sha512-5IPP4QOJzdOyXEZXjac7iln3ie1yGNll3HqX8Ij+vz3k3apqfQ6O8mnXaL4Ze/HQ7WA+fZojI7w9hYaWIh02Ow==}
+  '@dashevo/evo-sdk@5.1.3':
+    resolution: {integrity: sha512-WCZsTw0OJNpkpwcnwBWj5uZ+zRxxHfiGFPSKksSET+a+r8zcPScae3L9krueyKL5zVle8LcQIg3nzu0WMFi9RQ==}
     engines: {node: '>=22'}
 
-  '@dashevo/wasm-sdk@5.1.2':
-    resolution: {integrity: sha512-M7fCefKHDOb/EwTJrYxOeQEB+pGAvlaHUgcKapLFodZ5HU9vgIDM3jBVH3dx3EHkNy2TREZ4EXlVfbRYGG3GNg==}
+  '@dashevo/wasm-sdk@5.1.3':
+    resolution: {integrity: sha512-9lUysmm09eVg2kHWjaEtRVTOgFWkUNmMRj9ThtDCP+JsNKbExypf9V+tD3TBa8k/Bvp7hIdN7PJSHTuPu/9qIA==}
     engines: {node: '>=22'}
 
   '@dashincubator/secp256k1@1.7.1-5':
@@ -1373,11 +1373,11 @@ snapshots:
     dependencies:
       bip68: 1.0.4
 
-  '@dashevo/evo-sdk@5.1.2':
+  '@dashevo/evo-sdk@5.1.3':
     dependencies:
-      '@dashevo/wasm-sdk': 5.1.2
+      '@dashevo/wasm-sdk': 5.1.3
 
-  '@dashevo/wasm-sdk@5.1.2': {}
+  '@dashevo/wasm-sdk@5.1.3': {}
 
   '@dashincubator/secp256k1@1.7.1-5': {}
 
