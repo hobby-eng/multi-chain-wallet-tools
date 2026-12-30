@@ -107,7 +107,7 @@
     "dashkeys": "1.1.5",
     "esbuild": "0.28.2",
     "ethers": "6.18.0",
-    "oxlint": "1.98.0",
+    "oxlint": "1.99.0",
     "oxlint-tsgolint": "7.1.2000",
     "pdf-lib": "1.17.1",
     "playwright": "1.66.0",
